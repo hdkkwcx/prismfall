@@ -33,10 +33,13 @@ Glowing lines and pulsing markers are warnings, so dash through the danger. Gold
   - Orbiter: circles you and fires bullet rings
 
   Each type can also spawn as an elite.
-- **3 multi-phase bosses**, each getting stronger every time the cycle repeats:
-  - **The Prism:** rotating beam sweeps and rainbow spirals.
-  - **Hive Mother:** spawns broods, charges and bounces off the walls.
-  - **Eclipse:** a gravity well pulls you in, it fires rings of bullets with one gap, and it teleports.
+- **6 multi-phase bosses**, one every 5th wave. After wave 30 all six rotate, getting stronger each cycle:
+  - **The Prism** (wave 5): rotating beam sweeps and rainbow spirals.
+  - **Hive Mother** (wave 10): spawns broods, charges and bounces off the walls.
+  - **Eclipse** (wave 15): a gravity well pulls you in, it fires rings of bullets with one gap, and it teleports.
+  - **The Weaver** (wave 20): laser lattices across the whole arena, orbiting webs of bullets, laser-sighted needle volleys.
+  - **Binary** (wave 25): twin stars sharing one health bar. The laser tether between them sweeps the arena, and in phase II they collapse into a supernova.
+  - **Seraph** (wave 30): rotating halo shields you shoot through the gaps of, cross-shaped strikes aimed at you, and homing feathers. In phase II the halo shatters into orbiting blades.
 - **26 augments and 5 synergies:** multishot, pierce, ricochet, chain lightning, homing missiles, orbiting blades, drones, a damaging dash shockwave, freezing, explosive rounds, overcharge, a revive, and more.
 - **Rendering:** Canvas 2D with additive blending, pre-baked glow sprites, a cheap two-step bloom pass, a background grid that ripples when things explode, enemies shattering into their edges, hit-stop and slow motion.
 - **Audio:** WebAudio sound effects synthesized from oscillators and noise. A generative synthwave soundtrack (bass, drums, pads, lead arpeggios) runs on a look-ahead scheduler and gets more intense as the fight heats up.

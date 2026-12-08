@@ -248,8 +248,8 @@ class SpatialGrid {
   clear() { for (const c of this.used) c.length = 0; this.used.length = 0; }
   _idx(cx, cy) { cx = clamp(cx + 1, 0, this.cols - 1); cy = clamp(cy + 1, 0, this.rows - 1); return cy * this.cols + cx; }
   insert(e) {
-    const c = this.cell, x0 = Math.floor((e.x - e.r) / c), x1 = Math.floor((e.x + e.r) / c);
-    const y0 = Math.floor((e.y - e.r) / c), y1 = Math.floor((e.y + e.r) / c);
+    const c = this.cell, r = e.reach || e.r, x0 = Math.floor((e.x - r) / c), x1 = Math.floor((e.x + r) / c);
+    const y0 = Math.floor((e.y - r) / c), y1 = Math.floor((e.y + r) / c);
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
       const cell = this.cells[this._idx(cx, cy)];
       if (cell.length === 0) this.used.push(cell);
@@ -1493,8 +1493,300 @@ const BOSS_DEFS = {
       ctx.globalAlpha = 1;
     },
   },
+
+  // ---- Late-game bosses: they debut at waves 20 / 25 / 30, then all six rotate ----
+  weaver: {
+    name: 'THE WEAVER', sub: 'it spins the killing lattice', hp: 5000, r: 50, color: '#c6ff3c', dmg: 30, hue: 85,
+    seq: ['lattice', 'web', 'needles', 'lattice', 'needles', 'web'],
+    update(e, dt) { e.rot += dt * (e.phase === 2 ? 0.9 : 0.5); bossDrift(e, dt, e.atk === 'lattice' ? 30 : 65); },
+    attacks: {
+      lattice(e, dt, t) { // full-arena laser lines; one always runs through you. Phase II adds the perpendicular set.
+        const tele = 1.0, on = 0.9;
+        if (!e.lat) {
+          const first = chance(0.5); e.lat = [];
+          for (let s = 0; s < (e.phase === 2 ? 2 : 1); s++) {
+            const vert = s === 0 ? first : !first, sp = (vert ? ARENA_W : ARENA_H) / 5, through = vert ? player.x : player.y;
+            const off = ((through % sp) + sp) % sp;
+            for (let i = 0; i < 5; i++) e.lat.push({ vert, p: off + i * sp, t0: s * 0.9, state: 'wait' });
+          }
+          SFX.charge(tele);
+        }
+        let live = false;
+        for (const L of e.lat) {
+          const lt = t - L.t0;
+          L.state = lt < 0 ? 'wait' : lt < tele ? 'tele' : lt < tele + on ? 'on' : 'done';
+          if (L.state !== 'done') live = true;
+          if (L.state === 'on') {
+            if (!L.fired) { L.fired = true; SFX.beam(on); addShake(3); }
+            if ((L.vert ? Math.abs(player.x - L.p) : Math.abs(player.y - L.p)) < 12 + player.r) hurtPlayer(24, L.vert ? L.p : player.x, L.vert ? player.y : L.p);
+            if (Math.random() < 0.3) Grid.force(L.vert ? L.p : rand(ARENA_W), L.vert ? rand(ARENA_H) : L.p, 160, 80);
+          }
+        }
+        if (!live) { e.lat = null; return true; }
+      },
+      web(e, dt, t) { // rings of bullets that orbit the Weaver, widen, then fling outward
+        const rings = e.phase === 2 ? 3 : 2;
+        e.cd = (e.cd || 0) - dt;
+        if (e.cd <= 0 && (e.webs || 0) < rings) {
+          e.cd = 0.9; e.webs = (e.webs || 0) + 1;
+          const n = e.phase === 2 ? 16 : 12, dir = e.webs % 2 ? 1 : -1, off = rand(TAU);
+          for (let i = 0; i < n; i++) {
+            const b = fireEnemyBullet(e.x, e.y, 0, 0, { kind: 3, color: '#c6ff3c', r: 7, life: 7, dmg: 16 });
+            Object.assign(b, { owner: e, ang: off + i * TAU / n, av: 2.2 * dir, r0: e.r, r1: e.r + 110, rel: 1.3, spd: 210 * e.mul, released: false });
+          }
+          SFX.eshoot(e.x); ringFx(e.x, e.y, '#c6ff3c', e.r, e.r + 110, 0.5, 3);
+        }
+        if (t > rings * 0.9 + 1.6) { e.webs = 0; return true; }
+      },
+      needles(e, dt, t) { // laser-sighted volleys of fast needles
+        if (!e.nd) e.nd = { i: 0, t: 0, a: angTo(e.x, e.y, player.x, player.y), shot: false };
+        const N = e.nd; N.t += dt;
+        if (N.t < 0.45) { N.a += angDiff(N.a, angTo(e.x, e.y, player.x, player.y)) * Math.min(1, dt * 10); if (N.t <= dt) SFX.charge(0.45); }
+        else if (!N.shot) {
+          N.shot = true; const n = e.phase === 2 ? 7 : 5;
+          for (let i = 0; i < n; i++) fireEnemyBullet(e.x, e.y, N.a + (i - (n - 1) / 2) * 0.07, 560 * e.mul, { color: '#eaff9c', r: 5, dmg: 14 });
+          SFX.eshoot(e.x); sparks(e.x, e.y, '#c6ff3c', 8, 260, 2, 0.3, N.a, 0.6);
+        }
+        if (N.t > 0.7) { N.i++; N.t = 0; N.shot = false; if (N.i >= (e.phase === 2 ? 5 : 3)) { e.nd = null; return true; } }
+      },
+    },
+    draw(e, x, y) {
+      const t = G.time, c = e.flash > 0 ? '#ffffff' : e.color, gait = e.phase === 2 ? 9 : 5;
+      if (e.lat) for (const L of e.lat) {
+        if (L.state === 'wait' || L.state === 'done') continue;
+        ctx.beginPath();
+        if (L.vert) { ctx.moveTo(L.p, 0); ctx.lineTo(L.p, ARENA_H); } else { ctx.moveTo(0, L.p); ctx.lineTo(ARENA_W, L.p); }
+        ctx.strokeStyle = '#c6ff3c';
+        if (L.state === 'tele') { ctx.globalAlpha = 0.3 + 0.3 * Math.sin(t * 40); ctx.lineWidth = 2; ctx.setLineDash([18, 12]); ctx.stroke(); ctx.setLineDash([]); }
+        else { ctx.globalAlpha = 0.25; ctx.lineWidth = 46; ctx.stroke(); ctx.globalAlpha = 0.9; ctx.lineWidth = 18; ctx.stroke(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      }
+      if (e.nd && e.nd.t < 0.45) {
+        ctx.strokeStyle = '#eaff9c'; ctx.globalAlpha = 0.25 + e.nd.t; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(e.nd.a) * 1200, y + Math.sin(e.nd.a) * 1200); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      drawGlow(x, y, e.r * 3, e.color, 0.35);
+      ctx.beginPath(); // eight jointed legs
+      for (let i = 0; i < 8; i++) {
+        const a = e.rot + (i + 0.5) * TAU / 8 + Math.sin(t * gait + i * 1.7) * 0.16, bend = (i % 2 ? 1 : -1) * 0.55;
+        const kx = x + Math.cos(a) * e.r * 1.6, ky = y + Math.sin(a) * e.r * 1.6;
+        ctx.moveTo(x + Math.cos(a) * e.r * 0.8, y + Math.sin(a) * e.r * 0.8); ctx.lineTo(kx, ky);
+        ctx.lineTo(kx + Math.cos(a + bend) * e.r * 1.1, ky + Math.sin(a + bend) * e.r * 1.1);
+      }
+      neonStroke(c, 2.4);
+      polyPath(x, y, e.r, 4, e.rot); neonStroke(c, 3, 0.16);
+      polyPath(x, y, e.r * 0.55, 4, -e.rot * 2); neonStroke('#eaff9c', 2);
+      for (let i = 0; i < 4; i++) drawGlow(x + Math.cos(e.rot + i * TAU / 4) * e.r * 0.28, y + Math.sin(e.rot + i * TAU / 4) * e.r * 0.28, 7, '#ff3b6b', 1, true);
+    },
+  },
+
+  binary: {
+    name: 'BINARY', sub: 'twin stars in a death spiral', hp: 4600, r: 38, color: '#ff6a3c', color2: '#3cb4ff', dmg: 30, hue: 205,
+    seq: ['crossfire', 'sweep', 'spiral', 'sweep', 'crossfire', 'spiral'],
+    onSpawn(e) { // a second, linked body: it shares the primary's health bar
+      Object.assign(e, { cx: e.x, cy: e.y, oa: 0, oR: 20, oRt: 120, ow: 1.3, tether: 'off', nova: 0 });
+      const tw = Object.assign({}, e, { id: G.nextId++, puppet: true, link: e, color: this.color2, twin: null });
+      e.twin = tw; G.enemies.push(tw); this.place(e);
+    },
+    onPhase2(e) { Object.assign(e, { tether: 'off', oRt: 120, ow: 1.3, nova: 0 }); },
+    place(e) {
+      const c = Math.cos(e.oa) * e.oR, s = Math.sin(e.oa) * e.oR, T = e.twin;
+      T.px = T.x; T.py = T.y;
+      e.x = clamp(e.cx + c, e.r, ARENA_W - e.r); e.y = clamp(e.cy + s, e.r, ARENA_H - e.r);
+      T.x = clamp(e.cx - c, T.r, ARENA_W - T.r); T.y = clamp(e.cy - s, T.r, ARENA_H - T.r);
+    },
+    update(e, dt) {
+      e.twin.intro = 0;
+      const a = angTo(e.cx, e.cy, player.x, player.y), d = dist(e.cx, e.cy, player.x, player.y), v = d > 380 ? 55 : d < 260 ? -40 : 0;
+      e.cx = clamp(e.cx + Math.cos(a) * v * dt, 200, ARENA_W - 200); e.cy = clamp(e.cy + Math.sin(a) * v * dt, 200, ARENA_H - 200);
+      e.oR += (e.oRt - e.oR) * Math.min(1, dt * 2.2);
+      e.oa += e.ow * dt * (e.phase === 2 ? 1.25 : 1); e.rot += dt * 2;
+      e.vx = e.vy = 0; this.place(e);
+    },
+    attacks: {
+      sweep(e, dt, t) { // the cores spread apart and the tether between them becomes a rotating laser blade
+        const tele = 1.0, dur = 3.4;
+        if (t <= dt) { e.oRt = 330; e.tether = 'tele'; SFX.charge(tele); }
+        if (t > tele && e.tether === 'tele') { e.tether = 'on'; e.ow = e.phase === 2 ? 1.9 : 1.5; SFX.beam(dur); addShake(5); }
+        if (e.tether === 'on') {
+          const T = e.twin, dx = T.x - e.x, dy = T.y - e.y, l2 = dx * dx + dy * dy || 1;
+          const k = clamp(((player.x - e.x) * dx + (player.y - e.y) * dy) / l2, 0, 1), hx = e.x + dx * k, hy = e.y + dy * k;
+          if (dist(player.x, player.y, hx, hy) < 10 + player.r) hurtPlayer(24, hx, hy);
+          if (Math.random() < 0.4) { const q = Math.random(); Grid.force(e.x + dx * q, e.y + dy * q, 140, 70); }
+        }
+        if (t > tele + dur) { e.tether = 'off'; e.oRt = 120; e.ow = 1.3; return true; }
+      },
+      crossfire(e, dt, t) {
+        e.cd = (e.cd || 0) - dt;
+        if (e.cd <= 0 && t < 2.6) {
+          e.cd = 0.42; e.alt = !e.alt;
+          const src = e.alt ? e : e.twin, n = e.phase === 2 ? 5 : 3, a0 = angTo(src.x, src.y, player.x, player.y);
+          for (let i = 0; i < n; i++) fireEnemyBullet(src.x, src.y, a0 + (i - (n - 1) / 2) * 0.12, 330 * e.mul, { color: src.color, r: 7 });
+          SFX.eshoot(src.x); ringFx(src.x, src.y, src.color, src.r, src.r + 30, 0.25, 3);
+        }
+        return t > 3;
+      },
+      spiral(e, dt, t) {
+        if (e.phase === 2) return this.collapse(e, dt, t);
+        e.cd = (e.cd || 0) - dt;
+        if (e.cd <= 0) {
+          e.cd = 0.11; e.spin = (e.spin || 0) + 0.27;
+          fireEnemyBullet(e.x, e.y, e.spin, 220 * e.mul, { color: e.color, r: 7 });
+          fireEnemyBullet(e.twin.x, e.twin.y, -e.spin, 220 * e.mul, { color: e.twin.color, r: 7 });
+        }
+        return t > 3.6;
+      },
+      collapse(e, dt, t) { // phase II: the stars fall into each other, then go supernova
+        if (t <= dt) { e.oRt = 0; e.ow = 3.2; SFX.charge(1.3); }
+        if (t > 1.3 && !e.nova) {
+          e.nova = 1; const cx = e.cx, cy = e.cy;
+          ringOfBullets(cx, cy, 36, 230 * e.mul, rand(TAU), { color: '#ffffff', r: 8 });
+          ringOfBullets(cx, cy, 18, 150 * e.mul, rand(TAU), { color: '#ffd34a', r: 9 });
+          explosion(cx, cy, '#ffffff', 3); ringFx(cx, cy, '#ffd34a', 20, 260, 0.5, 10); Grid.force(cx, cy, 1100, 700);
+          addShake(18); SFX.boom(0.9); G.whiteFlash = 0.35;
+          if (dist(player.x, player.y, cx, cy) < 190) hurtPlayer(30, cx, cy);
+          e.oRt = 160; e.ow = 1.3;
+        }
+        if (t > 2.4) { e.nova = 0; e.oRt = 120; return true; }
+      },
+    },
+    draw(e, x, y) {
+      const T = e.twin, tx = IX(T), ty = IY(T), t = G.time;
+      if (e.atk === 'spiral' && e.phase === 2 && !e.nova) {
+        const k = clamp(e.atkT / 1.3, 0, 1);
+        ctx.beginPath(); ctx.arc(e.cx, e.cy, 190, 0, TAU); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+        ctx.globalAlpha = 0.2 + 0.5 * k * (0.5 + 0.5 * Math.sin(t * 30)); ctx.stroke(); ctx.globalAlpha = 1;
+        drawGlow(e.cx, e.cy, 40 + 120 * k, '#ffffff', k * 0.8, true);
+      }
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(tx, ty);
+      if (e.tether === 'on') {
+        const g = ctx.createLinearGradient(x, y, tx, ty); g.addColorStop(0, e.color); g.addColorStop(1, T.color);
+        ctx.strokeStyle = g; ctx.globalAlpha = 0.3; ctx.lineWidth = 40; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 16 + Math.sin(t * 50) * 3; ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = e.tether === 'tele' ? 0.3 + 0.4 * Math.sin(t * 40) : 0.15; ctx.lineWidth = e.tether === 'tele' ? 3 : 1.5;
+        ctx.setLineDash([10, 10]); ctx.lineDashOffset = -t * 80; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.globalAlpha = 1;
+      }
+      for (const [cx, cy, col, fl, rot] of [[x, y, e.color, e.flash, e.rot], [tx, ty, T.color, T.flash, -e.rot]]) {
+        drawGlow(cx, cy, e.r * 3, col, 0.5);
+        starPath(cx, cy, e.r, e.r * 0.62, 8, rot); neonStroke(fl > 0 ? '#ffffff' : col, 2.6, 0.2);
+        ctx.beginPath(); ctx.arc(cx, cy, e.r * 0.42, 0, TAU); neonStroke('#ffffff', 2);
+        drawGlow(cx, cy, 20, col, 1, true);
+      }
+    },
+  },
+
+  seraph: {
+    name: 'SERAPH', sub: 'the halo that judges', hp: 3500, r: 36, color: '#ffe48a', dmg: 34, hue: 48,
+    seq: ['judgement', 'feathers', 'halo', 'judgement', 'halo', 'feathers'],
+    onSpawn(e) {
+      e.reach = 140; e.crosses = []; e.shards = null;
+      e.rings = [{ R: 82, rot: 0, w: 0.9, n: 3, gap: 0.8 }, { R: 124, rot: 1, w: -0.6, n: 2, gap: 0.95 }];
+    },
+    onPhase2(e) { // the halo shatters into orbiting blades
+      for (const R of e.rings) for (let i = 0; i < 10; i++) { const a = R.rot + i * TAU / 10; shatter(e.x + Math.cos(a) * R.R, e.y + Math.sin(a) * R.R, 14, 3, a, e.color, 0, 0, 2); }
+      e.rings = null; e.reach = 0;
+      e.shards = Array.from({ length: 6 }, (_, i) => ({ a: i * TAU / 6, x: e.x, y: e.y }));
+      floatText(e.x, e.y - 90, 'HALO SHATTERED', e.color, 22, 1.4);
+    },
+    blocks(e, b) { // rotating ring shields: only shots through a gap reach the core
+      if (!e.rings || b.kind === 1) return false;
+      const d = dist(b.x, b.y, e.x, e.y), ang = angTo(e.x, e.y, b.x, b.y);
+      for (const R of e.rings) {
+        if (Math.abs(d - R.R) > 8 + b.r) continue;
+        let open = false;
+        for (let i = 0; i < R.n; i++) if (Math.abs(angDiff(ang, R.rot + i * TAU / R.n)) < R.gap / 2) { open = true; break; }
+        if (!open) return true;
+      }
+      return false;
+    },
+    update(e, dt) {
+      e.rot += dt * 0.7; bossDrift(e, dt, 45);
+      if (e.rings) for (const R of e.rings) R.rot += R.w * dt;
+      if (e.shards) for (const s of e.shards) {
+        s.a += dt * 1.5; const R = 175 + Math.sin(G.time * 2 + s.a) * 25;
+        s.x = e.x + Math.cos(s.a) * R; s.y = e.y + Math.sin(s.a) * R;
+        if (dist2(s.x, s.y, player.x, player.y) < (16 + player.r) ** 2) hurtPlayer(20, s.x, s.y);
+      }
+      for (let i = e.crosses.length - 1; i >= 0; i--) { // judgement crosses tick on their own timers
+        const c = e.crosses[i]; c.t += dt;
+        if (c.t > 0.9 && !c.fired) { c.fired = true; SFX.beam(0.4); addShake(6); Grid.force(c.x, c.y, 500, 260); }
+        if (c.fired && c.t < 1.3) {
+          const dx = player.x - c.x, dy = player.y - c.y;
+          const dl = c.diag ? Math.min(Math.abs(dx - dy), Math.abs(dx + dy)) / Math.SQRT2 : Math.min(Math.abs(dx), Math.abs(dy));
+          if (dl < 14 + player.r) hurtPlayer(26, c.x, c.y);
+        }
+        if (c.t > 1.3) e.crosses.splice(i, 1);
+      }
+    },
+    attacks: {
+      judgement(e, dt, t) { // cross-shaped strikes aimed where you are going
+        const n = e.phase === 2 ? 4 : 3;
+        e.cd = (e.cd || 0) - dt;
+        if (e.cd <= 0 && (e.jn || 0) < n) {
+          e.cd = 0.75; e.jn = (e.jn || 0) + 1;
+          e.crosses.push({ x: player.x + player.vx * 0.25, y: player.y + player.vy * 0.25, diag: e.phase === 2 && e.jn % 2 === 0, t: 0, fired: false });
+          SFX.charge(0.9);
+        }
+        if (t > n * 0.75 + 1.4) { e.jn = 0; return true; }
+      },
+      feathers(e, dt, t) { // slow homing feathers
+        if (t <= dt) {
+          const n = e.phase === 2 ? 12 : 8;
+          for (let i = 0; i < n; i++) {
+            const b = fireEnemyBullet(e.x, e.y, i * TAU / n + rand(-0.1, 0.1), 260 * e.mul, { kind: 4, color: e.color, r: 7, life: 6.5, dmg: 16 });
+            b.home = 2.2; b.turn = e.phase === 2 ? 1.9 : 1.5;
+          }
+          SFX.eshoot(e.x); ringFx(e.x, e.y, e.color, e.r, e.r + 90, 0.4, 4);
+        }
+        return t > 2.6;
+      },
+      halo(e, dt, t) {
+        e.cd = (e.cd || 0) - dt;
+        if (e.cd <= 0 && (e.hb || 0) < 3) {
+          e.cd = 0.6; e.hb = (e.hb || 0) + 1;
+          const n = e.phase === 2 ? 28 : 20, off = e.hb * 0.13 + rand(0.1);
+          for (let i = 0; i < n; i++) { const a = off + i * TAU / n; fireEnemyBullet(e.x + Math.cos(a) * 60, e.y + Math.sin(a) * 60, a + (e.phase === 2 ? 0.25 : 0), 200 * e.mul, { color: e.hb % 2 ? e.color : '#ffffff', r: 7 }); }
+          SFX.blast(e.x); ringFx(e.x, e.y, e.color, 40, 150, 0.35, 5);
+        }
+        if (t > 2.4) { e.hb = 0; return true; }
+      },
+    },
+    draw(e, x, y) {
+      const t = G.time, c = e.flash > 0 ? '#ffffff' : e.color;
+      for (const cr of e.crosses) {
+        ctx.strokeStyle = e.color;
+        for (const a of cr.diag ? [Math.PI / 4, -Math.PI / 4] : [0, Math.PI / 2]) {
+          ctx.beginPath(); ctx.moveTo(cr.x - Math.cos(a) * 2600, cr.y - Math.sin(a) * 2600); ctx.lineTo(cr.x + Math.cos(a) * 2600, cr.y + Math.sin(a) * 2600);
+          if (!cr.fired) { ctx.globalAlpha = 0.25 + 0.35 * Math.sin(t * 36); ctx.lineWidth = 2; ctx.setLineDash([16, 12]); ctx.stroke(); ctx.setLineDash([]); }
+          else {
+            const k = clamp(1 - (cr.t - 0.9) / 0.4, 0, 1);
+            ctx.globalAlpha = 0.3 * k; ctx.lineWidth = 50; ctx.stroke(); ctx.globalAlpha = k; ctx.lineWidth = 20; ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = e.color;
+          }
+        }
+        if (!cr.fired) { ctx.globalAlpha = 0.8; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cr.x, cr.y, 70 * (1 - cr.t / 0.9) + 14, 0, TAU); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+      }
+      drawGlow(x, y, e.r * 3.6, e.color, 0.4);
+      ctx.beginPath(); // wings
+      for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + s * (0.55 + i * 0.26 + Math.sin(t * 2.4) * 0.1), L = e.r * (3.6 - i * 0.45);
+        ctx.moveTo(x + Math.cos(a) * e.r * 1.1, y + Math.sin(a) * e.r * 1.1); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L);
+      }
+      neonStroke(c, 1.8);
+      if (e.rings) for (const R of e.rings) for (let i = 0; i < R.n; i++) {
+        ctx.beginPath(); ctx.arc(x, y, R.R, R.rot + i * TAU / R.n + R.gap / 2, R.rot + (i + 1) * TAU / R.n - R.gap / 2); neonStroke(c, 4);
+      }
+      if (e.shards) for (const s of e.shards) { drawGlow(s.x, s.y, 30, e.color, 0.5); polyPath(s.x, s.y, 16, 3, s.a * 3); neonStroke(e.color, 2.2, 0.25); }
+      starPath(x, y, e.r, e.r * 0.5, 6, e.rot); neonStroke(c, 3, 0.2);
+      ctx.beginPath(); ctx.arc(x, y, e.r * 0.4, 0, TAU); neonStroke('#ffffff', 2);
+      drawGlow(x, y, 26 + Math.sin(t * 6) * 4, '#ffffff', 1, true);
+      ctx.beginPath(); ctx.ellipse(x, y - e.r * 1.5, e.r * 0.8, e.r * 0.22, 0, 0, TAU); neonStroke('#ffffff', 2);
+    },
+  },
 };
-const BOSS_ORDER = ['prism', 'hive', 'eclipse'];
+const BOSS_ORDER = ['prism', 'hive', 'eclipse', 'weaver', 'binary', 'seraph'];
 function teleportBoss(e) {
   e.fade = 0.9; e.tpx = clamp(player.x + rand(-500, 500), 220, ARENA_W - 220); e.tpy = clamp(player.y + rand(-380, 380), 220, ARENA_H - 220);
   if (dist(e.tpx, e.tpy, player.x, player.y) < 300) { const a = angTo(player.x, player.y, e.tpx, e.tpy); e.tpx = clamp(player.x + Math.cos(a) * 340, 220, ARENA_W - 220); e.tpy = clamp(player.y + Math.sin(a) * 340, 220, ARENA_H - 220); }
@@ -1507,6 +1799,7 @@ function spawnBoss(kind, cycle) {
     hp, maxHp: hp, speed: 60, color: d.color, xp: 0, score: 5000 * (cycle + 1), dmg: d.dmg, elite: false, flash: 0, slow: 0, bladeCd: 0, dead: false,
     phase: 1, atk: null, atkT: 0, seqI: 0, wait: 1, intro: 2.4, cycle, mul: 1 + cycle * 0.12, fade: 0, spawnT: 0 };
   G.enemies.push(e); G.boss = e;
+  if (d.onSpawn) d.onSpawn(e);
   Grid.thue = d.hue; SFX.roar(); addShake(10); Cam.tzoom = 0.88;
   G.banner = { text: d.name, sub: d.sub, t: 0, dur: 3, color: d.color === '#ffffff' ? '#3ff6ff' : d.color, boss: true };
   for (let i = 0; i < 3; i++) ringFx(x, y, d.color, 10, 300 + i * 120, 0.8 + i * 0.2, 6);
@@ -1525,6 +1818,7 @@ function updateBoss(e, dt) {
     for (let i = 0; i < 3; i++) ringFx(e.x, e.y, i ? e.color : '#ffffff', e.r, e.r + 200 + i * 150, 0.7, 8);
     Grid.force(e.x, e.y, 900, 600); for (const b of G.eBullets) b.life = Math.min(b.life, 0.05);
     G.banner = { text: 'PHASE II', sub: d.name.toLowerCase() + ' is enraged', t: 0, dur: 1.8, color: '#ff3b6b', boss: true };
+    if (d.onPhase2) d.onPhase2(e);
   }
   d.update(e, dt);
   if (!e.atk) {
@@ -1547,7 +1841,7 @@ const Director = {
     this.spent = 0; this.cd = 1.2; this.phase = 'spawning'; this.trickle = 4; this.linger = 0;
     if (n % 5 === 0) {
       this.boss = true; this.budget = 0;
-      const idx = n / 5 - 1, kind = BOSS_ORDER[idx % 3], cycle = Math.floor(idx / 3);
+      const idx = n / 5 - 1, kind = BOSS_ORDER[idx % BOSS_ORDER.length], cycle = Math.floor(idx / BOSS_ORDER.length);
       G.banner = { text: 'WARNING', sub: 'massive signature detected', t: 0, dur: 1.6, color: '#ff3b6b', warn: true };
       this.bossT = 1.7; this.bossKind = kind; this.bossCycle = cycle;
       SFX.charge(1.5);
@@ -1653,12 +1947,14 @@ function nearestEnemy(x, y, maxD = 1e9, exclude = null) {
 }
 function damageEnemy(e, dmg, crit, sx, sy, o = {}) {
   if (e.dead) return;
-  if (e.boss && (e.intro > 0 || e.fade > 0.15)) { sparks(e.x, e.y, '#ffffff', 2, 150, 1.5, 0.2); return; }
+  const hit = e; // the body that was struck (a linked twin forwards damage to its primary)
+  if (e.link) { e.flash = 0.07; e = e.link; if (e.dead) return; }
+  if (e.boss && (e.intro > 0 || e.fade > 0.15)) { sparks(hit.x, hit.y, '#ffffff', 2, 150, 1.5, 0.2); return; }
   if (!crit && e.slow > 0 && has('permafrost')) crit = true;
   const d = dmg * (crit ? player.s.critM : 1);
   G.dmgDealt += Math.min(d, Math.max(0, e.hp));
   e.hp -= d; e.flash = 0.07;
-  dmgText(e.x, e.y - e.r, d, crit);
+  dmgText(hit.x, hit.y - hit.r, d, crit);
   if (!e.boss) { const a = angTo(sx, sy, e.x, e.y), k = (o.knock || 110) * (e.elite ? 0.45 : 1); e.kx += Math.cos(a) * k; e.ky += Math.sin(a) * k; }
   if (crit) { SFX.crit(e.x); sparks(e.x, e.y, COL.crit, 4, 260, 2, 0.3); } else SFX.hit(e.x);
   if (!e.boss && player.s.freeze > 0 && o.freeze !== false && Math.random() < player.s.freeze) {
@@ -1717,6 +2013,7 @@ function killEnemy(e, sx, sy) {
 }
 function bossDeath(e) {
   G.boss = null; G.bossesKilled++; G.rerolls++;
+  if (e.twin && !e.twin.dead) { const T = e.twin; T.dead = true; explosion(T.x, T.y, T.color, 3); shatter(T.x, T.y, T.r, 8, e.rot, T.color, 0, 0, 2); }
   G.slowmo = 2.2; hitstop(0.3); G.whiteFlash = 1; Cam.tzoom = 1; addShake(30); SFX.boom(1.6);
   for (let i = 0; i < 9; i++) after(0.08 + i * 0.11, () => { const a = rand(TAU), r = rand(20, 110); explosion(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, pick([e.color, '#ffffff', '#ff3bd4', '#3ff6ff']), 2); SFX.pop(e.x, 2); });
   after(1.1, () => { for (let i = 0; i < 4; i++) ringFx(e.x, e.y, i % 2 ? e.color : '#fff', 20, 900 + i * 200, 1.2, 10); Grid.force(e.x, e.y, 1400, 1100); SFX.boom(1.2); });
@@ -1769,9 +2066,9 @@ function updateEnemies(dt) {
   for (const e of E) if (!e.dead) egrid.insert(e);
   for (const e of E) {
     if (e.dead) continue;
-    e.px = e.x; e.py = e.y; e.t += dt;
-    e.flash -= dt; e.slow -= dt; e.bladeCd -= dt;
-    if (e.boss) updateBoss(e, dt); else e.def.update(e, dt);
+    if (!e.puppet) { e.px = e.x; e.py = e.y; } // puppets are positioned (and interpolated) by their primary
+    e.t += dt; e.flash -= dt; e.slow -= dt; e.bladeCd -= dt;
+    if (e.puppet) { } else if (e.boss) updateBoss(e, dt); else e.def.update(e, dt);
     const sf = e.slow > 0 ? 0.4 : 1;
     e.x += (e.vx * sf + e.kx) * dt; e.y += (e.vy * sf + e.ky) * dt; e.kx *= kd; e.ky *= kd;
     e.x = clamp(e.x, e.r, ARENA_W - e.r); e.y = clamp(e.y, e.r, ARENA_H - e.r);
@@ -1817,6 +2114,7 @@ function updatePlayerBullets(dt) {
       for (const e of cand) {
         if (e.dead || b.hits.includes(e.id)) continue;
         const d2v = dist2(b.x, b.y, e.x, e.y);
+        if (e.def.blocks && e.def.blocks(e, b)) { sparks(b.x, b.y, e.color, 4, 220, 1.6, 0.25); SFX.deflect(); dead = true; break; }
         if (e.shield && b.kind !== 1 && d2v < (e.r + 14 + b.r) ** 2 && Math.abs(angDiff(e.facing, angTo(e.x, e.y, b.x, b.y))) < 1.1) {
           sparks(b.x, b.y, '#9cc4ff', 4, 220, 1.6, 0.25); SFX.deflect(); e.def.hitShield(e, b);
           if (b.kind !== 1) { dead = true; break; }
@@ -1849,6 +2147,18 @@ function updateEnemyBullets(dt) {
     const b = B[i];
     b.px = b.x; b.py = b.y; b.t += dt; b.life -= dt;
     if (b.kind === 2) { b.vx *= 0.985; b.vy *= 0.985; }
+    else if (b.kind === 3 && !b.released) { // orbiting web bullet: circles its owner while the ring widens, then flings out
+      const o = b.owner, k = Math.min(1, b.t / b.rel), r = b.r0 + (b.r1 - b.r0) * easeOut(k);
+      b.ang += b.av * dt; b.x = o.x + Math.cos(b.ang) * r; b.y = o.y + Math.sin(b.ang) * r;
+      if (k >= 1 || o.dead) {
+        b.released = true;
+        b.vx = Math.cos(b.ang) * b.spd - Math.sin(b.ang) * b.av * r * 0.35; b.vy = Math.sin(b.ang) * b.spd + Math.cos(b.ang) * b.av * r * 0.35;
+      }
+    } else if (b.kind === 4 && b.home > 0) { // homing feather
+      b.home -= dt;
+      const a = Math.atan2(b.vy, b.vx), sp = Math.hypot(b.vx, b.vy), na = a + clamp(angDiff(a, angTo(b.x, b.y, p.x, p.y)), -b.turn * dt, b.turn * dt);
+      b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+    }
     b.x += b.vx * dt; b.y += b.vy * dt;
     let dead = false;
     if (b.kind === 1) { // mine
@@ -1991,7 +2301,8 @@ function drawPickups(vb) {
 function drawEnemies(vb) {
   for (const e of G.enemies) {
     const x = IX(e), y = IY(e);
-    if (x < vb.x0 - 200 || x > vb.x1 + 200 || y < vb.y0 - 200 || y > vb.y1 + 200) continue;
+    if (!e.boss && (x < vb.x0 - 200 || x > vb.x1 + 200 || y < vb.y0 - 200 || y > vb.y1 + 200)) continue; // bosses draw arena-wide telegraphs
+    if (e.puppet) continue; // drawn by its primary
     if (e.boss) {
       const k = e.intro > 0 ? clamp(1 - e.intro / 2.4, 0, 1) : 1;
       ctx.save(); ctx.translate(x, y); ctx.scale(easeOutBack(k), easeOutBack(k)); ctx.translate(-x, -y);
@@ -2600,8 +2911,8 @@ function runAutotest() {
     try {
       for (let i = 0; i < 40; i++) {
         pollInput(); step(STEP); steps++;
-        if (G.boss) { if (stats.bossId !== G.boss.id) { stats.bossStart = G.time; stats.bossId = G.boss.id; } stats.bossSeen.add(G.boss.kind); stats.inBoss = G.boss.kind; }
-        else if (stats.inBoss) { (stats.bossT = stats.bossT || []).push(stats.inBoss + ':' + (G.time - stats.bossStart).toFixed(0) + 's'); stats.inBoss = null; }
+        if (G.boss) { if (stats.bossId !== G.boss.id) { stats.bossStart = G.time; stats.bossId = G.boss.id; stats.bossDmg0 = G.dmgTaken; } stats.bossSeen.add(G.boss.kind); stats.inBoss = G.boss.kind; }
+        else if (stats.inBoss) { (stats.bossT = stats.bossT || []).push(stats.inBoss + ':' + (G.time - stats.bossStart).toFixed(0) + 's/' + Math.round(G.dmgTaken - stats.bossDmg0) + 'dmg'); stats.inBoss = null; }
         if (G.wave !== stats.lastWave) { (stats.waveT = stats.waveT || []).push(G.time.toFixed(0)); stats.lastWave = G.wave; stats.waveStart = G.time; stats.stallLogged = false; }
         if (!stats.stallLogged && G.time - stats.waveStart > 120) {
           stats.stallLogged = true;
@@ -2628,7 +2939,7 @@ function runAutotest() {
         requestAnimationFrame(still);
         return report(player.alive ? 'FAIL(no-death)' : G.state !== 'dead' ? 'FAIL(no-dead-screen)' : 'PASS');
       }
-      if (G.time > 60 * 30) return report('FAIL(timeout)');
+      if (G.time > 60 * 60) return report('FAIL(timeout)');
     } catch (err) { stats.errors.push(err.message + ' ' + (err.stack || '').split('\n')[1]); return report('FAIL'); }
     setTimeout(tick, 0);
   };
