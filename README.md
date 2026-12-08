@@ -59,3 +59,7 @@ Add these to the URL as query parameters:
 | `?god` | Invulnerable run |
 | `?autotest` | A bot plays itself through the waves headlessly and prints `AUTOTEST PASS/FAIL` with stats. Extra options: `&target=N` (wave to reach), `&stop=N` (freeze at wave N for screenshots), `&cards`, `&audio`, `&build=all` |
 | `?bench` | Real-time bot play that records per-frame CPU cost in `window.__bench` |
+
+## License
+
+[MIT](LICENSE)
