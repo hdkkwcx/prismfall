@@ -83,6 +83,23 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid var(--line);padding:5px 8px;border-radius:4px}
 .toggle{width:18px;height:18px;accent-color:#3ff6ff}
 #rerollBtn{font-size:13px;padding:9px 20px}
+#hangar{justify-content:safe center;overflow-y:auto;gap:14px}
+.ships{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:1320px;perspective:900px}
+.ships.still .card{animation:none}
+.card.ship{width:196px;min-height:0;padding:14px 14px 16px;gap:7px}
+.ship canvas{width:160px;height:110px;display:block}
+.ship .ds{font-size:12.5px;line-height:1.42}
+.ship .tag{position:absolute;top:8px;right:10px;font:800 10px var(--mono);letter-spacing:.2em;color:var(--rc)}
+.card.ship.sel{transform:translateY(-6px);box-shadow:0 0 34px var(--rc),inset 0 0 26px color-mix(in srgb,var(--rc) 30%,transparent)}
+.card.ship.locked{cursor:not-allowed;background:linear-gradient(170deg,rgba(255,255,255,.03),rgba(6,6,16,.9) 45%)}
+.card.ship.locked:hover,.card.ship.locked.focus{transform:translateY(-3px)}
+.pips{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;width:100%;font:700 10px var(--mono);letter-spacing:.14em;color:#8ab;text-align:left;align-items:center}
+.pips i{display:inline-block;width:15px;height:5px;margin-right:3px;background:rgba(255,255,255,.1);border-radius:1px}
+.pips i.on{background:var(--rc);box-shadow:0 0 6px var(--rc)}
+.unl{font:800 14px var(--font);color:#dfe;letter-spacing:.04em;margin-top:6px}
+.unl small{display:block;font:700 12px var(--mono);color:#79a;margin-top:6px;letter-spacing:.08em}
+.dot{font:800 10px var(--mono);letter-spacing:.15em;color:#111;background:var(--yellow);padding:2px 5px;border-radius:3px;margin-left:8px;vertical-align:2px;box-shadow:0 0 10px var(--yellow)}
+.newship{font:900 16px var(--font);letter-spacing:.3em;color:var(--rc,#ffe94a);text-shadow:0 0 14px var(--rc,#ffe94a);animation:pulse 1.2s ease-in-out infinite}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:900 15px var(--font);letter-spacing:.35em;color:#fff;pointer-events:none;z-index:20;
   text-shadow:0 0 10px var(--pink);opacity:0;transition:opacity .3s}
 #autotest{position:fixed;left:8px;bottom:8px;font:12px var(--mono);color:#7f7;white-space:pre;z-index:50;pointer-events:none}
@@ -97,6 +114,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   <div class="tagline">neon survival roguelite</div>
   <div class="menu">
     <button class="btn primary" data-act="play">Play</button>
+    <button class="btn" data-act="hangar" id="hangarBtn">Hangar</button>
     <button class="btn" data-act="howto">How to play</button>
     <button class="btn" data-act="settings">Settings</button>
   </div>
@@ -106,7 +124,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 
 <div id="levelup" class="overlay">
   <h2 id="lvTitle">LEVEL UP</h2>
-  <div class="sub">Choose an augment &nbsp;<span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span></div>
+  <div class="sub">Choose an augment &nbsp;<span id="lvKeys"></span></div>
   <div class="cards" id="cards"></div>
   <button class="btn" id="rerollBtn" data-act="reroll">Reroll (R)</button>
 </div>
@@ -125,13 +143,25 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 <div id="dead" class="overlay">
   <h2 class="bad" id="deadTitle">SIGNAL LOST</h2>
   <div id="newBest" class="newbest" style="display:none">NEW BEST</div>
+  <div id="newShip" class="newship" style="display:none"></div>
   <div class="panel">
     <div class="stats" id="deadStats"></div>
     <div class="build" id="deadBuild"></div>
   </div>
   <div class="row">
     <button class="btn primary" data-act="play">Run again</button>
+    <button class="btn" data-act="hangar">Hangar</button>
     <button class="btn" data-act="toTitle">Title</button>
+  </div>
+</div>
+
+<div id="hangar" class="overlay">
+  <h2>HANGAR</h2>
+  <div class="sub">Choose your ship &nbsp;<span class="kbd">1</span>&ndash;<span class="kbd">6</span> &nbsp;&middot;&nbsp; unlock more by reaching milestones</div>
+  <div class="ships" id="ships"></div>
+  <div class="row">
+    <button class="btn primary" data-act="play">Launch</button>
+    <button class="btn" data-act="hangarBack">Back</button>
   </div>
 </div>
 
@@ -150,7 +180,8 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
     <p style="color:#9bd;font-size:14px;line-height:1.6;max-width:560px;margin:18px auto 0">
       Destroy enemies, collect <b style="color:#7dff5a">shards</b> to level up and stack augments into a build.
       Every <b style="color:#ffe94a">5th wave</b> a boss arrives. Glowing lines and pulsing markers are warnings &mdash; dash through danger.
-      Gold <b style="color:#ffd34a">synergy</b> augments unlock when you own the right combination.</p>
+      Gold <b style="color:#ffd34a">synergy</b> augments unlock when you own the right combination.
+      Reach milestones to unlock new <b style="color:#3ff6ff">ships</b> in the Hangar, each with its own stats and passive.</p>
   </div>
   <button class="btn primary" data-act="back">Back</button>
 </div>
@@ -594,7 +625,7 @@ const Music = {
 };
 // ---------- RENDER: canvas, camera, glow sprites, starfield, warp grid ----------
 const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d', { alpha: false });
+let ctx = canvas.getContext('2d', { alpha: false }); // let: the hangar previews temporarily swap in their own context
 let W = 0, H = 0, DPR = 1, VS = 1;
 function resize() {
   DPR = Math.min(devicePixelRatio || 1, Settings.quality === 0 ? 1 : 2);
@@ -874,12 +905,88 @@ function baseStats() {
     siphon: 0, regen: 0, magnet: 110, speed: 290, explode: 0, freeze: 0, thorns: 0, overcharge: 0, range: 0.8,
   };
 }
+// ---------- SHIPS: unlockable hulls, each with its own stats and passive ----------
+// Hulls and marks are in units of the ship radius, nose pointing along +u.
+const RAINBOW6 = ['#ff3b6b', '#ffb13b', '#fff03b', '#3bff8a', '#3bd8ff', '#c38bff'];
+const SHIPS = [
+  { id: 'vanguard', name: 'Vanguard', color: '#3ff6ff', bcolor: '#7ffcff', r: 13, rating: [3, 3, 3, 3],
+    hull: [[1.55, 0], [-1, 0.95], [-0.45, 0], [-1, -0.95]], marks: [],
+    perk: 'Balanced all-rounder. No weaknesses, no tricks.',
+    unlock: null, mods() { } },
+  { id: 'wasp', name: 'Wasp', color: '#c6ff3c', bcolor: '#d4ff4a', r: 11, rating: [1, 5, 2, 4],
+    hull: [[1.8, 0], [0.2, 0.3], [-0.6, 1.1], [-0.9, 0.35], [-0.7, 0], [-0.9, -0.35], [-0.6, -1.1], [0.2, -0.3]],
+    marks: [[[0.9, 0], [-0.4, 0]]],
+    perk: '<b>Hit &amp; Run:</b> +60% fire rate for 1.2s after every dash. Fast, nimble, small hitbox, fragile hull.',
+    unlock: { text: 'Reach wave 10', prog: M => `best wave ${M.maxWave}`, check: M => M.maxWave >= 10 },
+    mods(p) { p.s.speed *= 1.25; p.maxHp = p.hp = 75; p.s.dashCd *= 0.7; p.s.dmg *= 0.9; p.hasteOnDash = 1.2; } },
+  { id: 'bulwark', name: 'Bulwark', color: '#4f8bff', bcolor: '#6fa4ff', r: 15, rating: [5, 1, 3, 2],
+    hull: [[1.25, 0], [0.7, 0.95], [-0.6, 1.1], [-1.05, 0.5], [-1.05, -0.5], [-0.6, -1.1], [0.7, -0.95]],
+    marks: [[[0.5, 0], [0.25, 0.43], [-0.25, 0.43], [-0.5, 0], [-0.25, -0.43], [0.25, -0.43], [0.5, 0]]],
+    perk: '<b>Plating:</b> takes 20% less damage. Starts with a <b>Halo Blade</b>. Slow and heavy.',
+    unlock: { text: 'Defeat Hive Mother', prog: M => M.bossKills.hive ? 'defeated' : 'boss of wave 10', check: M => (M.bossKills.hive || 0) > 0 },
+    mods(p) { p.maxHp = p.hp = 160; p.s.speed *= 0.88; p.s.rate *= 0.9; p.armor = 0.8; applyUpgrade(UP_BY_ID.blade); } },
+  { id: 'tempest', name: 'Tempest', color: '#a46bff', bcolor: '#b88cff', r: 13, rating: [3, 3, 4, 3],
+    hull: [[1.6, 0], [0.3, 0.4], [0.1, 1.15], [-0.5, 0.55], [-1, 0.85], [-0.75, 0], [-1, -0.85], [-0.5, -0.55], [0.1, -1.15], [0.3, -0.4]],
+    marks: [[[-0.6, 0.1], [-0.05, 0.22], [0.05, -0.2], [0.75, -0.05]]],
+    perk: '<b>Static Dash:</b> every dash fires chain lightning. Starts with <b>Arc Conductor</b>.',
+    unlock: { text: 'Destroy 2,500 enemies', prog: M => `${fmtNum(Math.min(M.kills, 2500))} / 2,500`, check: M => M.kills >= 2500 },
+    mods(p) { p.s.dmg *= 0.9; p.staticDash = true; applyUpgrade(UP_BY_ID.arc); } },
+  { id: 'hydra', name: 'Hydra', color: '#ff9a3c', bcolor: '#ff9a3c', r: 13, rating: [3, 3, 5, 1],
+    hull: [[1.2, 0], [0.5, 0.25], [1.1, 0.65], [0.2, 0.75], [-0.9, 1], [-0.5, 0], [-0.9, -1], [0.2, -0.75], [1.1, -0.65], [0.5, -0.25]],
+    marks: [[[0.2, 0.75], [0.1, 0]], [[0.2, -0.75], [0.1, 0]]],
+    perk: '<b>Scattergun:</b> fires <b>3</b> heavy pellets in a tight cone; Split Shot packs it denser. Short range.',
+    unlock: { text: 'Reach wave 20', prog: M => `best wave ${M.maxWave}`, check: M => M.maxWave >= 20 },
+    mods(p) { Object.assign(p.s, { multi: 3, range: p.s.range * 0.7, dmg: p.s.dmg * 0.8, rate: p.s.rate * 0.8, bsize: p.s.bsize * 1.2 }); p.cone = 0.45; } },
+  { id: 'aurora', name: 'Aurora', color: '#ffd34a', bcolor: '#fff3b0', r: 13, rating: [3, 3, 4, 4],
+    hull: [[1.6, 0], [0.25, 0.45], [-0.2, 1.2], [-0.5, 0.35], [-1.1, 0], [-0.5, -0.35], [-0.2, -1.2], [0.25, -0.45]],
+    marks: [[[0.55, 0], [0, 0.22], [-0.45, 0], [0, -0.22], [0.55, 0]]], rainbow: true,
+    perk: '<b>Prism Core:</b> level-ups offer <b>4</b> augments, +1 reroll, +10% damage. Rainbow rounds.',
+    unlock: { text: 'Defeat Seraph', prog: M => M.bossKills.seraph ? 'defeated' : 'boss of wave 30', check: M => (M.bossKills.seraph || 0) > 0 },
+    mods(p) { p.s.dmg *= 1.1; p.cards = 4; p.rainbow = true; G.rerolls++; } },
+];
+const SHIP_BY_ID = Object.fromEntries(SHIPS.map(s => [s.id, s]));
+const UNLOCK_ALL = QS.has('unlockall'); // dev flag: every ship selectable this session (not saved)
+const FORCE_SHIP = SHIP_BY_ID[QS.get('ship')] ? QS.get('ship') : null; // dev flag: ?ship=<id>
+
+// Persistent between-run progress: unlocked ships, the selected ship and lifetime milestones.
+const Meta = {
+  d: null,
+  load() {
+    const s = Store.get('meta', null);
+    this.d = Object.assign({ ship: 'vanguard', unlocked: ['vanguard'], kills: 0, maxWave: 0, bossKills: {}, fresh: [] }, s || {});
+    if (!s) { const b = Store.get('best', null); if (b) this.d.maxWave = b.wave || 0; this.check(true); this.save(); } // credit runs from before ships existed
+  },
+  save() { if (!AUTOTEST && !BENCH) Store.set('meta', this.d); },
+  tracking() { return !G.attract && !AUTOTEST && !BENCH && !DEBUG && !G.god && START_WAVE === 1; },
+  isUnlocked(id) { return UNLOCK_ALL || this.d.unlocked.includes(id); },
+  shipId() { return FORCE_SHIP || (this.isUnlocked(this.d.ship) ? this.d.ship : 'vanguard'); },
+  select(id) { if (!this.isUnlocked(id)) return false; this.d.ship = id; this.save(); return true; },
+  check(silent) {
+    for (const s of SHIPS) {
+      if (!s.unlock || this.d.unlocked.includes(s.id) || !s.unlock.check(this.d)) continue;
+      this.d.unlocked.push(s.id); this.d.fresh.push(s.id);
+      if (silent) continue;
+      G.newShips.push(s.id);
+      toast('NEW SHIP UNLOCKED · ' + s.name.toUpperCase(), 2800); SFX.levelUp();
+      if (player) floatText(player.x, player.y - 56, 'NEW SHIP: ' + s.name.toUpperCase(), s.color, 22, 2.2);
+    }
+    this.save();
+  },
+  onWave(n) { if (!this.tracking() || n <= this.d.maxWave) return; this.d.maxWave = n; this.check(); },
+  onBoss(kind) { if (!this.tracking()) return; this.d.bossKills[kind] = (this.d.bossKills[kind] || 0) + 1; this.check(); },
+  onKill() { if (!this.tracking()) return; this.d.kills++; if (this.d.kills % 50 === 0) this.check(); },
+};
+Meta.load();
+addEventListener('pagehide', () => Meta.save());
+
 function newPlayer() {
+  const ship = SHIP_BY_ID[Meta.shipId()];
   return {
-    x: ARENA_W / 2, y: ARENA_H / 2, px: ARENA_W / 2, py: ARENA_H / 2, vx: 0, vy: 0, r: 13, angle: -Math.PI / 2,
+    x: ARENA_W / 2, y: ARENA_H / 2, px: ARENA_W / 2, py: ARENA_H / 2, vx: 0, vy: 0, r: ship.r, angle: -Math.PI / 2,
     hp: 100, maxHp: 100, inv: 1.5, dashCd: 0, dashT: 0, dashDx: 0, dashDy: 0, fireCd: 0, shotCount: 0,
     level: 1, xp: 0, xpNext: xpFor(1), missileCd: 1, bladeAng: 0, drones: [], lives: 0, ghosts: [], alive: true,
     ups: {}, upOrder: [], s: baseStats(), pickStreak: 0, pickTimer: 0, recoil: 0, flash: 0,
+    ship, color: ship.color, bcolor: ship.bcolor, armor: 1, cone: 0, cards: 3, haste: 0, hasteOnDash: 0, staticDash: false, rainbow: false,
   };
 }
 const BPool = [];
@@ -888,7 +995,7 @@ function firePlayerBullet(x, y, ang, o) {
   const P = player.s, b = newBullet(), spd = (o.speed || P.bspeed) * rand(0.97, 1.03);
   b.x = b.px = x; b.y = b.py = y; b.vx = Math.cos(ang) * spd; b.vy = Math.sin(ang) * spd;
   b.r = (o.r || 5) * P.bsize; b.dmg = o.dmg; b.life = o.life || P.range; b.pierce = o.pierce ?? P.pierce; b.ric = o.ric ?? P.ric;
-  b.kind = o.kind || 0; b.color = o.color || COL.pBullet; b.target = null; b.turn = 0;
+  b.kind = o.kind || 0; b.color = o.color || (player.rainbow ? RAINBOW6[player.shotCount % 6] : player.bcolor); b.target = null; b.turn = 0;
   G.pBullets.push(b); return b;
 }
 
@@ -896,7 +1003,7 @@ function updatePlayer(dt) {
   const p = player, P = p.s;
   p.px = p.x; p.py = p.y;
   if (!p.alive) return;
-  p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.flash = Math.max(0, p.flash - dt * 4);
+  p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.flash = Math.max(0, p.flash - dt * 4); p.haste = Math.max(0, p.haste - dt);
   p.pickTimer -= dt; if (p.pickTimer <= 0) p.pickStreak = 0;
   if (P.regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + P.regen * dt);
   // Dash
@@ -909,7 +1016,7 @@ function updatePlayer(dt) {
     const ds = P.speed * 3.6 * P.dashDist;
     p.vx = p.dashDx * ds; p.vy = p.dashDy * ds;
     if (Math.random() < 0.9) p.ghosts.push({ x: p.x, y: p.y, a: p.angle, life: 0.25 });
-    sparks(p.x, p.y, COL.player, 1, 80, 1.5, 0.3);
+    sparks(p.x, p.y, p.color, 1, 80, 1.5, 0.3);
   } else {
     const tx = Input.moveX * P.speed, ty = Input.moveY * P.speed, k = Math.min(1, dt * 14);
     p.vx += (tx - p.vx) * k; p.vy += (ty - p.vy) * k;
@@ -923,7 +1030,7 @@ function updatePlayer(dt) {
   p.fireCd -= dt;
   if (Input.firing && p.fireCd <= 0) {
     if (p.fireCd < -STEP) p.fireCd = 0;
-    p.fireCd += 1 / P.rate;
+    p.fireCd += 1 / (P.rate * (p.haste > 0 ? 1.6 : 1));
     shootVolley();
   }
   // Seeker missiles
@@ -957,7 +1064,7 @@ function updatePlayer(dt) {
 }
 
 function shootVolley() {
-  const p = player, P = p.s, n = P.multi, gap = n > 5 ? 0.6 / (n - 1) * 1.2 : 0.11;
+  const p = player, P = p.s, n = P.multi, gap = p.cone ? p.cone / Math.max(1, n - 1) : n > 5 ? 0.6 / (n - 1) * 1.2 : 0.11; // Hydra: fixed cone, denser with more pellets
   const mx = p.x + Math.cos(p.angle) * 16, my = p.y + Math.sin(p.angle) * 16;
   p.shotCount++; G.shots++;
   for (let i = 0; i < n; i++) {
@@ -969,7 +1076,7 @@ function shootVolley() {
     b.r = 13 * P.bsize; SFX.big(); addShake(3); Grid.force(mx, my, 200, 90);
   }
   p.recoil = 4; SFX.shoot(1 + Math.min(0.4, P.rate * 0.01));
-  FX.add({ x: mx, y: my, kind: 1, size: 18, life: 0.07, color: COL.player });
+  FX.add({ x: mx, y: my, kind: 1, size: 18, life: 0.07, color: p.color });
 }
 
 function startDash() {
@@ -978,7 +1085,9 @@ function startDash() {
   if (Math.hypot(dx, dy) < 0.2) { dx = Math.cos(p.angle); dy = Math.sin(p.angle); }
   const l = Math.hypot(dx, dy); p.dashDx = dx / l; p.dashDy = dy / l;
   p.dashT = 0.16; p.dashCd = P.dashCd; p.inv = Math.max(p.inv, 0.3);
-  SFX.dash(); Grid.force(p.x, p.y, 220, 110); ringFx(p.x, p.y, COL.player, 6, 40, 0.25, 3);
+  SFX.dash(); Grid.force(p.x, p.y, 220, 110); ringFx(p.x, p.y, p.color, 6, 40, 0.25, 3);
+  if (p.hasteOnDash) { p.haste = p.hasteOnDash; ringFx(p.x, p.y, p.color, 10, 70, 0.3, 2); }
+  if (p.staticDash) chainLightning({ id: -1, x: p.x, y: p.y }, 4 + Math.min(3, P.arcJumps), P.dmg * 1.5); // Tempest
   if (P.nova > 0) {
     const R = 130 + P.nova * 28, dmg = P.dmg * (1.6 + P.nova * 0.8);
     ringFx(p.x, p.y, COL.nova, 10, R, 0.45, 8); ringFx(p.x, p.y, '#ffffff', 10, R * 0.8, 0.3, 3);
@@ -997,7 +1106,7 @@ function hurtPlayer(dmg, sx, sy) {
   const p = player;
   if (!p.alive || p.inv > 0 || p.dashT > 0) return;
   if (G.god) { G.dmgTaken += dmg; p.inv = 1.0; return; } // god mode still tracks would-be damage (for balance tests)
-  p.hp -= dmg; G.dmgTaken += dmg; p.inv = 1.0; p.flash = 1;
+  dmg *= p.armor; p.hp -= dmg; G.dmgTaken += dmg; p.inv = 1.0; p.flash = 1;
   G.hurtFlash = 1; addShake(14); hitstop(0.07); SFX.hurt();
   sparks(p.x, p.y, '#ff4d6d', 22, 420, 2.5, 0.5); Grid.force(p.x, p.y, 420, 180);
   const a = angTo(sx, sy, p.x, p.y); p.vx += Math.cos(a) * 420; p.vy += Math.sin(a) * 420;
@@ -1023,8 +1132,8 @@ function hurtPlayer(dmg, sx, sy) {
 }
 function killPlayer() {
   const p = player; p.alive = false; p.hp = 0;
-  explosion(p.x, p.y, COL.player, 4); explosion(p.x, p.y, '#ffffff', 2);
-  shatter(p.x, p.y, 22, 3, p.angle, COL.player, 0, 0, 2);
+  explosion(p.x, p.y, p.color, 4); explosion(p.x, p.y, '#ffffff', 2);
+  shatter(p.x, p.y, 22, 3, p.angle, p.color, 0, 0, 2);
   SFX.boom(1.2); addShake(26); G.slowmo = 1.6; G.deathTimer = 2.2; Cam.tzoom = 1.25;
 }
 function healPlayer(v) {
@@ -1833,7 +1942,7 @@ function updateBoss(e, dt) {
 const Director = {
   phase: 'idle', budget: 0, spent: 0, cd: 0, betweenT: 0, trickle: 0,
   startWave(n) {
-    G.wave = n;
+    G.wave = n; Meta.onWave(n);
     const w = n - 1;
     G.hpMul = 1 + w * 0.14 + 0.005 * w * w;
     G.spdMul = 1 + Math.min(0.3, w * 0.012);
@@ -1991,7 +2100,7 @@ function explodeAt(x, y, R, dmg, color, skip = null) {
 }
 function killEnemy(e, sx, sy) {
   if (e.dead) return;
-  e.dead = true; G.kills++;
+  e.dead = true; G.kills++; Meta.onKill();
   G.combo++; G.comboTimer = 2.4; G.bestCombo = Math.max(G.bestCombo, G.combo);
   G.score += Math.round(e.score * comboMult());
   const sz = e.boss ? 3 : e.elite ? 1.8 : clamp(e.r / 15, 0.6, 1.4);
@@ -2012,7 +2121,7 @@ function killEnemy(e, sx, sy) {
   if (e.boss) bossDeath(e);
 }
 function bossDeath(e) {
-  G.boss = null; G.bossesKilled++; G.rerolls++;
+  G.boss = null; G.bossesKilled++; G.rerolls++; Meta.onBoss(e.kind);
   if (e.twin && !e.twin.dead) { const T = e.twin; T.dead = true; explosion(T.x, T.y, T.color, 3); shatter(T.x, T.y, T.r, 8, e.rot, T.color, 0, 0, 2); }
   G.slowmo = 2.2; hitstop(0.3); G.whiteFlash = 1; Cam.tzoom = 1; addShake(30); SFX.boom(1.6);
   for (let i = 0; i < 9; i++) after(0.08 + i * 0.11, () => { const a = rand(TAU), r = rand(20, 110); explosion(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, pick([e.color, '#ffffff', '#ff3bd4', '#3ff6ff']), 2); SFX.pop(e.x, 2); });
@@ -2375,7 +2484,7 @@ function drawPlayer() {
   const x = IX(p), y = IY(p), r = p.r, a = p.angle;
   // dash ghosts
   for (const g of p.ghosts) {
-    ctx.globalAlpha = g.life * 2.2; shipPath(g.x, g.y, r, g.a); ctx.strokeStyle = COL.player; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.globalAlpha = g.life * 2.2; shipPath(g.x, g.y, r, g.a, p.ship.hull); ctx.strokeStyle = p.color; ctx.lineWidth = 1.5; ctx.stroke();
   }
   ctx.globalAlpha = 1;
   if (!p.alive) return;
@@ -2393,21 +2502,27 @@ function drawPlayer() {
   // engine flame
   const sp = Math.hypot(p.vx, p.vy), fl = 0.5 + sp / 300 + Math.random() * 0.3;
   drawGlow(x - Math.cos(a) * r * 0.9, y - Math.sin(a) * r * 0.9, 16 * fl, '#3f8bff', 0.9, true);
-  drawGlow(x, y, 50, COL.player, 0.35);
-  if (!blink) { shipPath(x, y, r, a); neonStroke(p.flash > 0 ? '#ff4d6d' : COL.player, 2.6, 0.25); }
+  const col = p.rainbow ? RAINBOW6[Math.floor(G.time * 6) % 6] : p.color;
+  drawGlow(x, y, 50, col, 0.35);
+  if (p.haste > 0) drawGlow(x, y, 34 + p.haste * 20, p.color, p.haste * 0.6, true);
+  if (!blink) drawShip(x, y, r, a, p.ship, p.flash > 0 ? '#ff4d6d' : p.color);
   // dash cooldown arc
   if (p.dashCd > 0) {
     const k = 1 - p.dashCd / p.s.dashCd;
-    ctx.beginPath(); ctx.arc(x, y, r + 11, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.strokeStyle = rgbaC(COL.player, 0.5); ctx.lineWidth = 2; ctx.stroke();
-  } else if (p.dashCd === 0 && G.time % 2 < 0.1) { ctx.beginPath(); ctx.arc(x, y, r + 11, 0, TAU); ctx.strokeStyle = rgbaC(COL.player, 0.4); ctx.lineWidth = 2; ctx.stroke(); }
+    ctx.beginPath(); ctx.arc(x, y, r + 11, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.strokeStyle = rgbaC(p.color, 0.5); ctx.lineWidth = 2; ctx.stroke();
+  } else if (p.dashCd === 0 && G.time % 2 < 0.1) { ctx.beginPath(); ctx.arc(x, y, r + 11, 0, TAU); ctx.strokeStyle = rgbaC(p.color, 0.4); ctx.lineWidth = 2; ctx.stroke(); }
   // second wind indicator
   if (p.lives > 0) { ctx.beginPath(); ctx.arc(x, y, r + 17, 0, TAU); ctx.strokeStyle = rgbaC(COL.crit, 0.25 + 0.15 * Math.sin(G.time * 3)); ctx.lineWidth = 1.5; ctx.stroke(); }
 }
-function shipPath(x, y, r, a) {
-  const c = Math.cos(a), s = Math.sin(a), P = [[1.55, 0], [-1, 0.95], [-0.45, 0], [-1, -0.95]];
-  ctx.beginPath();
-  P.forEach(([u, v], i) => { const px = x + (u * c - v * s) * r, py = y + (u * s + v * c) * r; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
-  ctx.closePath();
+function shipPath(x, y, r, a, hull, close = true) {
+  const c = Math.cos(a), s = Math.sin(a);
+  if (close) ctx.beginPath();
+  hull.forEach(([u, v], i) => { const px = x + (u * c - v * s) * r, py = y + (u * s + v * c) * r; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+  if (close) ctx.closePath();
+}
+function drawShip(x, y, r, a, ship, color) { // hull + detail lines, shared by the game and the hangar previews
+  shipPath(x, y, r, a, ship.hull); neonStroke(color, 2.6, 0.25);
+  if (ship.marks.length) { ctx.beginPath(); for (const m of ship.marks) shipPath(x, y, r, a, m, false); neonStroke(color, 1.3); }
 }
 
 // Cheap bloom: downsample the frame (two steps, smoothed) and add it back on top, blurred by bilinear upscaling.
@@ -2590,7 +2705,7 @@ function drawHUD() {
     const x = Input.mx, y = Input.my, r = 10 + p.recoil;
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath();
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7)); }
-    ctx.stroke(); ctx.fillStyle = COL.player; ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+    ctx.stroke(); ctx.fillStyle = p.color; ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
   }
   if (Settings.autoFire && G.state === 'playing') hudText('AUTO-FIRE', W - m, H - 20, 10, '#7ab', 'right', 800, MONO);
   // First-wave controls hint
@@ -2610,11 +2725,11 @@ function drawDebug(fps) {
 }
 // ---------- UI: DOM screens, cards, settings, keyboard/pad menu control ----------
 const $ = id => document.getElementById(id);
-const SCREENS = ['title', 'levelup', 'pause', 'dead', 'howto', 'settings'];
+const SCREENS = ['title', 'levelup', 'pause', 'dead', 'howto', 'settings', 'hangar'];
 function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('show', s === id); }
 let subReturn = 'title', choices = [], levelOpenedAt = 0, cardFocus = -1, deadAt = 0;
 let toastTimer = 0;
-function toast(t) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, 1100); }
+function toast(t, ms = 1100) { const el = $('toast'); el.textContent = t; el.style.opacity = 1; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.opacity = 0, ms); }
 
 function setState(s) {
   const prev = G.state; G.state = s;
@@ -2627,18 +2742,73 @@ function setState(s) {
     case 'paused': showScreen('pause'); renderBuild($('pauseBuild')); break;
     case 'dying': showScreen(null); break;
     case 'dead': showScreen('dead'); renderDeath(); break;
+    case 'hangar': hangarFrom = prev === 'dead' ? 'dead' : 'title'; openHangar(); break;
     case 'howto': case 'settings': subReturn = prev === 'paused' ? 'paused' : 'title'; if (s === 'settings') buildSettings(); showScreen(s); break;
   }
 }
-function back() { if (subReturn === 'paused') setState('paused'); else { G.state = 'title'; showScreen('title'); document.body.classList.remove('playing'); Sound.muffle(false); } }
+function back() { if (subReturn === 'paused') setState('paused'); else { G.state = 'title'; showScreen('title'); document.body.classList.remove('playing'); Sound.muffle(false); refreshBest(); } }
 function refreshBest() {
-  const b = Store.get('best', null);
-  $('bestLine').textContent = b ? `BEST  ${fmtNum(b.score)}  ·  WAVE ${b.wave}` : '';
+  const b = Store.get('best', null), ship = SHIP_BY_ID[Meta.shipId()], n = SHIPS.filter(x => Meta.isUnlocked(x.id)).length;
+  $('bestLine').textContent = (b ? `BEST  ${fmtNum(b.score)}  ·  WAVE ${b.wave}  ·  ` : '') + `SHIP  ${ship.name.toUpperCase()}  (${n}/${SHIPS.length})`;
+  $('hangarBtn').innerHTML = 'Hangar' + (Meta.d.fresh.length ? '<span class="dot">NEW</span>' : '');
+}
+
+// Hangar: pick a ship between runs. Locked ships show their milestone and progress.
+let hangarFrom = 'title', hangarFocus = 0, hangarFresh = [];
+function openHangar() {
+  hangarFresh = Meta.d.fresh.slice(); Meta.d.fresh.length = 0; Meta.save();
+  hangarFocus = SHIPS.findIndex(s => s.id === Meta.shipId());
+  renderHangar(false); showScreen('hangar'); requestAnimationFrame(drawPreviews);
+}
+function renderHangar(still) {
+  const cur = Meta.shipId(), M = Meta.d, el = $('ships');
+  el.classList.toggle('still', still);
+  el.innerHTML = SHIPS.map((s, i) => {
+    const open = Meta.isUnlocked(s.id), sel = s.id === cur;
+    const tag = !open ? 'LOCKED' : sel ? 'SELECTED' : hangarFresh.includes(s.id) ? 'NEW' : '';
+    const pips = ['HULL', 'SPEED', 'POWER', 'RATE'].map((k, j) => `<span>${k}</span><span>${[1, 2, 3, 4, 5].map(n => `<i class="${n <= s.rating[j] ? 'on' : ''}"></i>`).join('')}</span>`).join('');
+    const body = open ? `<div class="pips">${pips}</div><div class="ds">${s.perk}</div>` : `<div class="unl">&#128274; ${s.unlock.text}<small>${s.unlock.prog(M)}</small></div>`;
+    return `<div class="card ship${sel ? ' sel' : ''}${open ? '' : ' locked'}${i === hangarFocus ? ' focus' : ''}" data-ship="${i}" style="--rc:${open ? s.color : '#4a5570'};animation-delay:${i * 0.05}s">
+      <div class="key">${i + 1}</div><div class="tag">${tag}</div><canvas width="${160 * DPR | 0}" height="${110 * DPR | 0}"></canvas><div class="nm">${s.name}</div>${body}</div>`;
+  }).join('');
+}
+function drawPreviews(now) {
+  if (G.state !== 'hangar') return;
+  requestAnimationFrame(drawPreviews);
+  const t = now / 1000, main = ctx, cur = Meta.shipId();
+  document.querySelectorAll('#ships canvas').forEach((cv, i) => {
+    const s = SHIPS[i], open = Meta.isUnlocked(s.id), k = cv.width / 160;
+    ctx = cv.getContext('2d');
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.setTransform(k, 0, 0, k, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+      const a = -Math.PI / 2 + Math.sin(t * 0.9 + i * 1.3) * 0.5 + (i === hangarFocus || s.id === cur ? t * 0.8 : 0), x = 80, y = 58, r = 22;
+      if (!open) { shipPath(x, y, r, a, s.hull); ctx.fillStyle = 'rgba(70,85,120,.18)'; ctx.fill(); ctx.strokeStyle = 'rgba(110,130,170,.55)'; ctx.lineWidth = 1.5; ctx.stroke(); return; }
+      const col = s.rainbow ? RAINBOW6[Math.floor(t * 5) % 6] : s.color;
+      drawGlow(x, y, 70, col, s.id === cur ? 0.45 : 0.25);
+      drawGlow(x - Math.cos(a) * r * 0.95, y - Math.sin(a) * r * 0.95, 18 + Math.random() * 6, '#3f8bff', 0.9, true);
+      drawShip(x, y, r, a, s, col);
+      if (s.id === cur) { ctx.beginPath(); ctx.arc(x, y, r * 2 + Math.sin(t * 3) * 2, 0, TAU); ctx.strokeStyle = rgbaC(s.color, 0.35); ctx.lineWidth = 1.5; ctx.stroke(); }
+    } finally { ctx = main; }
+  });
+}
+function pickShip(i) {
+  const s = SHIPS[i]; if (!s) return;
+  hangarFocus = i;
+  if (!Meta.isUnlocked(s.id)) { renderHangar(true); toast(s.unlock.text.toUpperCase() + ' TO UNLOCK', 1600); return SFX.deflect(); }
+  const changed = s.id !== Meta.shipId();
+  Meta.select(s.id); SFX.select(); renderHangar(true);
+  if (changed && hangarFrom === 'title') { startRun(true); G.state = 'hangar'; } // the title demo flies the chosen ship
+}
+function moveHangarFocus(d) { hangarFocus = (hangarFocus + d + SHIPS.length) % SHIPS.length; renderHangar(true); SFX.hover(); }
+function hangarBack() {
+  if (hangarFrom === 'dead') { G.state = 'dead'; showScreen('dead'); }
+  else { G.state = 'title'; showScreen('title'); refreshBest(); }
 }
 
 // Level-up cards
 function openLevelUp() {
-  choices = rollChoices(3); cardFocus = -1; renderCards();
+  choices = rollChoices(player.cards); cardFocus = -1; renderCards();
   $('lvTitle').textContent = 'LEVEL ' + (player.level - G.levelQueue + 1);
   levelOpenedAt = performance.now(); Input.mdown = false;
   setState('levelup');
@@ -2651,6 +2821,7 @@ function renderCards() {
       <div class="key">${i + 1}</div><div class="rar">${R.label}</div><div class="ico">${u.icon}</div>
       <div class="nm">${u.name}</div><div class="lv">${lv}</div><div class="ds">${u.desc(s)}</div></div>`;
   }).join('');
+  $('lvKeys').innerHTML = choices.map((_, i) => `<span class="kbd">${i + 1}</span>`).join('');
   const rb = $('rerollBtn'); rb.textContent = `Reroll (R) · ${G.rerolls}`; rb.style.opacity = G.rerolls > 0 ? 1 : 0.35;
 }
 function chooseCard(i) {
@@ -2661,7 +2832,7 @@ function chooseCard(i) {
 }
 function reroll() {
   if (G.state !== 'levelup' || G.rerolls <= 0) return;
-  G.rerolls--; choices = rollChoices(3); renderCards(); SFX.select();
+  G.rerolls--; choices = rollChoices(player.cards); renderCards(); SFX.select();
 }
 function renderBuild(el) {
   const ids = Object.keys(player ? player.ups : {}).filter(id => UP_BY_ID[id].rar !== 'util');
@@ -2673,6 +2844,10 @@ function renderDeath() {
   const best = Store.get('best', null), isBest = !best || G.score > best.score;
   if (isBest && !G.attract && !AUTOTEST) Store.set('best', { score: G.score, wave: G.wave });
   $('newBest').style.display = isBest ? 'block' : 'none';
+  const ns = (G.newShips || []).map(id => SHIP_BY_ID[id]), nsEl = $('newShip');
+  nsEl.style.display = ns.length ? 'block' : 'none';
+  if (ns.length) { nsEl.textContent = 'NEW SHIP UNLOCKED · ' + ns.map(x => x.name.toUpperCase()).join(' · '); nsEl.style.setProperty('--rc', ns[ns.length - 1].color); }
+  Meta.save();
   $('deadTitle').textContent = pick(['SIGNAL LOST', 'HULL BREACHED', 'FLATLINED', 'GAME OVER']);
   const st = [['Score', fmtNum(G.score)], ['Wave', G.wave], ['Time', fmtTime(G.time)], ['Kills', fmtNum(G.kills)], ['Level', player.level],
     ['Best combo', G.bestCombo], ['Damage dealt', fmtNum(G.dmgDealt)], ['Bosses', G.bossesKilled], ['DPS', fmtNum(G.dmgDealt / Math.max(1, G.time))]];
@@ -2710,12 +2885,16 @@ document.addEventListener('click', e => {
   Sound.unlock();
   const card = e.target.closest('[data-card]');
   if (card) return chooseCard(parseInt(card.dataset.card, 10));
+  const sh = e.target.closest('[data-ship]');
+  if (sh) return pickShip(parseInt(sh.dataset.ship, 10));
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
   if (act !== 'reroll') SFX.select();
   if (act === 'play') { if (G.state === 'dead' && performance.now() - deadAt < 600) return; startRun(false); }
   else if (act === 'howto') setState('howto');
   else if (act === 'settings') setState('settings');
+  else if (act === 'hangar') setState('hangar');
+  else if (act === 'hangarBack') hangarBack();
   else if (act === 'back') back();
   else if (act === 'resume') setState('playing');
   else if (act === 'quit' || act === 'toTitle') setState('title');
@@ -2745,18 +2924,26 @@ function handleKey(code) {
     if (code === 'Digit1' || code === 'Numpad1') chooseCard(0);
     if (code === 'Digit2' || code === 'Numpad2') chooseCard(1);
     if (code === 'Digit3' || code === 'Numpad3') chooseCard(2);
+    if (code === 'Digit4' || code === 'Numpad4') chooseCard(3);
     if (code === 'KeyR') reroll();
     if (code === 'ArrowLeft' || code === 'KeyA') moveCardFocus(-1);
     if (code === 'ArrowRight' || code === 'KeyD') moveCardFocus(1);
     if ((code === 'Enter' || code === 'Space') && cardFocus >= 0) chooseCard(cardFocus);
-  } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); }
-  else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false); if (code === 'Escape') setState('title'); }
+  } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); if (code === 'KeyH') setState('hangar'); }
+  else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false); if (code === 'Escape') setState('title'); if (code === 'KeyH') setState('hangar'); }
+  else if (s === 'hangar') {
+    const d = /^(Digit|Numpad)([1-9])$/.exec(code); if (d) pickShip(+d[2] - 1);
+    if (code === 'ArrowLeft' || code === 'KeyA') moveHangarFocus(-1);
+    if (code === 'ArrowRight' || code === 'KeyD') moveHangarFocus(1);
+    if (code === 'Enter' || code === 'Space') { if (SHIPS[hangarFocus].id === Meta.shipId()) startRun(false); else pickShip(hangarFocus); }
+    if (code === 'Escape' || code === 'KeyH') hangarBack();
+  }
   else if (s === 'howto' || s === 'settings') { if (code === 'Escape') back(); }
 }
 let padNavCd = 0;
 function handlePadMenus() {
   const s = G.state;
-  if (padHit(9)) { if (s === 'playing') return setState('paused'); if (s === 'paused') return setState('playing'); if (s === 'title') return startRun(false); }
+  if (padHit(9)) { if (s === 'playing') return setState('paused'); if (s === 'paused') return setState('playing'); if (s === 'title' || s === 'hangar') return startRun(false); }
   if (s === 'levelup') {
     const ax = Input.pad.axes[0] || 0;
     padNavCd -= 1 / 60;
@@ -2764,7 +2951,15 @@ function handlePadMenus() {
     if (padHit(15) || (ax > 0.6 && padNavCd <= 0)) { moveCardFocus(1); padNavCd = 0.25; }
     if (padHit(0) && cardFocus >= 0) chooseCard(cardFocus);
     if (padHit(2) || padHit(3)) reroll();
-  } else if ((s === 'title' || s === 'dead') && padHit(0)) { if (s === 'title' || performance.now() - deadAt > 700) startRun(false); }
+  } else if (s === 'hangar') {
+    const ax = Input.pad.axes[0] || 0;
+    padNavCd -= 1 / 60;
+    if (padHit(14) || (ax < -0.6 && padNavCd <= 0)) { moveHangarFocus(-1); padNavCd = 0.25; }
+    if (padHit(15) || (ax > 0.6 && padNavCd <= 0)) { moveHangarFocus(1); padNavCd = 0.25; }
+    if (padHit(0)) { if (SHIPS[hangarFocus].id === Meta.shipId()) startRun(false); else pickShip(hangarFocus); }
+    if (padHit(1)) hangarBack();
+  } else if ((s === 'title' || s === 'dead') && padHit(3)) setState('hangar');
+  else if ((s === 'title' || s === 'dead') && padHit(0)) { if (s === 'title' || performance.now() - deadAt > 700) startRun(false); }
   else if (s === 'paused' && padHit(1)) setState('playing');
   else if ((s === 'howto' || s === 'settings') && padHit(1)) back();
 }
@@ -2772,13 +2967,13 @@ function handlePadMenus() {
 function startRun(attract) {
   G.attract = attract;
   Object.assign(G, { time: 0, wave: 0, score: 0, kills: 0, combo: 0, comboTimer: 0, bestCombo: 0, boss: null, hitstop: 0, slowmo: 0, shake: 0,
-    hurtFlash: 0, whiteFlash: 0, levelQueue: 0, rerolls: 1, dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1 });
+    hurtFlash: 0, whiteFlash: 0, levelQueue: 0, rerolls: 1, newShips: [], dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1 });
   G.god = attract || AUTOTEST || QS.has('god');
   while (G.pBullets.length) BPool.push(G.pBullets.pop());
   G.enemies.length = 0; G.eBullets.length = 0; G.pickups.length = 0; G.spawns.length = 0; G.timers.length = 0;
   FX.clear(); Grid.init(); Grid.hue = Grid.thue = 222;
   G.seed = (Math.random() * 1e9) | 0; RNG = mulberry32(G.seed);
-  player = newPlayer();
+  player = newPlayer(); player.ship.mods(player);
   if (attract) for (const id of ['multi', 'multi', 'blade', 'blade', 'drone', 'missile', 'rate', 'rate', 'arc', 'nova', 'dmg', 'dmg']) applyUpgrade(UP_BY_ID[id]);
   FX.clear();
   Director.phase = 'idle'; Director.startWave(attract ? 6 : START_WAVE);
@@ -2809,7 +3004,7 @@ function botInput(dt) {
   const t = nearestEnemy(p.x, p.y, 2000);
   if ((botFlip -= dt) < 0) { botFlip = rand(2, 5); botDir *= -1; }
   if (t) {
-    const d = dist(p.x, p.y, t.x, t.y), a = angTo(p.x, p.y, t.x, t.y), want = t.boss ? 430 : 300, rad = clamp((d - want) / want, -1, 1);
+    const d = dist(p.x, p.y, t.x, t.y), a = angTo(p.x, p.y, t.x, t.y), want = Math.min(t.boss ? 430 : 300, p.s.bspeed * p.s.range * 0.75), rad = clamp((d - want) / want, -1, 1);
     mx += Math.cos(a) * rad * 0.9 - Math.sin(a) * 0.6 * botDir; my += Math.sin(a) * rad * 0.9 + Math.cos(a) * 0.6 * botDir;
     const tt = d / p.s.bspeed;
     Input.aimAngle = angTo(p.x, p.y, t.x + t.vx * tt, t.y + t.vy * tt); Input.firing = true;
@@ -2819,7 +3014,7 @@ function botInput(dt) {
   if (p.y < m) my += (m - p.y) / m * 2.5; if (p.y > ARENA_H - m) my -= (p.y - ARENA_H + m) / m * 2.5;
   const l = Math.hypot(mx, my); Input.moveX = l > 0.05 ? mx / l : 0; Input.moveY = l > 0.05 ? my / l : 0;
   if (p.dashCd <= 0) for (const b of G.eBullets) if (dist2(b.x, b.y, p.x, p.y) < 60 * 60) { Input.dashQueued = true; break; }
-  while (G.levelQueue > 0) { G.levelQueue--; const c = rollChoices(3); applyUpgrade(pick(c)); }
+  while (G.levelQueue > 0) { G.levelQueue--; const c = rollChoices(player.cards); applyUpgrade(pick(c)); }
 }
 
 function step(dt) {
@@ -2857,7 +3052,7 @@ function frameBody(now) {
   if (fpsAvg < 48) FX.perf = Math.max(0.35, FX.perf - real * 0.25); else if (fpsAvg > 57) FX.perf = Math.min(1, FX.perf + real * 0.1);
   pollInput();
   if (G.attract) { Input.dashQueued = false; }
-  const sim = G.state === 'playing' || G.state === 'dying' || (G.attract && (G.state === 'title' || G.state === 'howto' || G.state === 'settings'));
+  const sim = G.state === 'playing' || G.state === 'dying' || (G.attract && (G.state === 'title' || G.state === 'howto' || G.state === 'settings' || G.state === 'hangar'));
   if (sim) {
     let scale = 1;
     if (G.hitstop > 0) { G.hitstop -= real; scale = 0.06; }
@@ -2881,7 +3076,7 @@ function runAutotest() {
   let done = false, steps = 0, stopT = 0;
   const report = (status) => {
     done = true;
-    const msg = `AUTOTEST ${status} wave=${G.wave} t=${G.time.toFixed(0)}s kills=${G.kills} lvl=${player.level} bosses=${G.bossesKilled} seen=${[...stats.bossSeen].join('/')} ` +
+    const msg = `AUTOTEST ${status} ship=${player.ship.id} wave=${G.wave} t=${G.time.toFixed(0)}s kills=${G.kills} lvl=${player.level} bosses=${G.bossesKilled} seen=${[...stats.bossSeen].join('/')} ` +
       `maxE=${stats.maxE} maxPB=${stats.maxPB} maxEB=${stats.maxEB} maxFX=${stats.maxFX} ups=${player.upOrder.length} real=${((performance.now() - T0) / 1000).toFixed(1)}s` +
       ` stalls=[${(stats.stalls || []).join(' ; ')}] render=${(stats.renderMs / Math.max(1, stats.renders)).toFixed(2)}ms ${audio}` +
       ` dmgTaken=${Math.round(G.dmgTaken)} bossT=[${(stats.bossT || []).join(',')}] waveStarts=[${(stats.waveT || []).join(',')}] build=${player.upOrder.join(',')}` +

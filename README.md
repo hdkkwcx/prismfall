@@ -20,6 +20,21 @@ Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, 
 
 Glowing lines and pulsing markers are warnings, so dash through the danger. Gold **synergy** augments unlock when you own the right pair of augments.
 
+## Ships
+
+Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships unlock through milestones, and your progress is saved in the browser.
+
+![The Hangar with all six ships unlocked](docs/hangar.jpg)
+
+| Ship | Unlock | Playstyle |
+|---|---|---|
+| **Vanguard** | Available from the start | Balanced all-rounder |
+| **Wasp** | Reach wave 10 | Fast and fragile with a small hitbox. **Hit & Run:** +60% fire rate for 1.2 s after every dash |
+| **Bulwark** | Defeat Hive Mother | 160 HP, slow. **Plating:** takes 20% less damage. Starts with a Halo Blade |
+| **Tempest** | Destroy 2,500 enemies in total | **Static Dash:** every dash fires chain lightning. Starts with Arc Conductor |
+| **Hydra** | Reach wave 20 | **Scattergun:** 3 heavy pellets in a tight cone; Split Shot packs it denser. Short range |
+| **Aurora** | Defeat Seraph | **Prism Core:** level-ups offer 4 augments, +1 reroll, +10% damage, rainbow rounds |
+
 ## What's inside
 
 - **8 enemy types:**
@@ -49,17 +64,19 @@ Glowing lines and pulsing markers are warnings, so dash through the danger. Gold
 
 ## Run locally
 
-Open `index.html` in any modern browser. Settings and your best score are saved in `localStorage`.
+Open `index.html` in any modern browser. Settings, your best score, and ship unlocks are saved in `localStorage`.
 
 ## Developer flags
 
-Add these to the URL as query parameters:
+Add these to the URL as query parameters. Runs that use `?debug`, `?god`, `?wave`, `?autotest` or `?bench` don't count toward ship unlocks.
 
 | Flag | Effect |
 |---|---|
 | `?debug` | FPS and entity counters. Hotkeys: `G` god mode, `L` level up, `N` skip wave, `K` kill boss |
 | `?wave=N` | Start at wave N |
 | `?god` | Invulnerable run |
+| `?ship=<id>` | Fly a specific ship (`vanguard`, `wasp`, `bulwark`, `tempest`, `hydra`, `aurora`) |
+| `?unlockall` | Every ship selectable for this visit (not saved) |
 | `?autotest` | A bot plays itself through the waves headlessly and prints `AUTOTEST PASS/FAIL` with stats. Extra options: `&target=N` (wave to reach), `&stop=N` (freeze at wave N for screenshots), `&cards`, `&audio`, `&build=all` |
 | `?bench` | Real-time bot play that records per-frame CPU cost in `window.__bench` |
 
