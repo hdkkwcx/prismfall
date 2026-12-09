@@ -306,7 +306,7 @@ const QBUF = [], QBUF2 = [];
 const G = {
   state: 'title', prevState: 'title', time: 0, wave: 0, score: 0, kills: 0, combo: 0, comboTimer: 0, bestCombo: 0,
   enemies: [], pBullets: [], eBullets: [], pickups: [], spawns: [], bolts: [], zones: [],
-  boss: null, timeScale: 1, hitstop: 0, slowmo: 0, shake: 0, hurtFlash: 0, whiteFlash: 0,
+  boss: null, timeScale: 1, hitstop: 0, slowmo: 0, shake: 0, hurtFlash: 0, whiteFlash: 0, tstop: 0,
   levelQueue: 0, rerolls: 1, dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, seed: 0, nextId: 1,
   banner: null, intensity: 0, deathTimer: 0, god: false, attract: true,
 };
@@ -525,6 +525,8 @@ const SFX = {
   hover() { if (!Sound.can('hover', 40)) return; Sound.tone({ type: 'sine', f: 1250, t: 0.03, v: 0.025 }); },
   zap() { if (!Sound.can('zap', 70)) return; Sound.noise({ filter: 'highpass', f: 2200, t: 0.12, v: 0.08 }); Sound.tone({ type: 'square', f: 2100, f2: 700, t: 0.06, v: 0.025 }); },
   blast(x) { if (!Sound.can('blast', 55)) return; Sound.noise({ f: 1900, f2: 160, t: 0.22, v: 0.1 }); Sound.tone({ type: 'sine', f: 160, f2: 50, t: 0.18, v: 0.08, pan: panOf(x) }); },
+  timestop() { if (!Sound.can('tstop', 500)) return; Sound.tone({ type: 'sine', f: 1200, f2: 50, t: 0.9, v: 0.13 }); Sound.noise({ filter: 'bandpass', f: 4000, f2: 150, q: 2, t: 0.75, v: 0.09 }); },
+  timeresume() { if (!Sound.can('tres', 400)) return; Sound.tone({ type: 'sine', f: 50, f2: 1100, t: 0.45, v: 0.11 }); Sound.noise({ filter: 'bandpass', f: 150, f2: 4000, q: 2, t: 0.4, v: 0.08 }); },
   deflect() { if (!Sound.can('deflect', 60)) return; Sound.tone({ type: 'square', f: 2500, f2: 1700, t: 0.035, v: 0.025 }); },
   heal() { if (!Sound.can('heal', 150)) return; Sound.tone({ type: 'sine', f: 700, f2: 1150, t: 0.18, v: 0.05 }); },
   waveClear() { if (!Sound.can('wc', 500)) return; const t = Sound.ctx.currentTime;
@@ -1093,7 +1095,8 @@ function startDash() {
     ringFx(p.x, p.y, COL.nova, 10, R, 0.45, 8); ringFx(p.x, p.y, '#ffffff', 10, R * 0.8, 0.3, 3);
     Grid.force(p.x, p.y, 520, R * 1.4); addShake(4); SFX.blast(p.x);
     egrid.query(p.x, p.y, R + 60, QBUF);
-    for (const e of QBUF.slice()) if (!e.dead && dist2(e.x, e.y, p.x, p.y) < (R + e.r) ** 2) {
+    const once = new Set();
+    for (const e of QBUF.slice()) if (!e.dead && dist2(e.x, e.y, p.x, p.y) < (R + e.r) ** 2 && firstHit(once, e)) {
       damageEnemy(e, dmg, rollCrit(), p.x, p.y, { knock: 380 });
     }
     // Synergy: Blade Storm — dashing flings razor shards outward
@@ -1116,7 +1119,8 @@ function hurtPlayer(dmg, sx, sy) {
     const R = 180 + p.s.thorns * 20;
     ringFx(p.x, p.y, '#ff6bd5', 10, R, 0.5, 8);
     egrid.query(p.x, p.y, R, QBUF);
-    for (const e of QBUF.slice()) if (!e.dead && dist2(e.x, e.y, p.x, p.y) < R * R) damageEnemy(e, 25 * p.s.thorns + p.s.dmg * 3, false, p.x, p.y, { knock: 500 });
+    const once = new Set();
+    for (const e of QBUF.slice()) if (!e.dead && dist2(e.x, e.y, p.x, p.y) < R * R && firstHit(once, e)) damageEnemy(e, 25 * p.s.thorns + p.s.dmg * 3, false, p.x, p.y, { knock: 500 });
     p.inv += 0.25 * p.s.thorns;
   }
   if (p.hp <= 0) {
@@ -1894,8 +1898,421 @@ const BOSS_DEFS = {
       ctx.beginPath(); ctx.ellipse(x, y - e.r * 1.5, e.r * 0.8, e.r * 0.22, 0, 0, TAU); neonStroke('#ffffff', 2);
     },
   },
+
+  // ---- Deep-run bosses: they debut at waves 35 / 40 / 45, then all nine rotate ----
+  leviathan: {
+    name: 'LEVIATHAN', sub: 'it swims through the grid', hp: 5200, r: 34, color: '#ff3b5c', color2: '#ffb13b', dmg: 34, hue: 350, tpColor: '#ff3b5c',
+    seq: ['coil', 'broadside', 'burrow', 'coil', 'burrow', 'broadside'],
+    head: [[1.55, 0], [0.7, 0.5], [0.15, 1.05], [-0.75, 0.75], [-0.45, 0], [-0.75, -0.75], [0.15, -1.05], [0.7, -0.5]],
+    onSpawn(e) { // a chain of armoured puppet segments: hits on the body forward only 35% of the damage, the head takes it all
+      Object.assign(e, { hd: 0, spd: 190, turn: 2.4, gx: player.x, gy: player.y, parts: [] });
+      for (let i = 0; i < 16; i++) {
+        const a = i * 0.5, R = 46 + i * 7, x = e.x + Math.cos(a) * R, y = e.y + Math.sin(a) * R; // coiled up for the intro
+        const s = { id: G.nextId++, type: 'boss', kind: e.kind, def: this, boss: true, puppet: true, link: e, linkMul: 0.35,
+          x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: 26 - 13 * i / 15, rot: a + Math.PI / 2, t: 0, seed: i, hp: 1, maxHp: 1,
+          color: e.color, xp: 0, score: 0, dmg: 20, elite: false, flash: 0, slow: 0, bladeCd: 0, dead: false, intro: 2.4, fade: 0, spawnT: 0 };
+        e.parts.push(s); G.enemies.push(s);
+      }
+    },
+    onPhase2(e) { // sheds the end of its tail; what's left swims faster
+      if (e.fade > 0) { e.fade = 0; e.x = e.px = e.tpx; e.y = e.py = e.tpy; this.stack(e); }
+      e.co = e.bu = e.bs = null;
+      e.parts.splice(-4).forEach((s, i) => {
+        s.dead = true; const { x, y, r } = s;
+        after(0.1 + i * 0.12, () => { explosion(x, y, e.color, 1.3); shatter(x, y, r, 6, rand(TAU), e.color, 0, 0, 1.5); ringOfBullets(x, y, 8, 170 * e.mul, rand(TAU), { color: e.color2, r: 6 }); SFX.blast(x); });
+      });
+      floatText(e.x, e.y - 70, 'SKIN SHED', e.color, 22, 1.4);
+    },
+    stack(e) { for (const s of e.parts) { s.x = s.px = e.x; s.y = s.py = e.y; } }, // segments pile into the burrow hole and unspool behind the head
+    update(e, dt) {
+      const ph2 = e.phase === 2;
+      if (e.fade > 0) e.vx = e.vy = 0;
+      else {
+        // heading turns toward the goal at a limited rate, with a slither on top
+        let dx = e.gx - e.x, dy = e.gy - e.y; const l = Math.hypot(dx, dy) || 1, m = 240; dx /= l; dy /= l;
+        if (e.atk !== 'coil') { // walls push the goal inward (the coil keeps its own ring inside the arena)
+          if (e.x < m) dx += 2 * (1 - e.x / m); if (e.x > ARENA_W - m) dx -= 2 * (1 - (ARENA_W - e.x) / m);
+          if (e.y < m) dy += 2 * (1 - e.y / m); if (e.y > ARENA_H - m) dy -= 2 * (1 - (ARENA_H - e.y) / m);
+        }
+        e.hd += clamp(angDiff(e.hd, Math.atan2(dy, dx)), -e.turn * dt, e.turn * dt);
+        const a = e.hd + Math.sin(e.t * 5) * 0.3, sp = e.spd * (ph2 ? 1.25 : 1) * e.mul;
+        e.vx = Math.cos(a) * sp; e.vy = Math.sin(a) * sp;
+      }
+      if (!e.atk) { e.gx = player.x; e.gy = player.y; e.spd = 190; e.turn = 2.4; }
+      // follow-the-leader body: each segment keeps its spacing to the one ahead (from where the head will be after this step)
+      let lx = e.x + e.vx * dt, ly = e.y + e.vy * dt, lr = e.r;
+      for (const s of e.parts) {
+        s.px = s.x; s.py = s.y; s.intro = 0; s.fade = e.fade;
+        const gap = (lr + s.r) * 0.72, dx = s.x - lx, dy = s.y - ly, d = Math.hypot(dx, dy);
+        if (d > gap) { s.x = lx + dx / d * gap; s.y = ly + dy / d * gap; s.rot = Math.atan2(-dy, -dx); }
+        lx = s.x; ly = s.y; lr = s.r;
+      }
+    },
+    attacks: {
+      coil(e, dt, t) { // circles you, then ripples bullets from head to tail, all aimed at the middle of the coil
+        const dur = 4.4, ripples = e.phase === 2 ? 3 : 2, parts = e.parts;
+        if (!e.co) { e.co = { cx: player.x, cy: player.y, dir: chance(0.5) ? 1 : -1, k: -1, n: 0, R: 250 }; SFX.roar(); }
+        const C = e.co, R = C.R = 250 - 70 * Math.min(1, t / dur), w = e.phase === 2 ? 2.6 : 2.2;
+        C.cx = clamp(C.cx + (player.x - C.cx) * Math.min(1, dt * 0.7), R + 70, ARENA_W - R - 70); // the ring follows you but stays inside the arena
+        C.cy = clamp(C.cy + (player.y - C.cy) * Math.min(1, dt * 0.7), R + 70, ARENA_H - R - 70);
+        // orbit steering: fly along the tangent, leaning in or out by how far off the ring the head is
+        const err = (dist(C.cx, C.cy, e.x, e.y) - R) / R, hd = angTo(C.cx, C.cy, e.x, e.y) + C.dir * (Math.PI / 2 + clamp(err * 1.5, -1.1, 1.1));
+        e.gx = e.x + Math.cos(hd) * 200; e.gy = e.y + Math.sin(hd) * 200;
+        e.spd = R * w * 1.1 / (e.phase === 2 ? 1.25 : 1); e.turn = 7;
+        const rt = t - 1.3 - C.n * 1.1;
+        if (C.n < ripples && rt >= 0) {
+          const upto = Math.min(parts.length - 1, Math.floor(rt / 0.045));
+          while (C.k < upto) {
+            const s = parts[++C.k];
+            fireEnemyBullet(s.x, s.y, angTo(s.x, s.y, C.cx, C.cy), 190 * e.mul, { color: C.k % 2 ? e.color : e.color2, r: 7 });
+          }
+          if (rt < dt) { SFX.eshoot(e.x); ringFx(C.cx, C.cy, e.color, R, R * 0.4, 0.5, 3); }
+          if (C.k >= parts.length - 1) { C.n++; C.k = -1; }
+        }
+        if (t > dur) { e.co = null; return true; }
+      },
+      burrow(e, dt, t) { // dives under the grid, then erupts under where you are heading
+        const reps = e.phase === 2 ? 2 : 1, dive = 1.25, lock = 0.55;
+        if (!e.bu) e.bu = { n: 0, st: 'dive', t: 0 };
+        const B = e.bu; B.t += dt;
+        if (B.st === 'dive') {
+          if (B.t <= dt) {
+            e.fade = dive; e.ox = e.x; e.oy = e.y; e.tpx = player.x; e.tpy = player.y;
+            explosion(e.x, e.y, e.color, 1.3); Grid.force(e.x, e.y, 600, 300); addShake(6); SFX.roar();
+          }
+          if (e.fade > lock) { // the target follows you, then locks for the last half second
+            const tx = clamp(player.x + player.vx * 0.35, 160, ARENA_W - 160), ty = clamp(player.y + player.vy * 0.35, 160, ARENA_H - 160);
+            e.tpx += (tx - e.tpx) * Math.min(1, dt * 8); e.tpy += (ty - e.tpy) * Math.min(1, dt * 8);
+          } else if (e.fade + dt > lock && e.fade > 0) SFX.charge(lock);
+          if (e.fade > 0) { const k = 1 - e.fade / dive; if (Math.random() < 0.7) Grid.force(lerp(e.ox, e.tpx, k), lerp(e.oy, e.tpy, k), -160, 160); }
+          else { // surfaced: the generic teleport has already moved the head here and fired a ring
+            e.def.stack(e);
+            if (dist(player.x, player.y, e.x, e.y) < 130) hurtPlayer(30, e.x, e.y);
+            ringFx(e.x, e.y, e.color, 20, 220, 0.5, 10); ringFx(e.x, e.y, '#ffffff', 10, 140, 0.35, 4);
+            Grid.force(e.x, e.y, 1000, 600); addShake(14); SFX.boom(0.8);
+            e.hd = angTo(player.x, player.y, e.x, e.y) + rand(-0.6, 0.6); e.gx = e.x + Math.cos(e.hd) * 600; e.gy = e.y + Math.sin(e.hd) * 600;
+            B.st = 'rise'; B.t = 0;
+          }
+        } else if (B.st === 'rise') {
+          e.spd = 260; e.turn = 1.5;
+          if (B.t > 1.1) { B.n++; if (B.n < reps) { B.st = 'dive'; B.t = 0; } else B.st = 'done'; }
+        } else if (B.t > 0.3) { e.bu = null; return true; }
+      },
+      broadside(e, dt, t) { // a fast pass alongside you; the body fires volleys out of both flanks
+        const dur = 3.8, ph2 = e.phase === 2;
+        if (!e.bs) { e.bs = { side: chance(0.5) ? 1 : -1, v: 0, mine: 0.5 }; SFX.charge(0.6); }
+        const S = e.bs, a = e.hd + S.side * Math.PI / 2;
+        e.gx = player.x + Math.cos(a) * 200 + Math.cos(e.hd) * 380; e.gy = player.y + Math.sin(a) * 200 + Math.sin(e.hd) * 380;
+        e.spd = 300; e.turn = 2.0;
+        if (t > 0.6 + S.v * 0.8 && t < dur - 0.3) {
+          S.v++;
+          e.parts.forEach((s, i) => {
+            if (!ph2 && (i + S.v) % 2) return; // phase I alternates halves of the body
+            for (const sd of [-1, 1]) fireEnemyBullet(s.x, s.y, s.rot + sd * Math.PI / 2, 210 * e.mul, { color: i % 2 ? e.color : e.color2, r: 6 });
+          });
+          SFX.blast(e.x); addShake(3);
+        }
+        if (ph2 && (S.mine -= dt) <= 0) { // the tail seeds mines in phase II
+          S.mine = 0.45; const tail = e.parts[e.parts.length - 1];
+          fireEnemyBullet(tail.x, tail.y, 0, 0, { kind: 1, arm: 0.7, life: 5, color: e.color2, r: 9, dmg: 20 });
+        }
+        if (t > dur) { e.bs = null; return true; }
+      },
+    },
+    draw(e, x, y) {
+      const t = G.time, dive = e.fade > 0 ? clamp((e.fade - 1.0) / 0.25, 0, 1) : 1;
+      if (e.atk === 'burrow' && e.fade > 0) { // eruption telegraph: closes in, then flashes once it locks
+        const locked = e.fade < 0.55, k = 1 - e.fade / 1.25, R = 130 * (1.6 - 0.6 * k);
+        ctx.strokeStyle = e.color; ctx.lineWidth = locked ? 3 : 2; ctx.globalAlpha = locked ? 0.55 + 0.45 * Math.sin(t * 40) : 0.4;
+        ctx.beginPath(); ctx.arc(e.tpx, e.tpy, R, 0, TAU); ctx.stroke();
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + 0.3, r0 = R * 0.25, r1 = R * (0.6 + 0.3 * ((i * 37) % 10) / 10); ctx.moveTo(e.tpx + Math.cos(a) * r0, e.tpy + Math.sin(a) * r0); ctx.lineTo(e.tpx + Math.cos(a + 0.2) * r1, e.tpy + Math.sin(a + 0.2) * r1); }
+        ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+        if (locked) drawGlow(e.tpx, e.tpy, R, e.color, 0.25);
+      }
+      if (e.co) { // the ring it is closing around you
+        ctx.strokeStyle = e.color; ctx.globalAlpha = 0.22; ctx.lineWidth = 2; ctx.setLineDash([12, 14]); ctx.lineDashOffset = -t * 60 * e.co.dir;
+        ctx.beginPath(); ctx.arc(e.co.cx, e.co.cy, e.co.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.globalAlpha = 1;
+      }
+      if (dive <= 0.01) return;
+      ctx.save(); ctx.translate(x, y); ctx.scale(dive, dive); ctx.translate(-x, -y); // the whole body is pulled into the hole as it dives
+      const P = e.parts;
+      ctx.beginPath(); ctx.moveTo(x, y); for (const s of P) ctx.lineTo(IX(s), IY(s));
+      ctx.strokeStyle = rgbaC(e.color, 0.35); ctx.lineWidth = 4; ctx.stroke();
+      for (let i = P.length - 1; i >= 0; i--) {
+        const s = P[i], sx = IX(s), sy = IY(s), c = s.flash > 0 ? '#ffffff' : e.color, fin = s.r * (1.5 + 0.25 * Math.sin(t * 6 - i * 0.6));
+        drawGlow(sx, sy, s.r * 2.4, e.color, 0.22);
+        ctx.beginPath(); // ribs
+        for (const sd of [-1, 1]) { const a = s.rot + sd * (Math.PI / 2 + 0.5); ctx.moveTo(sx + Math.cos(a) * s.r * 0.6, sy + Math.sin(a) * s.r * 0.6); ctx.lineTo(sx + Math.cos(a) * fin, sy + Math.sin(a) * fin); }
+        ctx.strokeStyle = e.color2; ctx.lineWidth = 1.6; ctx.stroke();
+        polyPath(sx, sy, s.r, 4, s.rot); neonStroke(c, 2.2, 0.14);
+      }
+      const c = e.flash > 0 ? '#ffffff' : e.color, jaw = 0.35 + 0.25 * Math.sin(t * 7);
+      drawGlow(x, y, e.r * 3.2, e.color, 0.45);
+      shipPath(x, y, e.r, e.hd, this.head); neonStroke(c, 3.2, 0.22);
+      ctx.beginPath(); // mandibles
+      for (const sd of [-1, 1]) { const a = e.hd + sd * jaw; ctx.moveTo(x + Math.cos(e.hd + sd * 0.6) * e.r * 0.9, y + Math.sin(e.hd + sd * 0.6) * e.r * 0.9); ctx.lineTo(x + Math.cos(a) * e.r * 2.1, y + Math.sin(a) * e.r * 2.1); }
+      neonStroke(e.color2, 2.4);
+      for (const sd of [-1, 1]) drawGlow(x + Math.cos(e.hd + sd * 0.55) * e.r * 0.6, y + Math.sin(e.hd + sd * 0.55) * e.r * 0.6, 9, '#ffe94a', 1, true);
+      ctx.restore();
+    },
+  },
+
+  chronarch: {
+    name: 'CHRONARCH', sub: 'keeper of the final second', hp: 5600, r: 46, color: '#4dffb8', dmg: 32, hue: 155,
+    seq: ['hands', 'echo', 'stop', 'hands', 'stop', 'echo'],
+    onSpawn(e) { Object.assign(e, { hist: [], histT: 0, ghosts: [], hands: null, rw: 0 }); },
+    onPhase2(e) { if (G.tstop > 0) { G.tstop = 0; Sound.muffle(false); } e.hands = null; e.rw = 0; e.cage = 0; },
+    update(e, dt) {
+      e.rot += dt * 0.5; bossDrift(e, dt, e.atk === 'hands' ? 30 : 50);
+      e.histT -= dt; // the player's recent path, sampled every 0.05 s, feeds the echoes
+      if (e.histT <= 0) { e.histT = 0.05; e.hist.push(player.x, player.y, player.angle); if (e.hist.length > 120) e.hist.splice(0, 3); }
+      for (let i = e.ghosts.length - 1; i >= 0; i--) {
+        const g = e.ghosts[i]; g.t += dt;
+        if (g.t > 0.6 && !g.fired) {
+          g.fired = true; const n = e.phase === 2 ? 3 : 1, a0 = angTo(g.x, g.y, player.x, player.y);
+          for (let k = 0; k < n; k++) fireEnemyBullet(g.x, g.y, a0 + (k - (n - 1) / 2) * 0.2, 290 * e.mul, { color: '#b8ffe6', r: 6, dmg: 14 });
+          SFX.eshoot(g.x); sparks(g.x, g.y, e.color, 5, 180, 1.6, 0.25, a0, 0.8);
+        }
+        if (g.t > 0.85) e.ghosts.splice(i, 1);
+      }
+      if (e.rw > 0 && G.tstop <= 0 && (e.rw -= dt) <= 0) { // phase II: a second after time resumes, every bullet runs backwards
+        for (const b of G.eBullets) if (b.kind !== 1) { b.vx *= -1; b.vy *= -1; if (b.kind === 4) b.home = 0; }
+        G.banner = { text: 'REWIND', sub: 'it happens again', t: 0, dur: 1.2, color: e.color, small: true };
+        SFX.timeresume(); addShake(6); Grid.force(player.x, player.y, -500, 700);
+      }
+    },
+    attacks: {
+      hands(e, dt, t) { // a slow hour hand, a minute hand that ticks 30° at a time (next stop shown), and in phase II a fast second hand
+        const tele = 0.8, dur = 6, ph2 = e.phase === 2;
+        if (!e.hands) { const a0 = angTo(e.x, e.y, player.x, player.y); e.hands = { h: a0 + Math.PI, m: a0 + Math.PI / 2, s: a0 - Math.PI / 2, dir: chance(0.5) ? 1 : -1, tick: 0, on: false }; SFX.charge(tele); }
+        const H = e.hands;
+        if (t > tele && !H.on) { H.on = true; addShake(4); SFX.beam(0.4); }
+        H.h += H.dir * dt * 0.4; if (ph2) H.s += H.dir * dt * 1.5;
+        if (H.on && (H.tick -= dt) <= 0) { // tick: jump, then a short spray from the tip
+          H.tick = ph2 ? 0.4 : 0.5; H.m += H.dir * TAU / 12; SFX.tick();
+          const tx = e.x + Math.cos(H.m) * 520, ty = e.y + Math.sin(H.m) * 520, a = angTo(tx, ty, player.x, player.y), n = ph2 ? 5 : 3;
+          for (let i = 0; i < n; i++) fireEnemyBullet(tx, ty, a + (i - (n - 1) / 2) * 0.18, 250 * e.mul, { color: e.color, r: 6 });
+          Grid.force(tx, ty, 220, 120); sparks(tx, ty, '#ffffff', 6, 220, 1.6, 0.25);
+        }
+        if (H.on) for (const [a, L, w] of e.def.handList(H, ph2)) {
+          if (segDist(player.x, player.y, e.x, e.y, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L) < w + player.r) hurtPlayer(24, e.x, e.y);
+        }
+        if (t > tele + dur) { e.hands = null; return true; }
+      },
+      stop(e, dt, t) { // TIME STOP: every bullet hangs in the air while a cage is laid around you; find the gap before time resumes
+        const freeze = 2.4, rings = e.phase === 2 ? 4 : 3;
+        if (t <= dt) {
+          G.tstop = freeze; Sound.muffle(true); SFX.timestop(); G.whiteFlash = 0.25; addShake(5);
+          G.banner = { text: 'TIME STOP', sub: 'find the gap', t: 0, dur: 1.4, color: e.color, small: true };
+          e.cage = 0; e.cd = 0.3; e.cx = player.x; e.cy = player.y; e.gap = rand(TAU);
+          ringFx(e.x, e.y, e.color, e.r, 900, 0.8, 6);
+        }
+        if (G.tstop > 0) {
+          if ((e.cd -= dt) <= 0 && e.cage < rings) { // concentric rings of frozen bullets aimed inward; they share one open wedge
+            e.cd = 0.3; e.cage++;
+            const R = 140 + e.cage * 70, n = Math.round(R / 12), gap = e.gap + rand(-0.1, 0.1);
+            for (let i = 0; i < n; i++) {
+              const a = i * TAU / n + e.cage * 0.13;
+              if (Math.abs(angDiff(a, gap)) < 0.32) continue;
+              fireEnemyBullet(e.cx + Math.cos(a) * R, e.cy + Math.sin(a) * R, a + Math.PI, 165 * e.mul, { color: e.cage % 2 ? e.color : '#ffffff', r: 7 });
+            }
+            SFX.tick(); ringFx(e.cx, e.cy, e.color, R + 30, R, 0.3, 3);
+          }
+          if ((G.tstop -= dt) <= 0) {
+            G.tstop = 0; Sound.muffle(false); SFX.timeresume(); addShake(8); Grid.force(e.cx, e.cy, 700, 500);
+            if (e.phase === 2) e.rw = 1.0;
+          }
+        }
+        return G.tstop <= 0 && t > freeze + 1.6;
+      },
+      echo(e, dt, t) { // afterimages of where you were a second ago turn and fire at you: keep moving
+        const dur = 4.5;
+        if ((e.cd -= dt) <= 0 && t < dur) {
+          e.cd = e.phase === 2 ? 0.2 : 0.26;
+          const H = e.hist, k = H.length - 60; // 20 samples back = 1 s ago
+          if (k >= 0) e.ghosts.push({ x: H[k], y: H[k + 1], a: H[k + 2], t: 0, fired: false });
+        }
+        if ((e.pulse = (e.pulse || 0) - dt) <= 0 && t < dur) { // slow ticking rings keep the space busy
+          e.pulse = 1.1; ringOfBullets(e.x, e.y, 14, 150 * e.mul, rand(TAU), { color: '#ffffff', r: 6 }); ringFx(e.x, e.y, e.color, e.r, e.r + 60, 0.3, 3);
+        }
+        return t > dur + 0.9;
+      },
+    },
+    handList(H, ph2) { // [angle, length, half-width] of each live hand
+      const L = [[H.h, 300, 15], [H.m, 520, 11]];
+      if (ph2) L.push([H.s, 600, 6]);
+      return L;
+    },
+    draw(e, x, y) {
+      const t = G.time, c = e.flash > 0 ? '#ffffff' : e.color, hull = player.ship.hull;
+      for (const g of e.ghosts) { // echoes of the player's own ship
+        const k = Math.min(1, g.t / 0.6);
+        ctx.globalAlpha = 0.25 + 0.6 * k; shipPath(g.x, g.y, player.r * 1.15, g.a, hull);
+        ctx.strokeStyle = g.fired ? '#ffffff' : e.color; ctx.lineWidth = 2; ctx.stroke();
+        if (!g.fired && k > 0.5) { ctx.globalAlpha = (k - 0.5) * 0.8; ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(player.x, player.y); ctx.lineWidth = 1; ctx.stroke(); }
+        ctx.globalAlpha = 1; drawGlow(g.x, g.y, 22, e.color, 0.5 * k);
+      }
+      if (e.hands) {
+        const H = e.hands, on = H.on, nx = H.m + H.dir * TAU / 12;
+        ctx.strokeStyle = e.color; ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 30); ctx.lineWidth = 2; ctx.setLineDash([14, 10]); // where the minute hand lands next
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(nx) * 520, y + Math.sin(nx) * 520); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        for (const [a, L, w] of this.handList(H, e.phase === 2)) {
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L);
+          if (!on) { ctx.strokeStyle = e.color; ctx.globalAlpha = 0.3 + 0.3 * Math.sin(t * 40); ctx.lineWidth = 2; ctx.setLineDash([18, 12]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+          else {
+            ctx.strokeStyle = e.color; ctx.globalAlpha = 0.25; ctx.lineWidth = w * 2.6; ctx.stroke(); ctx.globalAlpha = 0.9; ctx.lineWidth = w * 1.1; ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = w * 0.4; ctx.stroke(); ctx.globalAlpha = 1;
+            drawGlow(x + Math.cos(a) * L, y + Math.sin(a) * L, w * 3, e.color, 0.8, true);
+          }
+        }
+      }
+      drawGlow(x, y, e.r * 3.4, e.color, 0.38);
+      starPath(x, y, e.r * 1.34, e.r * 1.2, 20, e.rot); neonStroke(e.color, 1.6); // outer gear
+      ctx.beginPath(); ctx.arc(x, y, e.r, 0, TAU); neonStroke(c, 3.4, 0.14);
+      ctx.beginPath(); // twelve hour marks
+      for (let i = 0; i < 12; i++) { const a = i * TAU / 12, r0 = e.r * (i % 3 ? 0.8 : 0.66); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * e.r * 0.93, y + Math.sin(a) * e.r * 0.93); }
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      starPath(x, y, e.r * 0.42, e.r * 0.33, 10, -e.rot * 2.2); neonStroke(e.color, 1.6, 0.12); // inner gear
+      if (!e.hands) { // little face hands keep real time
+        ctx.beginPath(); const a1 = t * 0.6, a2 = t * 7.2;
+        ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a1) * e.r * 0.5, y + Math.sin(a1) * e.r * 0.5);
+        ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a2) * e.r * 0.78, y + Math.sin(a2) * e.r * 0.78); neonStroke('#ffffff', 2);
+      }
+      drawGlow(x, y, 20 + Math.sin(t * 6.28) * 3, '#ffffff', 1, true);
+    },
+  },
+
+  mirage: {
+    name: 'MIRAGE', sub: 'a reflection that fights back', hp: 5400, r: 34, color: '#ff6bf2', dmg: 30, hue: 320,
+    seq: ['mimic', 'split', 'mirror', 'mimic', 'mirror', 'split'],
+    onSpawn(e) { Object.assign(e, { face: angTo(e.x, e.y, player.x, player.y), parts: [], reach: 0, mdCd: 0 }); },
+    onPhase2(e) { this.collapse(e, true); e.mm = e.sp = e.mr = null; e.reach = 0; floatText(e.x, e.y - 70, 'THE GLASS CRACKS', e.color, 22, 1.4); },
+    collapse(e, pop) { // decoys vanish (no kill credit), either straight away or after flying back into the real one
+      for (const d of e.parts) { d.dead = true; if (pop) { explosion(d.x, d.y, e.color, 1); shatter(d.x, d.y, d.r, 5, d.face, e.color, 0, 0, 1); } }
+      e.parts.length = 0;
+    },
+    onDeath(d) { // a shot-down decoy bursts into glass
+      if (!d.decoy) return;
+      const e = d.link0; if (!e) return;
+      const i = e.parts.indexOf(d); if (i >= 0) e.parts.splice(i, 1);
+      ringOfBullets(d.x, d.y, 8, 210 * e.mul, rand(TAU), { color: '#ffd6fb', r: 6 });
+      floatText(d.x, d.y - 40, 'FAKE', e.color, 18, 0.9);
+    },
+    blocks(e, b) { // the mirror arc throws your shots back at you (overcharge bolts punch through)
+      if (e.decoy || !e.mr || e.mr.on < 1 || b.kind === 1) return false;
+      const half = e.phase === 2 ? 1.25 : 0.95;
+      if (dist2(b.x, b.y, e.x, e.y) > (e.r + 34) ** 2 || Math.abs(angDiff(e.face, angTo(e.x, e.y, b.x, b.y))) > half) return false;
+      if (G.time > (e.reflT || 0)) {
+        e.reflT = G.time + (e.phase === 2 ? 0.1 : 0.14);
+        fireEnemyBullet(b.x, b.y, angTo(b.x, b.y, player.x, player.y) + rand(-0.08, 0.08), 430 * e.mul, { color: '#ffd6fb', r: 6, dmg: 12 });
+      }
+      return true;
+    },
+    update(e, dt) {
+      e.rot += dt;
+      if (e.parts.some(d => d.dead)) e.parts = e.parts.filter(d => !d.dead); // decoys removed some other way (debug skip)
+      e.face += angDiff(e.face, angTo(e.x, e.y, player.x, player.y)) * Math.min(1, dt * (e.mr ? 1.1 : 6));
+      if (!e.mm && !e.sp) bossDrift(e, dt, e.mr ? 35 : 70);
+      if (e.phase === 2 && !e.sp) { // phase II: it copies your dashes, mirrored, and leaves glass behind
+        e.mdCd -= dt;
+        if (player.dashT > 0 && !e.dashSeen && e.mdCd <= 0) {
+          e.dashSeen = true; e.mdCd = 0.8; e.md = { a: Math.atan2(-player.dashDy, -player.dashDx), t: 0.2 };
+          ringOfBullets(e.x, e.y, 12, 210 * e.mul, rand(TAU), { color: e.color, r: 7 }); SFX.dash(); ringFx(e.x, e.y, e.color, e.r, e.r + 70, 0.3, 4);
+        }
+        if (player.dashT <= 0) e.dashSeen = false;
+      }
+      if (e.md) { e.vx = Math.cos(e.md.a) * 1100; e.vy = Math.sin(e.md.a) * 1100; if ((e.md.t -= dt) <= 0) { e.md = null; e.vx *= 0.15; e.vy *= 0.15; } }
+    },
+    attacks: {
+      mimic(e, dt, t) { // stands at your mirror image (through a fixed pivot) and fires your own weapon pattern back
+        const dur = 4.4;
+        if (!e.mm) { e.mm = { px: (e.x + player.x) / 2, py: (e.y + player.y) / 2 }; SFX.charge(0.6); }
+        const M = e.mm, tx = clamp(2 * M.px - player.x, 120, ARENA_W - 120), ty = clamp(2 * M.py - player.y, 120, ARENA_H - 120);
+        if (!e.md) { const dx = (tx - e.x) * 5, dy = (ty - e.y) * 5, l = Math.hypot(dx, dy), k = l > 650 ? 650 / l : 1; steer(e, dx * k, dy * k, dt, 10); }
+        if ((e.cd -= dt) <= 0 && t > 0.6 && t < dur) {
+          const P = player.s, n = clamp(P.multi, 1, 5), cone = player.cone, gap = cone ? cone / Math.max(1, n - 1) : 0.12, a0 = angTo(e.x, e.y, player.x, player.y);
+          e.cd = 1 / clamp(P.rate * 0.5, 2.5, 4.5);
+          for (let i = 0; i < n; i++) fireEnemyBullet(e.x + Math.cos(a0) * e.r, e.y + Math.sin(a0) * e.r, a0 + (i - (n - 1) / 2) * gap, 480 * e.mul, { color: e.color, r: 6, dmg: 13 });
+          SFX.eshoot(e.x);
+        }
+        if (t > dur) { e.mm = null; return true; }
+      },
+      split(e, dt, t) { // blinks into copies that circle you and take turns firing; only one is real, and fakes burst when shot
+        const n = e.phase === 2 ? 6 : 4, dur = 5.5;
+        if (!e.sp) {
+          e.sp = { a: rand(TAU), cx: player.x, cy: player.y, real: randi(0, n - 1), turn: 0, fire: 0.9 };
+          explosion(e.x, e.y, e.color, 1.3); SFX.zap(); addShake(5);
+          for (let i = 0; i < n; i++) {
+            if (i === e.sp.real) continue;
+            const hp = e.maxHp * 0.025, d = { id: G.nextId++, type: 'mirage', def: e.def, puppet: true, decoy: true, boss: false, link0: e, slot: i,
+              x: e.x, y: e.y, px: e.x, py: e.y, vx: 0, vy: 0, kx: 0, ky: 0, r: e.r, rot: 0, face: e.face, t: 0, seed: rand(100), hp, maxHp: hp,
+              speed: 0, color: e.color, xp: 0, score: 250, dmg: 22, elite: false, flash: 0, slow: 0, bladeCd: 0, dead: false, gen: 0, spawnT: 0 };
+            e.parts.push(d); G.enemies.push(d);
+          }
+        }
+        const S = e.sp, ending = t > dur, k = Math.min(1, dt * 6);
+        S.cx += (player.x - S.cx) * Math.min(1, dt * 1.5); S.cy += (player.y - S.cy) * Math.min(1, dt * 1.5); S.a += dt * 0.5;
+        const slot = i => ({ x: clamp(S.cx + Math.cos(S.a + i * TAU / n) * 360, 60, ARENA_W - 60), y: clamp(S.cy + Math.sin(S.a + i * TAU / n) * 360, 60, ARENA_H - 60) });
+        const me = slot(S.real); e.vx = e.vy = 0;
+        if (!ending) { e.x += (me.x - e.x) * k; e.y += (me.y - e.y) * k; }
+        for (const d of e.parts) {
+          const p = ending ? e : slot(d.slot);
+          d.px = d.x; d.py = d.y; d.x += (p.x - d.x) * k; d.y += (p.y - d.y) * k; d.kx *= 0.8; d.ky *= 0.8;
+          d.face += angDiff(d.face, angTo(d.x, d.y, player.x, player.y)) * Math.min(1, dt * 6);
+        }
+        if (!ending && t > 0.6 && (S.fire -= dt) <= 0) { // copies (real or not) fire in turn, identically
+          S.fire = e.phase === 2 ? 0.32 : 0.42;
+          const who = (S.turn++) % n, src = who === S.real ? e : e.parts.find(d => d.slot === who);
+          if (src) { const a = angTo(src.x, src.y, player.x, player.y); for (let i = -1; i <= 1; i++) fireEnemyBullet(src.x, src.y, a + i * 0.14, 290 * e.mul, { color: e.color, r: 7 }); SFX.eshoot(src.x); }
+        }
+        if (t > dur + 0.45) { e.def.collapse(e, false); e.sp = null; ringFx(e.x, e.y, e.color, 140, e.r, 0.3, 4); return true; }
+      },
+      mirror(e, dt, t) { // raises a mirror on the side facing you: shots that hit it come back. Flank it.
+        const dur = 4.4;
+        if (!e.mr) { e.mr = { on: 0 }; e.reach = e.r + 40; SFX.charge(0.5); floatText(e.x, e.y - 70, 'MIRROR', '#ffd6fb', 20, 1); }
+        e.mr.on = Math.min(1, t / 0.5);
+        if ((e.cd -= dt) <= 0 && t > 0.5 && t < dur) { // glass shards out of the mirror
+          e.cd = e.phase === 2 ? 0.7 : 0.95; const n = e.phase === 2 ? 7 : 5;
+          for (let i = 0; i < n; i++) fireEnemyBullet(e.x, e.y, e.face + (i - (n - 1) / 2) * 0.2, 250 * e.mul, { color: '#ffd6fb', r: 6 });
+          SFX.eshoot(e.x);
+        }
+        if (t > dur) { e.mr = null; e.reach = 0; return true; }
+      },
+    },
+    drawCopy(o, x, y, fake, ph2) { // your hull, split into red/cyan ghosts. Fakes glitch; the real one holds steady.
+      const t = G.time, hull = player.ship.hull, R = 28, glitch = fake && Math.sin(t * 9 + o.seed) > 0.55, j = glitch ? rand(-9, 9) : 0, off = ph2 ? 8 : 5;
+      if (glitch && Math.random() < 0.3) return; // flicker
+      drawGlow(x, y, 95, o.color, 0.32);
+      ctx.lineWidth = 2.5; ctx.globalAlpha = 0.85;
+      shipPath(x - off + j, y, R, o.face, hull); ctx.strokeStyle = '#ff3b6b'; ctx.stroke();
+      shipPath(x + off - j, y + j * 0.3, R, o.face, hull); ctx.strokeStyle = '#3bd8ff'; ctx.stroke();
+      ctx.globalAlpha = 1;
+      drawShip(x, y, R, o.face, player.ship, o.flash > 0 ? '#ffffff' : o.color);
+      drawGlow(x, y, 16, '#ffffff', 0.9, true);
+    },
+    draw(e, x, y) {
+      const t = G.time, ph2 = e.phase === 2;
+      if (e.mm) { // the mirror line: pivot point, you, and your reflection
+        ctx.strokeStyle = e.color; ctx.globalAlpha = 0.22; ctx.lineWidth = 1.5; ctx.setLineDash([10, 12]);
+        ctx.beginPath(); ctx.moveTo(IX(player), IY(player)); ctx.lineTo(x, y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        polyPath(e.mm.px, e.mm.py, 10, 4, t * 2); neonStroke(e.color, 1.6);
+      }
+      for (const d of e.parts) this.drawCopy(d, IX(d), IY(d), true, ph2);
+      this.drawCopy(e, x, y, false, ph2);
+      if (ph2) { // cracks across the real one
+        ctx.beginPath(); for (let i = 0; i < 4; i++) { const a = e.rot * 0.2 + i * 1.7; ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * 30, y + Math.sin(a) * 30); ctx.lineTo(x + Math.cos(a + 0.4) * 44, y + Math.sin(a + 0.4) * 44); }
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+      if (e.mr) { // the mirror itself
+        const half = ph2 ? 1.25 : 0.95, R = e.r + 26, k = e.mr.on;
+        ctx.beginPath(); ctx.arc(x, y, R, e.face - half * k, e.face + half * k); neonStroke(k < 1 ? e.color : '#ffd6fb', 5);
+        const g = e.face + Math.sin(t * 3) * half * 0.8 * k; drawGlow(x + Math.cos(g) * R, y + Math.sin(g) * R, 26, '#ffffff', 0.8, true);
+      }
+    },
+  },
 };
-const BOSS_ORDER = ['prism', 'hive', 'eclipse', 'weaver', 'binary', 'seraph'];
+const BOSS_ORDER = ['prism', 'hive', 'eclipse', 'weaver', 'binary', 'seraph', 'leviathan', 'chronarch', 'mirage'];
 function teleportBoss(e) {
   e.fade = 0.9; e.tpx = clamp(player.x + rand(-500, 500), 220, ARENA_W - 220); e.tpy = clamp(player.y + rand(-380, 380), 220, ARENA_H - 220);
   if (dist(e.tpx, e.tpy, player.x, player.y) < 300) { const a = angTo(player.x, player.y, e.tpx, e.tpy); e.tpx = clamp(player.x + Math.cos(a) * 340, 220, ARENA_W - 220); e.tpy = clamp(player.y + Math.sin(a) * 340, 220, ARENA_H - 220); }
@@ -1919,7 +2336,7 @@ function updateBoss(e, dt) {
   if (e.intro > 0) { e.intro -= dt; e.rot += dt * 2; steer(e, 0, 0, dt, 3); if (Math.random() < 0.5) Grid.force(e.x, e.y, -60, 400); return; }
   if (e.fade > 0) {
     e.fade -= dt;
-    if (e.fade <= 0) { e.x = e.px = e.tpx; e.y = e.py = e.tpy; e.vx = e.vy = 0; explosion(e.x, e.y, e.color, 1.5); ringOfBullets(e.x, e.y, 16, 200 * e.mul, rand(TAU), { color: '#ff3bd4' }); }
+    if (e.fade <= 0) { e.x = e.px = e.tpx; e.y = e.py = e.tpy; e.vx = e.vy = 0; explosion(e.x, e.y, e.color, 1.5); ringOfBullets(e.x, e.y, 16, 200 * e.mul, rand(TAU), { color: d.tpColor || '#ff3bd4' }); }
   }
   if (e.phase === 1 && e.hp < e.maxHp * 0.5) {
     e.phase = 2; e.atk = null; e.wait = 1.3; e.beam = null; e.ch = null; e.shots = 0; e.tp = 0; e.sm = 0;
@@ -2051,10 +2468,13 @@ const after = (t, fn) => G.timers.push({ t, fn });
 const SHATTER_SIDES = { drifter: 4, swarm: 3, lancer: 3, sniper: 5, splitter: 6, warden: 8, mine: 4, orbiter: 8, boss: 6 };
 const rollCrit = () => Math.random() < player.s.crit;
 const comboMult = () => 1 + Math.min(4, G.combo * 0.02);
+// A linked body (Binary's twin, Leviathan's segments) is one target: each hit event (blast, chain, bullet) damages it once.
+const rootOf = e => e.link || e;
+function firstHit(set, e) { const r = rootOf(e); if (set.has(r)) return false; set.add(r); return true; }
 function nearestEnemy(x, y, maxD = 1e9, exclude = null) {
   let best = null, bd = maxD * maxD;
   for (const e of G.enemies) {
-    if (e.dead || e.intro > 0 || e.fade > 0 || (exclude && exclude.includes(e.id))) continue;
+    if (e.dead || e.intro > 0 || e.fade > 0 || (exclude && exclude.includes(rootOf(e).id))) continue;
     const d = dist2(x, y, e.x, e.y); if (d < bd) { bd = d; best = e; }
   }
   return best;
@@ -2062,7 +2482,7 @@ function nearestEnemy(x, y, maxD = 1e9, exclude = null) {
 function damageEnemy(e, dmg, crit, sx, sy, o = {}) {
   if (e.dead) return;
   const hit = e; // the body that was struck (a linked twin forwards damage to its primary)
-  if (e.link) { e.flash = 0.07; e = e.link; if (e.dead) return; }
+  if (e.link) { e.flash = 0.07; dmg *= e.linkMul ?? 1; e = e.link; if (e.dead) return; } // armoured parts forward only part of the damage
   if (e.boss && (e.intro > 0 || e.fade > 0.15)) { sparks(hit.x, hit.y, '#ffffff', 2, 150, 1.5, 0.2); return; }
   if (!crit && e.slow > 0 && has('permafrost')) crit = true;
   const d = dmg * (crit ? player.s.critM : 1);
@@ -2084,11 +2504,11 @@ function onBulletHit(b, e) {
   if (P.explode > 0 && b.kind !== 4) explodeAt(e.x, e.y, 58 * (1 + 0.25 * (P.explode - 1)), b.dmg * 0.4, '#ff9a3c', e);
 }
 function chainLightning(from, jumps, dmg) {
-  const hits = [from.id]; let cur = from;
+  const hits = [rootOf(from).id]; let cur = from;
   for (let j = 0; j < jumps; j++) {
     const nx = nearestEnemy(cur.x, cur.y, 270, hits);
     if (!nx) break;
-    lightning(cur.x, cur.y, nx.x, nx.y); hits.push(nx.id);
+    lightning(cur.x, cur.y, nx.x, nx.y); hits.push(rootOf(nx).id);
     damageEnemy(nx, dmg, rollCrit(), cur.x, cur.y, { knock: 40 });
     cur = nx;
   }
@@ -2100,7 +2520,8 @@ function explodeAt(x, y, R, dmg, color, skip = null) {
   Grid.force(x, y, 200, R * 1.5); SFX.blast(x);
   egrid.query(x, y, R + 70, QBUF2);
   const targets = QBUF2.slice();
-  for (const e of targets) if (e !== skip && !e.dead && dist2(x, y, e.x, e.y) < (R + e.r) ** 2) damageEnemy(e, dmg, false, x, y, { knock: 160, freeze: false });
+  const once = new Set(skip ? [rootOf(skip)] : []);
+  for (const e of targets) if (!e.dead && dist2(x, y, e.x, e.y) < (R + e.r) ** 2 && firstHit(once, e)) damageEnemy(e, dmg, false, x, y, { knock: 160, freeze: false });
   if (has('shrapnel')) for (let i = 0; i < 5; i++) firePlayerBullet(x, y, rand(TAU), { dmg: dmg * 0.8, kind: 4, color: '#ffcf7a', r: 4, pierce: 0, ric: 0, life: 0.35, speed: 640 });
 }
 function killEnemy(e, sx, sy) {
@@ -2128,6 +2549,11 @@ function killEnemy(e, sx, sy) {
 function bossDeath(e) {
   G.boss = null; G.bossesKilled++; G.rerolls++; Meta.onBoss(e.kind);
   if (e.twin && !e.twin.dead) { const T = e.twin; T.dead = true; explosion(T.x, T.y, T.color, 3); shatter(T.x, T.y, T.r, 8, e.rot, T.color, 0, 0, 2); }
+  if (e.parts) e.parts.forEach((T, i) => { // serpent segments / mirror decoys go down with their primary, in a chain
+    if (T.dead) return; T.dead = true;
+    after(0.05 + i * 0.06, () => { explosion(T.x, T.y, T.color, 1.4); shatter(T.x, T.y, T.r, 6, e.rot + i, T.color, 0, 0, 1.4); SFX.pop(T.x, 1.5); });
+  });
+  if (G.tstop > 0) { G.tstop = 0; Sound.muffle(false); }
   G.slowmo = 2.2; hitstop(0.3); G.whiteFlash = 1; Cam.tzoom = 1; addShake(30); SFX.boom(1.6);
   for (let i = 0; i < 9; i++) after(0.08 + i * 0.11, () => { const a = rand(TAU), r = rand(20, 110); explosion(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, pick([e.color, '#ffffff', '#ff3bd4', '#3ff6ff']), 2); SFX.pop(e.x, 2); });
   after(1.1, () => { for (let i = 0; i < 4; i++) ringFx(e.x, e.y, i % 2 ? e.color : '#fff', 20, 900 + i * 200, 1.2, 10); Grid.force(e.x, e.y, 1400, 1100); SFX.boom(1.2); });
@@ -2226,7 +2652,7 @@ function updatePlayerBullets(dt) {
       egrid.query(b.x, b.y, b.r + 80, QBUF2);
       const cand = QBUF2.length ? QBUF2.slice() : QBUF2;
       for (const e of cand) {
-        if (e.dead || b.hits.includes(e.id)) continue;
+        if (e.dead || b.hits.includes(rootOf(e).id)) continue;
         const d2v = dist2(b.x, b.y, e.x, e.y);
         if (e.def.blocks && e.def.blocks(e, b)) { sparks(b.x, b.y, e.color, 4, 220, 1.6, 0.25); SFX.deflect(); dead = true; break; }
         if (e.shield && b.kind !== 1 && d2v < (e.r + 14 + b.r) ** 2 && Math.abs(angDiff(e.facing, angTo(e.x, e.y, b.x, b.y))) < 1.1) {
@@ -2235,7 +2661,7 @@ function updatePlayerBullets(dt) {
         }
         if (d2v < (e.r + b.r) ** 2) {
           damageEnemy(e, b.dmg, rollCrit(), b.x - b.vx * 0.02, b.y - b.vy * 0.02, { knock: b.kind === 1 ? 300 : 110 });
-          onBulletHit(b, e); b.hits.push(e.id);
+          onBulletHit(b, e); b.hits.push(rootOf(e).id);
           if (b.kind === 2) { dead = true; break; }
           if (b.pierce > 0) { b.pierce--; continue; }
           if (b.ric > 0) {
@@ -2255,29 +2681,34 @@ function updatePlayerBullets(dt) {
   }
 }
 
+function moveEnemyBullet(b, dt, p) {
+  b.t += dt; b.life -= dt;
+  if (b.kind === 2) { b.vx *= 0.985; b.vy *= 0.985; }
+  else if (b.kind === 3 && !b.released) { // orbiting web bullet: circles its owner while the ring widens, then flings out
+    const o = b.owner, k = Math.min(1, b.t / b.rel), r = b.r0 + (b.r1 - b.r0) * easeOut(k);
+    b.ang += b.av * dt; b.x = o.x + Math.cos(b.ang) * r; b.y = o.y + Math.sin(b.ang) * r;
+    if (k >= 1 || o.dead) {
+      b.released = true;
+      b.vx = Math.cos(b.ang) * b.spd - Math.sin(b.ang) * b.av * r * 0.35; b.vy = Math.sin(b.ang) * b.spd + Math.cos(b.ang) * b.av * r * 0.35;
+    }
+  } else if (b.kind === 4 && b.home > 0) { // homing feather
+    b.home -= dt;
+    const a = Math.atan2(b.vy, b.vx), sp = Math.hypot(b.vx, b.vy), na = a + clamp(angDiff(a, angTo(b.x, b.y, p.x, p.y)), -b.turn * dt, b.turn * dt);
+    b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+  }
+  b.x += b.vx * dt; b.y += b.vy * dt;
+}
 function updateEnemyBullets(dt) {
-  const p = player, B = G.eBullets, nb = bladePos.length;
+  const p = player, B = G.eBullets, nb = bladePos.length, frozen = G.tstop > 0; // Chronarch's time stop: bullets hang in place (still deadly) and don't age
   for (let i = B.length - 1; i >= 0; i--) {
     const b = B[i];
-    b.px = b.x; b.py = b.y; b.t += dt; b.life -= dt;
-    if (b.kind === 2) { b.vx *= 0.985; b.vy *= 0.985; }
-    else if (b.kind === 3 && !b.released) { // orbiting web bullet: circles its owner while the ring widens, then flings out
-      const o = b.owner, k = Math.min(1, b.t / b.rel), r = b.r0 + (b.r1 - b.r0) * easeOut(k);
-      b.ang += b.av * dt; b.x = o.x + Math.cos(b.ang) * r; b.y = o.y + Math.sin(b.ang) * r;
-      if (k >= 1 || o.dead) {
-        b.released = true;
-        b.vx = Math.cos(b.ang) * b.spd - Math.sin(b.ang) * b.av * r * 0.35; b.vy = Math.sin(b.ang) * b.spd + Math.cos(b.ang) * b.av * r * 0.35;
-      }
-    } else if (b.kind === 4 && b.home > 0) { // homing feather
-      b.home -= dt;
-      const a = Math.atan2(b.vy, b.vx), sp = Math.hypot(b.vx, b.vy), na = a + clamp(angDiff(a, angTo(b.x, b.y, p.x, p.y)), -b.turn * dt, b.turn * dt);
-      b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
-    }
-    b.x += b.vx * dt; b.y += b.vy * dt;
+    b.px = b.x; b.py = b.y;
+    if (!frozen) moveEnemyBullet(b, dt, p);
     let dead = false;
     if (b.kind === 1) { // mine
       const armed = b.t > b.arm;
-      if ((armed && p.alive && dist2(b.x, b.y, p.x, p.y) < 95 * 95) || b.life <= 0) {
+      if (frozen) { if (b.life <= 0) dead = true; }
+      else if ((armed && p.alive && dist2(b.x, b.y, p.x, p.y) < 95 * 95) || b.life <= 0) {
         ringOfBullets(b.x, b.y, 8, 220 * G.bspd, rand(TAU), { color: COL.mine, r: 6 });
         ringFx(b.x, b.y, COL.mine, 8, 80, 0.3, 5); Grid.force(b.x, b.y, 250, 120); SFX.blast(b.x);
         if (p.alive && dist2(b.x, b.y, p.x, p.y) < 75 * 75) hurtPlayer(b.dmg, b.x, b.y);
@@ -2309,9 +2740,9 @@ function updateBlades(dt) {
     bladePos.push({ x, y, a });
     egrid.query(x, y, 90, QBUF);
     for (const e of QBUF) {
-      if (e.dead || e.bladeCd > 0) continue;
+      if (e.dead || rootOf(e).bladeCd > 0) continue;
       if (dist2(x, y, e.x, e.y) < (e.r + 12) ** 2) {
-        e.bladeCd = 0.28; damageEnemy(e, p.s.dmg * 0.9, rollCrit(), p.x, p.y, { knock: 220 });
+        rootOf(e).bladeCd = 0.28; damageEnemy(e, p.s.dmg * 0.9, rollCrit(), p.x, p.y, { knock: 220 });
         sparks(x, y, COL.blade, 4, 240, 1.6, 0.25);
       }
     }
@@ -2482,6 +2913,15 @@ function drawEnemyBullets(vb) {
       drawGlow(x, y, b.r * (3 + Math.sin(t * 20) * 0.3), b.color, 1, true);
     } else drawGlow(x, y, b.r * 2.7, b.color, 1, true);
   }
+  if (G.tstop > 0) { // time stop: each frozen bullet shows which way it will go
+    ctx.beginPath();
+    for (const b of G.eBullets) {
+      if (b.x < vb.x0 || b.x > vb.x1 || b.y < vb.y0 || b.y > vb.y1) continue;
+      const sp = Math.hypot(b.vx, b.vy) || 1, L = b.r + 10;
+      ctx.moveTo(b.x + b.vx / sp * b.r, b.y + b.vy / sp * b.r); ctx.lineTo(b.x + b.vx / sp * L, b.y + b.vy / sp * L);
+    }
+    ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.55 + 0.25 * Math.sin(t * 12); ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+  }
 }
 
 function drawPlayer() {
@@ -2575,6 +3015,11 @@ function render() {
 }
 // ---------- DRAW: overlays & HUD ----------
 function drawOverlays() {
+  if (G.tstop > 0) { // time stop: the world drains of colour and takes on a mint cast
+    const k = Math.min(1, G.tstop / 0.25, (2.4 - G.tstop) / 0.15);
+    ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = `rgba(128,128,128,${0.75 * k})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(60,255,180,${0.06 * k})`; ctx.fillRect(0, 0, W, H);
+  }
   // cinematic vignette
   const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.6)');
@@ -2972,7 +3417,7 @@ function handlePadMenus() {
 function startRun(attract) {
   G.attract = attract;
   Object.assign(G, { time: 0, wave: 0, score: 0, kills: 0, combo: 0, comboTimer: 0, bestCombo: 0, boss: null, hitstop: 0, slowmo: 0, shake: 0,
-    hurtFlash: 0, whiteFlash: 0, levelQueue: 0, rerolls: 1, newShips: [], dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1 });
+    hurtFlash: 0, whiteFlash: 0, tstop: 0, levelQueue: 0, rerolls: 1, newShips: [], dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1 });
   G.god = attract || AUTOTEST || QS.has('god');
   while (G.pBullets.length) BPool.push(G.pBullets.pop());
   G.enemies.length = 0; G.eBullets.length = 0; G.pickups.length = 0; G.spawns.length = 0; G.timers.length = 0;

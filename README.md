@@ -48,13 +48,16 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
   - Orbiter: circles you and fires bullet rings
 
   Each type can also spawn as an elite.
-- **6 multi-phase bosses**, one every 5th wave. After wave 30 all six rotate, getting stronger each cycle:
+- **9 multi-phase bosses**, one every 5th wave. After wave 45 all nine rotate, getting stronger each cycle:
   - **The Prism** (wave 5): rotating beam sweeps and rainbow spirals. It has less health the first time you meet it.
   - **Hive Mother** (wave 10): spawns broods, charges and bounces off the walls.
   - **Eclipse** (wave 15): a gravity well pulls you in, it fires rings of bullets with one gap, and it teleports.
   - **The Weaver** (wave 20): laser lattices across the whole arena, orbiting webs of bullets, laser-sighted needle volleys.
   - **Binary** (wave 25): twin stars sharing one health bar. The laser tether between them sweeps the arena, and in phase II they collapse into a supernova.
   - **Seraph** (wave 30): rotating halo shields you shoot through the gaps of, cross-shaped strikes aimed at you, and homing feathers. In phase II the halo shatters into orbiting blades.
+  - **Leviathan** (wave 35): a serpent with an armoured body, so aim for the head. It coils around you and fires inward, burrows under the grid and erupts beneath you, and fires broadsides from its flanks. In phase II it sheds its tail and lays mines.
+  - **Chronarch** (wave 40): clock hands sweep the arena while the minute hand ticks forward. **Time stop** freezes every bullet and builds a cage around you, so find the gap before time resumes. Echoes of your own ship fire from where you just were. In phase II, time rewinds.
+  - **Mirage** (wave 45): a giant copy of your own ship. It mirrors your position and fires your weapon back at you, splits into decoys (only one is real), and raises a mirror that reflects your shots, so flank it.
 - **26 augments and 5 synergies:** multishot, pierce, ricochet, chain lightning, homing missiles, orbiting blades, drones, a damaging dash shockwave, freezing, explosive rounds, overcharge, a revive, and more.
 - **Rendering:** Canvas 2D with additive blending, pre-baked glow sprites, a cheap two-step bloom pass, a background grid that ripples when things explode, enemies shattering into their edges, hit-stop and slow motion.
 - **Audio:** WebAudio sound effects synthesized from oscillators and noise. A generative synthwave soundtrack (bass, drums, pads, lead arpeggios) runs on a look-ahead scheduler and gets more intense as the fight heats up.
