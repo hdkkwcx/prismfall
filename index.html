@@ -1902,7 +1902,7 @@ function teleportBoss(e) {
   explosion(e.x, e.y, e.color, 1.5); SFX.zap();
 }
 function spawnBoss(kind, cycle) {
-  const d = BOSS_DEFS[kind], hp = d.hp * (1 + cycle * 0.9) * (1 + Math.max(0, G.wave - 5) * 0.05);
+  const d = BOSS_DEFS[kind], hp = d.hp * (1 + cycle * 0.9) * (1 + Math.max(0, G.wave - 5) * 0.05) * (kind === 'prism' && cycle === 0 ? 0.6 : 1); // first Prism is a shorter intro boss
   const x = player.x < ARENA_W / 2 ? ARENA_W * 0.72 : ARENA_W * 0.28, y = ARENA_H / 2;
   const e = { id: G.nextId++, type: 'boss', kind, def: d, boss: true, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: d.r, rot: 0, t: 0, seed: 0,
     hp, maxHp: hp, speed: 60, color: d.color, xp: 0, score: 5000 * (cycle + 1), dmg: d.dmg, elite: false, flash: 0, slow: 0, bladeCd: 0, dead: false,
@@ -1939,6 +1939,10 @@ function updateBoss(e, dt) {
   }
 }
 // ---------- DIRECTOR: waves, spawn budget, telegraphed spawns ----------
+// Waves 1–4 are a quick warm-up: the same spawn budget (so the same XP reaches the first boss), delivered much faster,
+// closer and with short breaks. Once the budget is spent, up to `strag` survivors carry over into the next wave after `linger` s.
+const EARLY = { cd: 0.3, startCd: 0.4, gap: 1.0, strag: 4, linger: 3, spawnMin: 420, spawnMax: 680 };
+const isEarly = n => n < 5;
 const Director = {
   phase: 'idle', budget: 0, spent: 0, cd: 0, betweenT: 0, trickle: 0,
   startWave(n) {
@@ -1947,7 +1951,7 @@ const Director = {
     G.hpMul = 1 + w * 0.14 + 0.005 * w * w;
     G.spdMul = 1 + Math.min(0.3, w * 0.012);
     G.bspd = 1 + Math.min(0.35, w * 0.015);
-    this.spent = 0; this.cd = 1.2; this.phase = 'spawning'; this.trickle = 4; this.linger = 0;
+    this.spent = 0; this.cd = isEarly(n) ? EARLY.startCd : 1.2; this.phase = 'spawning'; this.trickle = 4; this.linger = 0;
     if (n % 5 === 0) {
       this.boss = true; this.budget = 0;
       const idx = n / 5 - 1, kind = BOSS_ORDER[idx % BOSS_ORDER.length], cycle = Math.floor(idx / BOSS_ORDER.length);
@@ -1980,9 +1984,9 @@ const Director = {
     return { x: rand(80, ARENA_W - 80), y: chance(0.5) ? 80 : ARENA_H - 80 };
   },
   spawnGroup(only) {
-    const type = this.pickType(only), d = ENEMY_DEFS[type], n = G.wave;
-    const count = d.group ? randi(d.group[0], d.group[1]) + Math.floor(n / 6) : 1 + Math.floor(Math.random() * Math.min(3, 1 + n / 5));
-    const c = this.spawnPoint(), eliteP = clamp((n - 3) * 0.025, 0, 0.22);
+    const type = this.pickType(only), d = ENEMY_DEFS[type], n = G.wave, early = isEarly(n);
+    const count = d.group ? randi(d.group[0], d.group[1]) + Math.floor(n / 6) : 1 + Math.floor(Math.random() * Math.min(3, (early ? 2 : 1) + n / 5));
+    const c = early ? this.spawnPoint(EARLY.spawnMin, EARLY.spawnMax) : this.spawnPoint(), eliteP = clamp((n - 3) * 0.025, 0, 0.22);
     for (let i = 0; i < count; i++) {
       const a = rand(TAU), r = d.group ? rand(10, 60) : (count > 1 ? rand(30, 90) : 0);
       queueSpawn(type, clamp(c.x + Math.cos(a) * r, 40, ARENA_W - 40), clamp(c.y + Math.sin(a) * r, 40, ARENA_H - 40), 0.9 + i * 0.04, { elite: !d.group && chance(eliteP) });
@@ -2004,12 +2008,13 @@ const Director = {
       const cap = Math.min(95, 16 + G.wave * 3.5);
       if (this.cd <= 0 && this.spent < this.budget && G.enemies.length < cap) {
         this.spawnGroup();
-        this.cd = rand(0.9, 1.7) * Math.max(0.4, 1 - G.wave * 0.035);
+        this.cd = rand(0.9, 1.7) * Math.max(0.4, 1 - G.wave * 0.035) * (isEarly(G.wave) ? EARLY.cd : 1);
       }
       // Stragglers can't stall a wave forever: once the budget is spent and few remain, move on after a while.
       if (this.spent >= this.budget && G.spawns.length === 0) {
         this.linger = (this.linger || 0) + dt;
-        if (G.enemies.length === 0 || (G.enemies.length <= 4 && this.linger > 25) || this.linger > 70) this.clear();
+        if (G.enemies.length === 0 || (G.enemies.length <= 4 && this.linger > 25) || this.linger > 70 ||
+          (isEarly(G.wave) && G.enemies.length <= EARLY.strag && this.linger > EARLY.linger)) this.clear();
       } else this.linger = 0;
     } else if (this.phase === 'between') {
       this.betweenT -= dt;
@@ -2017,7 +2022,7 @@ const Director = {
     }
   },
   clear() {
-    this.phase = 'between'; this.betweenT = 2.6;
+    this.phase = 'between'; this.betweenT = isEarly(G.wave) ? EARLY.gap : 2.6;
     G.score += G.wave * 100;
     for (const p of G.pickups) p.vacuum = true;
     const healed = healPlayer(player.maxHp * 0.1);
@@ -2709,7 +2714,7 @@ function drawHUD() {
   }
   if (Settings.autoFire && G.state === 'playing') hudText('AUTO-FIRE', W - m, H - 20, 10, '#7ab', 'right', 800, MONO);
   // First-wave controls hint
-  if (G.wave === 1 && G.time < 11) {
+  if (G.wave <= 2 && G.time < 11) {
     ctx.globalAlpha = clamp(Math.min(G.time - 1, 11 - G.time), 0, 1) * 0.9;
     const hint = Input.usingTouch ? 'LEFT THUMB  MOVE   ·   RIGHT THUMB  AIM + FIRE   ·   BUTTON  DASH'
       : Input.usingPad ? 'L-STICK  MOVE   ·   R-STICK  AIM + FIRE   ·   A / BUMPERS  DASH'
