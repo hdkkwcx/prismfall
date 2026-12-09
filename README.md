@@ -8,7 +8,7 @@ A neon roguelite arena shooter in a **single HTML file**. Every pixel and every 
 
 ## How to play
 
-Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, and on each level-up you pick one of three **augments** to stack into a build. A **boss** arrives every 5th wave.
+Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, and on each level-up you pick one of three **augments** to stack into a build. A **boss** arrives every 5th wave. The first four waves are a short warm-up: enemies arrive quickly and the breaks are short, so you reach the first boss in about a minute.
 
 | Action | Keyboard & mouse | Gamepad | Touch |
 |---|---|---|---|
@@ -49,7 +49,7 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
 
   Each type can also spawn as an elite.
 - **6 multi-phase bosses**, one every 5th wave. After wave 30 all six rotate, getting stronger each cycle:
-  - **The Prism** (wave 5): rotating beam sweeps and rainbow spirals.
+  - **The Prism** (wave 5): rotating beam sweeps and rainbow spirals. It has less health the first time you meet it.
   - **Hive Mother** (wave 10): spawns broods, charges and bounces off the walls.
   - **Eclipse** (wave 15): a gravity well pulls you in, it fires rings of bullets with one gap, and it teleports.
   - **The Weaver** (wave 20): laser lattices across the whole arena, orbiting webs of bullets, laser-sighted needle volleys.
