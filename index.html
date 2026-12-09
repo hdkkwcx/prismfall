@@ -84,9 +84,9 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 .toggle{width:18px;height:18px;accent-color:#3ff6ff}
 #rerollBtn{font-size:13px;padding:9px 20px}
 #hangar{justify-content:safe center;overflow-y:auto;gap:14px}
-.ships{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;max-width:1320px;perspective:900px}
+.ships{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:1360px;perspective:900px}
 .ships.still .card{animation:none}
-.card.ship{width:196px;min-height:0;padding:14px 14px 16px;gap:7px}
+.card.ship{width:180px;min-height:0;padding:14px 10px 16px;gap:7px}
 .ship canvas{width:160px;height:110px;display:block}
 .ship .ds{font-size:12.5px;line-height:1.42}
 .ship .tag{position:absolute;top:8px;right:10px;font:800 10px var(--mono);letter-spacing:.2em;color:var(--rc)}
@@ -103,6 +103,8 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:900 15px var(--font);letter-spacing:.35em;color:#fff;pointer-events:none;z-index:20;
   text-shadow:0 0 10px var(--pink);opacity:0;transition:opacity .3s}
 #autotest{position:fixed;left:8px;bottom:8px;font:12px var(--mono);color:#7f7;white-space:pre;z-index:50;pointer-events:none}
+@media (max-width:1400px){.ships{gap:10px}.card.ship{width:166px;padding:12px 8px 14px}.ship canvas{width:150px;height:103px}} /* seven cards still fit one row */
+@media (max-width:1250px){.ships{max-width:760px}} /* narrower: 4 + 3 */
 @media (max-width:700px){.card{width:44vw;min-height:250px;padding:14px 10px}.card .ds{font-size:12.5px}.card .ico{width:58px;height:58px;font-size:30px}.stats{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
@@ -157,7 +159,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 
 <div id="hangar" class="overlay">
   <h2>HANGAR</h2>
-  <div class="sub">Choose your ship &nbsp;<span class="kbd">1</span>&ndash;<span class="kbd">6</span> &nbsp;&middot;&nbsp; unlock more by reaching milestones</div>
+  <div class="sub">Choose your ship &nbsp;<span class="kbd">1</span>&ndash;<span class="kbd">7</span> &nbsp;&middot;&nbsp; unlock more by reaching milestones</div>
   <div class="ships" id="ships"></div>
   <div class="row">
     <button class="btn primary" data-act="play">Launch</button>
@@ -945,6 +947,12 @@ const SHIPS = [
     perk: '<b>Prism Core:</b> level-ups offer <b>4</b> augments, +1 reroll, +10% damage. Rainbow rounds.',
     unlock: { text: 'Defeat Seraph', prog: M => M.bossKills.seraph ? 'defeated' : 'boss of wave 30', check: M => (M.bossKills.seraph || 0) > 0 },
     mods(p) { p.s.dmg *= 1.1; p.cards = 4; p.rainbow = true; G.rerolls++; } },
+  { id: 'reflex', name: 'Reflex', color: '#ff6bf2', bcolor: '#ffc2f8', r: 13, rating: [2, 4, 3, 3], chroma: true,
+    hull: [[1.6, 0], [0.45, 0.42], [0.05, 1.15], [-0.3, 0.45], [-1.05, 0.6], [-0.7, 0], [-1.05, -0.6], [-0.3, -0.45], [0.05, -1.15], [0.45, -0.42]],
+    marks: [[[0.75, 0.3], [1.0, 0], [0.75, -0.3]], [[-0.3, 0.45], [0.2, 0], [-0.3, -0.45]]],
+    perk: '<b>Mirror Shield:</b> a glass arc on your nose sends up to <b>5</b> enemy bullets back (+50% damage). Recharges; dashing restores it.',
+    unlock: { text: 'Defeat Mirage', prog: M => M.bossKills.mirage ? 'defeated' : 'boss of wave 45', check: M => (M.bossKills.mirage || 0) > 0 },
+    mods(p) { p.maxHp = p.hp = 85; p.s.speed *= 1.06; p.mirror = { ch: 5, max: 5, t: 0, flash: 0 }; } },
 ];
 const SHIP_BY_ID = Object.fromEntries(SHIPS.map(s => [s.id, s]));
 const UNLOCK_ALL = QS.has('unlockall'); // dev flag: every ship selectable this session (not saved)
@@ -1008,6 +1016,7 @@ function updatePlayer(dt) {
   p.inv = Math.max(0, p.inv - dt); p.dashCd = Math.max(0, p.dashCd - dt); p.flash = Math.max(0, p.flash - dt * 4); p.haste = Math.max(0, p.haste - dt);
   p.pickTimer -= dt; if (p.pickTimer <= 0) p.pickStreak = 0;
   if (P.regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + P.regen * dt);
+  if (p.mirror) { const M = p.mirror; M.flash = Math.max(0, M.flash - dt); if (M.ch < M.max && (M.t += dt) >= 0.8) { M.t = 0; M.ch++; } } // Reflex
   // Dash
   if (Input.dashQueued) {
     Input.dashQueued = false;
@@ -1089,6 +1098,7 @@ function startDash() {
   p.dashT = 0.16; p.dashCd = P.dashCd; p.inv = Math.max(p.inv, 0.3);
   SFX.dash(); Grid.force(p.x, p.y, 220, 110); ringFx(p.x, p.y, p.color, 6, 40, 0.25, 3);
   if (p.hasteOnDash) { p.haste = p.hasteOnDash; ringFx(p.x, p.y, p.color, 10, 70, 0.3, 2); }
+  if (p.mirror && p.mirror.ch < p.mirror.max) { p.mirror.ch = p.mirror.max; p.mirror.t = 0; ringFx(p.x, p.y, '#ffd6fb', p.r + 22, p.r + 8, 0.25, 3); } // Reflex: dashing re-silvers the mirror
   if (p.staticDash) chainLightning({ id: -1, x: p.x, y: p.y }, 4 + Math.min(3, P.arcJumps), P.dmg * 1.5); // Tempest
   if (P.nova > 0) {
     const R = 130 + P.nova * 28, dmg = P.dmg * (1.6 + P.nova * 0.8);
@@ -1132,6 +1142,21 @@ function hurtPlayer(dmg, sx, sy) {
       for (const e of G.enemies) { const k = angTo(p.x, p.y, e.x, e.y); if (!e.boss) { e.kx = Math.cos(k) * 700; e.ky = Math.sin(k) * 700; } }
       G.slowmo = 0.6;
     } else killPlayer();
+  }
+}
+// Reflex's Mirror Shield: a glass arc on the nose turns enemy bullets into your own shots.
+const MIRROR_ARC = 0.8, mirrorR = p => p.r + 22;
+function mirrorCatches(p, b) {
+  return dist2(b.x, b.y, p.x, p.y) < (mirrorR(p) + b.r) ** 2 && Math.abs(angDiff(p.angle, angTo(p.x, p.y, b.x, b.y))) < MIRROR_ARC;
+}
+function reflectShot(b) {
+  const p = player, M = p.mirror, t = nearestEnemy(b.x, b.y, 900), a = t ? angTo(b.x, b.y, t.x, t.y) : Math.atan2(-b.vy, -b.vx);
+  M.ch--; M.t = 0; M.flash = 0.15; M.n = (M.n || 0) + 1;
+  firePlayerBullet(b.x, b.y, a, { dmg: p.s.dmg * 1.5, color: '#ffd6fb' });
+  sparks(b.x, b.y, '#ffd6fb', 5, 240, 1.6, 0.25, a, 0.9); SFX.deflect();
+  if (M.ch < 1) { // the last charge cracks the glass
+    for (let i = 0; i < 4; i++) { const q = p.angle + (i - 1.5) * 0.4; shatter(p.x + Math.cos(q) * mirrorR(p), p.y + Math.sin(q) * mirrorR(p), 7, 3, q, '#ffd6fb', 0, 0, 0.8); }
+    SFX.zap();
   }
 }
 function killPlayer() {
@@ -2721,7 +2746,8 @@ function updateEnemyBullets(dt) {
     if (!dead && (b.x < -40 || b.x > ARENA_W + 40 || b.y < -40 || b.y > ARENA_H + 40)) dead = true;
     if (!dead && b.kind !== 1 && p.alive) {
       const rr = b.r + p.r * 0.62;
-      if (dist2(b.x, b.y, p.x, p.y) < rr * rr && p.inv <= 0 && p.dashT <= 0) { hurtPlayer(b.dmg, b.x, b.y); dead = true; }
+      if (p.mirror && p.mirror.ch >= 1 && !(b.kind === 3 && !b.released) && mirrorCatches(p, b)) { reflectShot(b); dead = true; }
+      else if (dist2(b.x, b.y, p.x, p.y) < rr * rr && p.inv <= 0 && p.dashT <= 0) { hurtPlayer(b.dmg, b.x, b.y); dead = true; }
       else for (let k = 0; k < nb; k++) {
         const q = bladePos[k];
         if (dist2(b.x, b.y, q.x, q.y) < (b.r + 11) ** 2) { sparks(b.x, b.y, COL.blade, 3, 160, 1.5, 0.2); dead = true; break; }
@@ -2951,6 +2977,14 @@ function drawPlayer() {
   drawGlow(x, y, 50, col, 0.35);
   if (p.haste > 0) drawGlow(x, y, 34 + p.haste * 20, p.color, p.haste * 0.6, true);
   if (!blink) drawShip(x, y, r, a, p.ship, p.flash > 0 ? '#ff4d6d' : p.color);
+  if (p.mirror) { // Reflex: five panes of glass across the nose, lit while charged
+    const M = p.mirror, R = mirrorR(p), w = MIRROR_ARC * 2 / M.max;
+    for (let i = 0; i < M.max; i++) {
+      const a0 = a - MIRROR_ARC + i * w + 0.04, on = i < M.ch;
+      ctx.beginPath(); ctx.arc(x, y, R, a0, a0 + w - 0.08);
+      if (on) neonStroke(M.flash > 0 ? '#ffffff' : '#ffd6fb', 2.2); else { ctx.strokeStyle = rgbaC('#ffd6fb', 0.16); ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
+  }
   // dash cooldown arc
   if (p.dashCd > 0) {
     const k = 1 - p.dashCd / p.s.dashCd;
@@ -2966,6 +3000,11 @@ function shipPath(x, y, r, a, hull, close = true) {
   if (close) ctx.closePath();
 }
 function drawShip(x, y, r, a, ship, color) { // hull + detail lines, shared by the game and the hangar previews
+  if (ship.chroma) { // Reflex: red/cyan split, like the Mirage it was taken from
+    const o = r * 0.2; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.75;
+    shipPath(x - o, y, r, a, ship.hull); ctx.strokeStyle = '#ff3b6b'; ctx.stroke();
+    shipPath(x + o, y, r, a, ship.hull); ctx.strokeStyle = '#3bd8ff'; ctx.stroke(); ctx.globalAlpha = 1;
+  }
   shipPath(x, y, r, a, ship.hull); neonStroke(color, 2.6, 0.25);
   if (ship.marks.length) { ctx.beginPath(); for (const m of ship.marks) shipPath(x, y, r, a, m, false); neonStroke(color, 1.3); }
 }

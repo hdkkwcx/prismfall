@@ -24,7 +24,7 @@ Glowing lines and pulsing markers are warnings, so dash through the danger. Gold
 
 Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships unlock through milestones, and your progress is saved in the browser.
 
-![The Hangar with all six ships unlocked](docs/hangar.jpg)
+![The Hangar with all seven ships unlocked](docs/hangar.jpg)
 
 | Ship | Unlock | Playstyle |
 |---|---|---|
@@ -34,6 +34,7 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
 | **Tempest** | Destroy 2,500 enemies in total | **Static Dash:** every dash fires chain lightning. Starts with Arc Conductor |
 | **Hydra** | Reach wave 20 | **Scattergun:** 3 heavy pellets in a tight cone; Split Shot packs it denser. Short range |
 | **Aurora** | Defeat Seraph | **Prism Core:** level-ups offer 4 augments, +1 reroll, +10% damage, rainbow rounds |
+| **Reflex** | Defeat Mirage | **Mirror Shield:** a glass arc on the nose sends up to 5 enemy bullets back at the nearest enemy (+50% damage). It recharges over time and dashing restores it. Light hull |
 
 ## What's inside
 
@@ -78,7 +79,7 @@ Add these to the URL as query parameters. Runs that use `?debug`, `?god`, `?wave
 | `?debug` | FPS and entity counters. Hotkeys: `G` god mode, `L` level up, `N` skip wave, `K` kill boss |
 | `?wave=N` | Start at wave N |
 | `?god` | Invulnerable run |
-| `?ship=<id>` | Fly a specific ship (`vanguard`, `wasp`, `bulwark`, `tempest`, `hydra`, `aurora`) |
+| `?ship=<id>` | Fly a specific ship (`vanguard`, `wasp`, `bulwark`, `tempest`, `hydra`, `aurora`, `reflex`) |
 | `?unlockall` | Every ship selectable for this visit (not saved) |
 | `?autotest` | A bot plays itself through the waves headlessly and prints `AUTOTEST PASS/FAIL` with stats. Extra options: `&target=N` (wave to reach), `&stop=N` (freeze at wave N for screenshots), `&cards`, `&audio`, `&build=all` |
 | `?bench` | Real-time bot play that records per-frame CPU cost in `window.__bench` |
