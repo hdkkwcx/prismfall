@@ -6,7 +6,7 @@
 Prints, per pilot tier: clears, median clear time, grades, the form each failed run died in,
 and the mean share of the chimera's HP removed. Then the time and damage taken per donor boss
 and per form slot (completed forms only), repairs collected and escort releases per run,
-the killing blows and the damage by source.
+the killing blows, the damage by source, and how often each bounty was earned.
 """
 import collections
 import json
@@ -82,3 +82,16 @@ for r in rows:
         src[':'.join(k.split(':')[:3])] += v
 print('\nkilling blows:', ', '.join(f'{k} {v}' for k, v in kill.most_common(12)))
 print('damage by source:', ', '.join(f'{k} {v}' for k, v in src.most_common(14)))
+
+print('\nbounties earned: tier, bounty (form), earned / drawn  (EXTERMINATOR: median enemies destroyed)')
+bt = collections.defaultdict(lambda: [0, 0, []])
+for r in rows:
+    for b in r['daily'].get('bounty') or []:
+        k = (tier(r), b['id'] + (f" {b['f'] + 1}" if b['id'] in ('swift', 'clean') else ''))
+        bt[k][0] += b['st'] == 1
+        bt[k][1] += 1
+        bt[k][2].append(b.get('n', 0))
+for k in sorted(bt):
+    won, n, kills = bt[k]
+    extra = f"  enemies {med(kills)}" if k[1] == 'cull' else ''
+    print(f"  {k[0]:9} {k[1]:10} {won:3} / {n:<3} {won / n:4.0%}{extra}")

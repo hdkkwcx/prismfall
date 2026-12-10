@@ -112,6 +112,11 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 .dforms{display:flex;flex-wrap:wrap;gap:6px}
 .dforms .esc{display:block;font:600 10px var(--mono);color:#7ab;margin-top:2px;letter-spacing:.02em}
 .dmut{font-size:14px;color:#cde;line-height:1.45}.dmut b{color:var(--yellow)}
+.dbty{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#cde}
+.dbty>div{display:flex;align-items:baseline;gap:9px}
+.dbty .st{color:#4a5570;font-size:15px;line-height:1}.dbty .got .st{color:var(--yellow);text-shadow:0 0 8px var(--yellow)}
+.dbty b{font:800 11px var(--mono);letter-spacing:.14em;color:#fff;min-width:112px}
+.dbty i{font:700 10px var(--mono);font-style:normal;letter-spacing:.14em;color:#68a;margin-left:auto;padding-left:10px;white-space:nowrap}
 .dpanel .build{justify-content:flex-start;margin-top:0}
 #dailyMap{width:262px;height:175px;display:block;border:1px solid var(--line);border-radius:4px;background:rgba(4,6,16,.75)}
 .drec{font:700 12px var(--mono);color:#8ab;letter-spacing:.1em;line-height:1.85;margin-top:10px}.drec b{color:#fff}
@@ -199,6 +204,8 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
       <div class="dmut" id="dailyMut"></div>
       <div class="dk">Seeded loadout &middot; 3 drafts each time a form breaks</div>
       <div class="build" id="dailyLoad"></div>
+      <div class="dk">Bounties &middot; a star each</div>
+      <div class="dbty" id="dailyBounty"></div>
     </div>
     <div>
       <div class="dk" id="dailyArena">Arena</div>
@@ -358,7 +365,7 @@ const G = {
   boss: null, timeScale: 1, hitstop: 0, slowmo: 0, shake: 0, hurtFlash: 0, whiteFlash: 0, tstop: 0,
   levelQueue: 0, rerolls: 1, dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, seed: 0, nextId: 1,
   banner: null, intensity: 0, deathTimer: 0, god: false, attract: true, dmgMul: 1, heartsWave: 0, siphonWave: 0,
-  mode: 'normal', terrain: [], hits: 0, daily: null, chimera: null, dailyResult: null, draftN: 0, draftRerolls: 0,
+  mode: 'normal', terrain: [], hits: 0, daily: null, chimera: null, dailyResult: null, draftN: 0, draftRerolls: 0, bounty: null,
 };
 // ---------- INPUT: keyboard, mouse, gamepad, touch ----------
 const Input = {
@@ -1146,6 +1153,7 @@ function startDash() {
   if (Math.hypot(dx, dy) < 0.2) { dx = Math.cos(p.angle); dy = Math.sin(p.angle); }
   const l = Math.hypot(dx, dy); p.dashDx = dx / l; p.dashDy = dy / l;
   p.dashT = 0.16; p.dashCd = P.dashCd; p.inv = Math.max(p.inv, 0.3);
+  if (G.chimera && G.chimera.form === 4) bountyEnd(bountyOf('grounded'), false);
   SFX.dash(); Grid.force(p.x, p.y, 220, 110); ringFx(p.x, p.y, p.color, 6, 40, 0.25, 3);
   if (p.hasteOnDash) { p.haste = p.hasteOnDash; ringFx(p.x, p.y, p.color, 10, 70, 0.3, 2); }
   if (p.mirror && p.mirror.ch < p.mirror.max) { p.mirror.ch = p.mirror.max; p.mirror.t = 0; ringFx(p.x, p.y, '#ffd6fb', p.r + 22, p.r + 8, 0.25, 3); } // Reflex: dashing re-silvers the mirror
@@ -1174,8 +1182,10 @@ function hurtPlayer(dmg, sx, sy, o) {
   }
   dmg *= G.dmgMul; // every enemy, bullet and boss hazard lands here, so the wave's damage curve applies once
   G.hits++;
+  if (G.bounty) { const c = bountyOf('clean'); if (c && G.chimera && G.chimera.form === c.f) bountyEnd(c, false); }
   if (G.god) { G.dmgTaken += dmg; p.inv = 1.0; return; } // god mode still tracks would-be damage (for balance tests)
   dmg *= p.armor; p.hp -= dmg; G.dmgTaken += dmg; p.inv = 1.0; p.flash = 1;
+  if (G.bounty && p.hp < p.maxHp * BOUNTY_HULL) bountyEnd(bountyOf('iron'), false);
   G.hurtFlash = 1; addShake(14); hitstop(0.07); SFX.hurt();
   sparks(p.x, p.y, '#ff4d6d', 22, 420, 2.5, 0.5); Grid.force(p.x, p.y, 420, 180);
   const a = angTo(sx, sy, p.x, p.y); p.vx += Math.cos(a) * 420; p.vy += Math.sin(a) * 420;
@@ -3275,6 +3285,17 @@ const OMEN_EVERY = 5, OMEN_EVERY_SUN = 3;     // ...every 5th attack (every 3rd 
 const DAILY_PAR = 255, DAILY_TIME_CAP = 420; // grade S needs a clear under par; the time bonus runs out at the cap
 const DAILY_EXCLUDE = new Set(['magnet', 'siphon']); // no XP and few kills in the daily: these would be dead cards
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+// Bounties: three seeded side goals a day, a star each. Feats count the moment they're done (even on a lost run); vows are
+// earned only by a clear that kept them. They have their own seed stream, so a day's boss, loadout and arena don't move.
+const BOUNTY_SWIFT = [40, 36, 36, 30, 24], BOUNTY_KILLS = 40, BOUNTY_HULL = 0.5; // SWIFT time per form (s), EXTERMINATOR kills, IRON HULL floor
+const BOUNTIES = {
+  swift: { name: 'SWIFT', feat: true, desc: b => `Break form ${ROMAN[b.f]} in under ${fmtTime(BOUNTY_SWIFT[b.f])}`, hud: b => `FORM ${ROMAN[b.f]} < ${fmtTime(BOUNTY_SWIFT[b.f])}` },
+  clean: { name: 'UNTOUCHED', feat: true, desc: b => `Break form ${ROMAN[b.f]} without taking a hit`, hud: b => `FORM ${ROMAN[b.f]} · NO HITS` },
+  cull: { name: 'EXTERMINATOR', feat: true, desc: () => `Destroy ${BOUNTY_KILLS} enemies`, hud: b => `${Math.min(b.n, BOUNTY_KILLS)} / ${BOUNTY_KILLS}` },
+  shelter: { name: 'SHELTERED', desc: () => 'Clear without taking an OMEN hit', hud: () => 'NO OMEN HITS' },
+  iron: { name: 'IRON HULL', desc: () => 'Clear without dropping below half hull', hud: () => `HULL ≥ ${BOUNTY_HULL * 100}%` },
+  grounded: { name: 'GROUNDED', desc: () => 'Clear without dashing in the true form', hud: () => 'NO DASH IN FORM V' },
+};
 const D_START = { x: ARENA_W / 2, y: 1270 }, D_BOSS = { x: ARENA_W / 2, y: 420 };
 const DAILY_KEY = (() => { const v = QS.get('daily'); return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; })();
 const FORCE_FORMS = (QS.get('forms') || '').split(',').filter(k => BOSS_DEFS[k]);
@@ -3370,7 +3391,14 @@ function makeDaily(key) {
     hue, color: hslHex(hue, 100, 64), mutator: rp(MUTATORS) };
   D.loadout = dailyLoadout(R);
   D.arena = dailyTerrain(R);
+  D.bounties = dailyBounties(key);
   return D;
+}
+function dailyBounties(key) { // one feat, one vow and one more of either, each SWIFT / UNTOUCHED on a different form
+  const R = mulberry32(cyrb53('prismfall:bounty:' + key) >>> 0), shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const ids = shuf(Object.keys(BOUNTIES)), forms = shuf([0, 1, 2, 3, 4]);
+  const feat = ids.find(id => BOUNTIES[id].feat), vow = ids.find(id => !BOUNTIES[id].feat), third = ids.find(id => id !== feat && id !== vow);
+  return [feat, third, vow].sort((a, b) => !!BOUNTIES[b].feat - !!BOUNTIES[a].feat).map((id, i) => ({ id, f: forms[i] })); // feats listed first
 }
 
 function startDaily() {
@@ -3383,6 +3411,7 @@ function startDaily() {
   p.hp = p.maxHp;
   G.terrain = D.arena.pieces.map(q => makeCover(q, M === 'fortified' ? 2 : 1));
   G.rerolls = 1; FX.clear();
+  G.bounty = { list: D.bounties.map(b => ({ ...b, st: 0, n: 0 })), stack: 0, lastT: -9 }; // st: 0 open, 1 won, -1 lost
   Director.startDaily(D);
   DailyStore.begin(D.key);
 }
@@ -3459,6 +3488,7 @@ function chimeraShed(e) { // everything the old form left in the world goes with
 }
 function chimeraShift(old, f) {
   const C = G.chimera, D = C.D, x = old.x, y = old.y, big = f === 2;
+  if (G.bounty) bountyForm(f - 1);
   chimeraShed(old); old.dead = true;
   shatter(x, y, old.r * 1.6, 10, old.rot, old.color, 0, 0, 2.2); explosion(x, y, old.color, 3); explosion(x, y, '#ffffff', 1.6);
   for (let i = 0; i < 4; i++) ringFx(x, y, i % 2 ? C.color : '#ffffff', old.r, old.r + 260 + i * 200, 0.8 + i * 0.12, 9);
@@ -3493,6 +3523,7 @@ function chimeraHop(old) { // form V changes aspect: the next donor's body takes
 }
 function chimeraDeath(e) {
   const C = e.chimera; G.dailyWinT = G.time; player.inv = 99;
+  if (G.bounty) { bountyForm(4); for (const b of G.bounty.list) if (!BOUNTIES[b.id].feat) bountyEnd(b, true); } // a clear keeps every unbroken vow
   for (const m of G.enemies) if (!m.boss && !m.dead) { m.dead = true; explosion(m.x, m.y, m.color, 0.8); }
   G.spawns.length = 0;
   G.banner = { text: 'CHALLENGE CLEARED', sub: C.D.name.toLowerCase() + ' destroyed', t: 0, dur: 3.2, color: C.color, boss: true };
@@ -3514,6 +3545,28 @@ function dailyKillDrop(e) { // a slain escort may leave a repair cell: likelier 
   if (!chance(Math.min(0.75, p))) return;
   C.killCells++; C.killCellsTotal++;
   spawnPickup('cell', e.x, e.y, 0).fromKill = true;
+}
+// Bounty tracking: G.bounty exists only in a daily run, so every hook below is a no-op in normal mode.
+function bountyOf(id) { return G.bounty && G.bounty.list.find(b => b.id === id && b.st === 0); } // the day's bounty with this id, if still open
+function bountyEnd(b, won) {
+  if (!b || b.st) return;
+  const B = G.bounty, p = player, k = G.time - B.lastT < 0.8 ? ++B.stack : (B.stack = 0); // stack the callouts when several land at once
+  b.st = won ? 1 : -1; B.lastT = G.time;
+  if (won) { floatText(p.x, p.y - 70 - k * 26, '★ BOUNTY · ' + BOUNTIES[b.id].name, COL_CORE, 20, 1.8); SFX.select(); }
+  else floatText(p.x, p.y - 70 - k * 26, 'BOUNTY LOST · ' + BOUNTIES[b.id].name, '#ff5b7b', 15, 1.3);
+}
+function bountyForm(f) { // form f just broke (a hit in form f would already have closed UNTOUCHED)
+  const C = G.chimera, s = bountyOf('swift'), c = bountyOf('clean');
+  if (s && s.f === f) bountyEnd(s, G.time - C.formT[f] < BOUNTY_SWIFT[f]);
+  if (c && c.f === f) bountyEnd(c, true);
+}
+function bountyTick() { // SWIFT is lost the moment its form outlasts the limit
+  const s = bountyOf('swift'), C = G.chimera;
+  if (s && C && C.form === s.f && G.time - C.formT[s.f] >= BOUNTY_SWIFT[s.f]) bountyEnd(s, false);
+}
+function bountyKill(e) { // EXTERMINATOR counts escorts and brood as dailyKillDrop does: no boss, puppet or summon (and keeps counting once won)
+  const b = G.bounty && G.bounty.list.find(q => q.id === 'cull');
+  if (b && !e.boss && !e.puppet && !e.def.summon && ++b.n >= BOUNTY_KILLS) bountyEnd(b, true);
 }
 function releaseDue(e) { const C = e.chimera; return C.form < 4 && C.atkN % RELEASE_EVERY === 2 && Director.live < ESCORT_CAP[C.form]; }
 function releaseAttack(e, dt, t) { // RELEASE: the chimera calls in its form's escort
@@ -3549,7 +3602,8 @@ function omenAttack(e, dt, t) { // OMEN: a ring closes on the chimera, then a pu
     if (Math.random() < 0.5) Grid.force(e.x + rand(-900, 900), e.y + rand(-700, 700), -140, 260);
     if (t >= OMEN_T) {
       e.om.fired = true;
-      hurtPlayer(OMEN_DMG, e.x, e.y); // line of sight: cover blocks it, and a dash phases through it
+      const h = G.hits; hurtPlayer(OMEN_DMG, e.x, e.y); // line of sight: cover blocks it, and a dash phases through it
+      if (G.hits > h) bountyEnd(bountyOf('shelter'), false);
       for (const p of G.terrain) if (p.down <= 0) damageCover(p, p.maxHp * 0.35);
       ringFx(e.x, e.y, C.color, e.r, 2600, 0.9, 16); ringFx(e.x, e.y, '#ffffff', e.r, 2000, 0.7, 6);
       Grid.force(e.x, e.y, 1800, 2600); addShake(18); G.whiteFlash = Math.max(G.whiteFlash, 0.45); SFX.boom(1.3); SFX.blast(e.x);
@@ -3599,17 +3653,18 @@ function drawChimera(e, x, y) { // the chimera's own marks over the donor's body
 const DAILY_RANK = 'SABCDF', GRADE_COL = { S: '#ffe94a', A: '#3ff6ff', B: '#7dff5a', C: '#ffb13b', D: '#ff7a59', F: '#ff3b6b' };
 const DailyStore = {
   load() { const d = Store.get('daily', null); return d && d.days ? d : { days: {}, streak: 0, lastClear: null }; },
-  rec(S, key) { return S.days[key] || (S.days[key] = { attempts: 0, best: 0, grade: null, time: null, cleared: false }); },
+  rec(S, key) { return S.days[key] || (S.days[key] = { attempts: 0, best: 0, grade: null, time: null, cleared: false, stars: [0, 0, 0] }); },
   tracking() { return !AUTOTEST && !BENCH && !G.god && !FORCE_FORMS.length; },
   save(S) { const keys = Object.keys(S.days).sort(); while (keys.length > 30) delete S.days[keys.shift()]; Store.set('daily', S); },
   streakOf(S, key) { return S.lastClear === key || S.lastClear === shiftKey(key, -1) ? S.streak : 0; },
   begin(key) { if (!this.tracking()) return; const S = this.load(); this.rec(S, key).attempts++; this.save(S); },
   finish(key, R) {
-    const S = this.load(), r = this.rec(S, key), out = { newBest: R.score > r.best && R.score > 0 };
+    const S = this.load(), r = this.rec(S, key), before = (r.stars || [0, 0, 0]).slice(), out = { newBest: R.score > r.best && R.score > 0, starsBefore: before };
     if (this.tracking()) {
       if (R.score > r.best) r.best = R.score;
       if (!r.grade || DAILY_RANK.indexOf(R.grade) < DAILY_RANK.indexOf(r.grade)) r.grade = R.grade;
       if (R.win && (!r.time || R.time < r.time)) r.time = R.time;
+      r.stars = before.map((v, i) => (v || (R.bounty || [])[i] === 1) ? 1 : 0); // a star once earned stays earned for the day
       if (R.win && !r.cleared) { r.cleared = true; S.streak = S.lastClear === shiftKey(key, -1) ? S.streak + 1 : S.lastClear === key ? S.streak : 1; S.lastClear = key; }
       this.save(S);
     }
@@ -3630,7 +3685,7 @@ function dailyResult(win) {
     grade = dmgK < 0.35 && time < DAILY_PAR ? 'S' : dmgK < 1 ? 'A' : 'B';
   } else { score = 50000 * prog; grade = !C ? 'F' : C.form >= 3 ? 'C' : C.form >= 2 ? 'D' : 'F'; }
   score = Math.max(0, Math.round(score * D.mutator.mult));
-  const R = { win, score, grade, time, prog, form: C ? C.form : -1, dmgK, hits: G.hits };
+  const R = { win, score, grade, time, prog, form: C ? C.form : -1, dmgK, hits: G.hits, bounty: G.bounty ? G.bounty.list.map(b => b.st) : [] };
   return Object.assign(R, DailyStore.finish(D.key, R));
 }
 
@@ -3717,7 +3772,7 @@ function killEnemy(e, sx, sy) {
     const v = xp >= 25 ? 25 : xp >= 5 ? 5 : 1; xp -= v;
     spawnPickup('xp', e.x + rand(-e.r, e.r) * 0.5, e.y + rand(-e.r, e.r) * 0.5, v);
   }
-  if (G.mode === 'daily') dailyKillDrop(e);
+  if (G.mode === 'daily') { dailyKillDrop(e); bountyKill(e); }
   else if (!e.boss && G.heartsWave < heartCap(G.wave) && (e.elite ? chance(0.4) : chance(0.012))) { G.heartsWave++; spawnPickup('heart', e.x, e.y, 0); }
   if (!e.boss && G.mode !== 'daily' && chance(0.005)) spawnPickup('magnet', e.x, e.y, 0);
   if (player.s.siphon > 0 && G.siphonWave < player.maxHp * SIPHON_CAP && chance(0.25)) G.siphonWave += healPlayer(player.s.siphon); // capped per wave so late kill counts don't out-heal everything
@@ -4493,6 +4548,7 @@ function drawHUD() {
   const dk = p.dashCd > 0 ? 1 - p.dashCd / p.s.dashCd : 1;
   hudText('DASH', m, m + (p.lives > 0 ? 68 : 52), 11, dk >= 1 ? '#3ff6ff' : '#567', 'left', 800, MONO);
   bar(m + 42, m + (p.lives > 0 ? 60 : 44), 70, 6, dk, '#3ff6ff', '#ffffff');
+  if (G.bounty) drawBounties(m, m + (p.lives > 0 ? 92 : 76), small);
   // Score + combo (top right)
   if (G.mode === 'daily') { // the daily is scored at the end: show how much of the chimera is gone instead
     hudText(Math.floor(chimeraProg() * 100) + '%', W - m, m + 26, small ? 22 : 30, '#fff', 'right', 800, MONO);
@@ -4636,6 +4692,19 @@ function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then
   chimeraPips(C, cy);
   hudText(`DAILY ${D.key.slice(5)}  ·  ${fmtTime(G.time)}`, W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
 }
+function drawBounties(x, y, small) { // the day's three bounties under the dash pip: ☆ open, ★ won, ✗ lost
+  const C = G.chimera;
+  G.bounty.list.forEach((b, i) => {
+    const B = BOUNTIES[b.id], yy = y + i * 16, live = b.id === 'swift' && !b.st && C && C.form === b.f;
+    const det = small ? '' : '  ' + (live ? fmtTime(Math.ceil(Math.max(0, BOUNTY_SWIFT[b.f] - (G.time - C.formT[b.f])))) + ' LEFT' : B.hud(b));
+    const col = b.st > 0 ? COL_CORE : b.st < 0 ? '#ff3b6b' : live ? '#fff' : '#9bd';
+    ctx.globalAlpha = b.st < 0 ? 0.5 : 1;
+    if (b.st < 0) { ctx.beginPath(); ctx.moveTo(x + 2, yy - 9); ctx.lineTo(x + 10, yy - 1); ctx.moveTo(x + 10, yy - 9); ctx.lineTo(x + 2, yy - 1); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); }
+    else { starPath(x + 6, yy - 5, 6.5, 2.8, 5, -Math.PI / 2); if (b.st > 0) { ctx.fillStyle = col; ctx.fill(); } else { ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.stroke(); } }
+    hudText(B.name + det, x + 17, yy, 11, col, 'left', 800, MONO);
+  });
+  ctx.globalAlpha = 1;
+}
 function chimeraPips(C, cy) { // one pip per form; the true form's is a star
   for (let i = 0; i < 5; i++) {
     const px = W / 2 - 36 + i * 18, on = i === C.form;
@@ -4694,9 +4763,12 @@ function openDaily() {
   const cnt = {}; for (const id of D.loadout) cnt[id] = (cnt[id] || 0) + 1;
   $('dailyLoad').innerHTML = Object.keys(cnt).map(id => { const u = UP_BY_ID[id]; return `<span class="chip" style="--rc:${RARITY[u.rar].color}">${u.icon} ${u.name}${cnt[id] > 1 ? ' &times;' + cnt[id] : ''}</span>`; }).join('');
   $('dailyArena').textContent = 'Arena · ' + D.arena.name;
+  const stars = (r && r.stars) || [0, 0, 0], nStars = stars.filter(Boolean).length;
+  $('dailyBounty').innerHTML = D.bounties.map((b, i) => { const B = BOUNTIES[b.id]; return `<div class="${stars[i] ? 'got' : ''}"><span class="st">★</span><b>${B.name}</b>${B.desc(b)}<i>${B.feat ? 'ANY RUN' : 'ON A CLEAR'}</i></div>`; }).join('');
   $('dailyRec').innerHTML = [`SHIP <b>${ship.name.toUpperCase()}</b> <span style="color:#567">(change in the Hangar)</span>`,
     r ? `TODAY <b style="color:${GRADE_COL[r.grade] || '#fff'}">${r.grade || '–'}</b> &middot; BEST <b>${fmtNum(r.best)}</b>` : 'TODAY <b>NOT YET ATTEMPTED</b>',
     r ? `ATTEMPTS <b>${r.attempts}</b>${r.time ? ` &middot; CLEAR <b>${fmtTime(r.time)}</b>` : ''}` : '',
+    `BOUNTIES <span style="font-size:16px;letter-spacing:.05em"><b style="color:var(--yellow)">${'★'.repeat(nStars)}</b><span style="color:#4a5570">${'★'.repeat(3 - nStars)}</span></span> ${nStars}/3`,
     `STREAK <b>${DailyStore.streakOf(S, D.key)}</b> day${DailyStore.streakOf(S, D.key) === 1 ? '' : 's'}`].filter(Boolean).join('<br>');
   updateDailyReset(); showScreen('daily'); drawDailyMap(D);
 }
@@ -4845,8 +4917,13 @@ function renderDailyDeath() {
     ['Damage dealt', fmtNum(G.dmgDealt)], ['DPS', fmtNum(G.dmgDealt / Math.max(1, R.time))], ['Today’s best', fmtNum(R.rec.best)], ['Attempts', R.rec.attempts || '–'], ['Streak', R.streak]];
   $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderBuild($('deadBuild'));
+  const brk = '<div style="flex-basis:100%;height:0"></div>', sb = R.starsBefore || [0, 0, 0];
+  const bty = G.bounty ? G.bounty.list.map((b, i) => { // gold: earned this run (NEW if it's today's first); dim gold: earned on an earlier run
+    const won = b.st === 1, had = sb[i], B = BOUNTIES[b.id];
+    return `<span class="chip" title="${B.desc(b)}" style="--rc:${won || had ? COL_CORE : '#4a5570'}${!won && had ? ';opacity:.6' : ''}"><span style="font-size:1.35em;line-height:0">${won || had ? '★' : '☆'}</span> ${B.name}${won && !had ? ' · NEW' : !won && had ? ' · earlier' : ''}</span>`;
+  }).join('') + brk : '';
   if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}</span>`).join('') +
-    `<span class="chip" style="--rc:${R.win ? C.D.color : '#4a5570'}">V TRUE FORM${R.win ? ' ✓' : ''}</span>` + '<div style="flex-basis:100%;height:0"></div>');
+    `<span class="chip" style="--rc:${R.win ? C.D.color : '#4a5570'}">V TRUE FORM${R.win ? ' ✓' : ''}</span>` + brk + bty);
 }
 
 // Settings
@@ -4968,7 +5045,7 @@ function startRun(attract, mode = 'normal') {
   if (G.tstop > 0) Sound.muffle(false);
   Object.assign(G, { time: 0, wave: 0, score: 0, kills: 0, combo: 0, comboTimer: 0, bestCombo: 0, boss: null, hitstop: 0, slowmo: 0, shake: 0,
     hurtFlash: 0, whiteFlash: 0, tstop: 0, cage: null, levelQueue: 0, rerolls: 1, newShips: [], dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1,
-    hits: 0, terrain: [], daily: null, chimera: null, dailyResult: null, dailyWinT: 0, draftN: 0, draftRerolls: 0 });
+    hits: 0, terrain: [], daily: null, chimera: null, dailyResult: null, dailyWinT: 0, draftN: 0, draftRerolls: 0, bounty: null });
   G.god = attract || AUTOTEST || QS.has('god');
   while (G.pBullets.length) BPool.push(G.pBullets.pop());
   G.enemies.length = 0; G.eBullets.length = 0; G.pickups.length = 0; G.spawns.length = 0; G.timers.length = 0;
@@ -5028,6 +5105,7 @@ function step(dt) {
   if (G.attract || AUTOTEST || BENCH) botInput(dt);
   updatePlayer(dt);
   if (player.alive) Director.update(dt);
+  if (G.bounty && player.alive) bountyTick();
   updateCombat(dt);
   Grid.update(dt);
   FX.update(dt);
@@ -5086,7 +5164,7 @@ function runAutotest() {
       `maxE=${stats.maxE} maxPB=${stats.maxPB} maxEB=${stats.maxEB} maxFX=${stats.maxFX} ups=${player.upOrder.length} real=${((performance.now() - T0) / 1000).toFixed(1)}s` +
       ` stalls=[${(stats.stalls || []).join(' ; ')}] render=${(stats.renderMs / Math.max(1, stats.renders)).toFixed(2)}ms ${audio}` +
       ` dmgTaken=${Math.round(G.dmgTaken)} bossT=[${(stats.bossT || []).join(',')}] waveStarts=[${(stats.waveT || []).join(',')}] build=${player.upOrder.join(',')}` +
-      (daily && G.daily ? ` daily=${G.daily.key} forms=${G.daily.forms.join('/')} mut=${G.daily.mutator.id} formT=[${(stats.formT || []).join(',')}] hits=${G.hits} drafts=${G.draftN} releases=${stats.releases || 0} cellsDropped=${stats.cells || 0} killCells=${G.chimera ? G.chimera.killCellsTotal : 0} maxHp=${player.maxHp}` +
+      (daily && G.daily ? ` daily=${G.daily.key} forms=${G.daily.forms.join('/')} mut=${G.daily.mutator.id} formT=[${(stats.formT || []).join(',')}] hits=${G.hits} drafts=${G.draftN} releases=${stats.releases || 0} cellsDropped=${stats.cells || 0} killCells=${G.chimera ? G.chimera.killCellsTotal : 0} maxHp=${player.maxHp} bounties=${G.bounty ? G.bounty.list.map(b => b.id + (b.id === 'swift' || b.id === 'clean' ? ROMAN[b.f] : '') + ':' + b.st + (b.id === 'cull' ? '(' + b.n + ')' : '')).join(',') : ''}` +
         ` hops=${G.chimera ? G.chimera.hops : 0} aspects=${stats.aspects ? [...stats.aspects].join('/') : '-'}` +
         (G.dailyResult ? ` result=${G.dailyResult.grade}/${G.dailyResult.score}/${G.dailyResult.time.toFixed(0)}s` : '') : '') +
       (stats.errors.length ? ' ERR=' + stats.errors.join(' | ') : '');

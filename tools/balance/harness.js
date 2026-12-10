@@ -120,7 +120,7 @@
       offers: H.offers, utilOnlyOffers: H.utilOnlyOffers, shortOffers: H.shortOffers, waves: H.waves, bosses: H.bosses, lastHits: H.hits.slice(-6), errors: H.errors,
       pilot: window.__pstats, cfg: window.__pilotCfg,
       daily: G.daily ? { key: G.daily.key, forms: G.daily.forms, mutator: G.daily.mutator.id, loadout: G.daily.loadout, arena: G.daily.arena.name,
-        perForm: H.forms, releases: H.releases, got: H.got, maxHp: player.maxHp, result: G.dailyResult && (({ win, score, grade, time, prog, form, hits }) => ({ win, score, grade, time: +time.toFixed(1), prog: +prog.toFixed(3), form, hits }))(G.dailyResult) } : null,
+        perForm: H.forms, releases: H.releases, got: H.got, maxHp: player.maxHp, bounty: G.bounty && G.bounty.list.map(({ id, f, st, n }) => ({ id, f, st, n })), result: G.dailyResult && (({ win, score, grade, time, prog, form, hits }) => ({ win, score, grade, time: +time.toFixed(1), prog: +prog.toFixed(3), form, hits }))(G.dailyResult) } : null,
     };
   };
 })();

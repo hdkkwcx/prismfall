@@ -25,7 +25,7 @@ Line numbers drift; navigate by section marker, then read a slice:
 | ENEMIES | `fireEnemyBullet`, `ENEMY_DEFS` (`ENEMY_TYPES` is its keys), `spawnEnemy` |
 | BOSSES | `BOSS_DEFS`, `BOSS_ORDER` (wave 5, 10, ... in this order), `updateBoss` (attack picker), `resetAttackState` |
 | DIRECTOR | `Director.scaling(n)` (enemy HP/speed/damage per wave), `startWave`, `pickType`, `queueSpawn` (telegraphed spawns) |
-| DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, `dailyResult` |
+| DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, bounties (`BOUNTIES`, `dailyBounties`, `bountyEnd`, `bountyForm`, `bountyTick`, `bountyKill`), `dailyResult` |
 | COMBAT | `after(t, fn)` timers, `damageEnemy`, `killEnemy` (drops), `bossDeath`, `spawnPickup` / `collectPickup`, `gainXp` |
 | sim step | `updateEnemies`, bullets, `updatePickups` |
 | TERRAIN | cover: `makeCover`, `coverAt`, `coverBetween`, `rayCover`, `damageCover`, `updateTerrain`, `drawTerrain` |
@@ -38,7 +38,7 @@ Line numbers drift; navigate by section marker, then read a slice:
 - **Boss attack:** add `attacks.name(e, dt, t)` to the boss in `BOSS_DEFS`, returning `true` when it's finished (`t` is time in the attack), and put it in `seq`. Clear any per-attack state on `e` when it ends and in `resetAttackState`, or it fires only once. Phase changes go in `onPhase2` / `onPhase3`.
 - **Augment:** add to `UPGRADES`. The HUD icon row and the daily loadout pick it up automatically.
 - **Pickup kind:** `spawnPickup` (radius, colour), `collectPickup` (effect), `updatePickups` (magnet, lifetime), the pickup drawing in DRAW world. The balance harness counts kinds by itself.
-- **Daily tuning:** the constants at the top of the DAILY section (`CHIMERA_HP`, `CHIMERA_DONOR_K`, `CHIMERA_ESCORT`, `CELL_*`, `KILL_CELL_*`, `OMEN_*`...).
+- **Daily tuning:** the constants at the top of the DAILY section (`CHIMERA_HP`, `CHIMERA_DONOR_K`, `CHIMERA_ESCORT`, `CELL_*`, `KILL_CELL_*`, `OMEN_*`, `BOUNTY_*`...). Bounties draw from their own seed stream: adding one to `BOUNTIES` doesn't move any day's boss, loadout or arena.
 - **Dev flag:** read it from `QS` in CORE, exclude it from the tracking functions if it changes a run, and add a row to README "Developer flags".
 
 ## Gotchas
