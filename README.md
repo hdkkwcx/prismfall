@@ -93,6 +93,8 @@ A one-boss stage that changes every day, under **Daily Challenge** on the title 
 
 Open `index.html` in any modern browser. Settings, your best score, and ship unlocks are saved in `localStorage`.
 
+To check a change, run `node tools/check.mjs` (Node 22+ and Google Chrome): a syntax check plus headless self-play runs of the waves and of the Daily Challenge. Add `all` to also test every chimera rotation. `node tools/shots.mjs <preset>` saves screenshots of a given moment to `tools/out/shots/`.
+
 ## Developer flags
 
 Add these to the URL as query parameters. Runs that use `?debug`, `?god`, `?wave`, `?autotest` or `?bench` don't count toward ship unlocks.
