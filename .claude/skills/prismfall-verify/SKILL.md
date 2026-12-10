@@ -14,7 +14,7 @@ The game is one ~5,100-line `index.html` with no type checker and no unit tests.
 ## 2. Pick a level
 If the user named one (`$ARGUMENTS`), use it. Otherwise:
 - **quick:** logic or constants in normal-mode waves, text, CSS-free tweaks, the tools themselves.
-- **standard:** anything in BOSSES, ENEMIES, DAILY, TERRAIN, COMBAT drops, DRAW / HUD, UI, or MAIN (`startRun`, `step`, the autotest), or anything visual. These are where the daily's four forms and the result screens break.
+- **standard:** anything in BOSSES, ENEMIES, DAILY, TERRAIN, COMBAT drops, DRAW / HUD, UI, or MAIN (`startRun`, `step`, the autotest), or anything visual. These are where the daily's five forms and the result screens break.
 
 ## 3. Run the checks
 - quick: `node tools/check.mjs`
@@ -37,6 +37,7 @@ Reading the output:
 | escorts, RELEASE | `release` |
 | form breaks, repair cells, Hull Core | `shell`, `core` |
 | form IV, ultimates | `final` |
+| form V (true form), aspect switches, unravelling | `truef`, `unravel` |
 | level-up or draft cards | `draft` |
 | result screens, grades, records | `clear`, `fail` |
 | menus | `title`, `hangar`, `briefing`, `howto` |

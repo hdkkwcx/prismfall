@@ -22,9 +22,11 @@ const PRESETS = {
   shell: { query: DAILY, daily: true, until: `G.chimera && G.chimera.form === 2`, after: 40 },
   core: { query: DAILY, daily: true, until: `G.chimera && G.chimera.form === 2 && G.boss.intro <= 0 && G.boss.hp < G.boss.maxHp * 0.8` },
   final: { query: DAILY, daily: true, until: `G.chimera && G.chimera.form === 3 && G.boss.intro <= 0 && G.boss.atk === 'ultimate'` },
+  truef: { query: DAILY, daily: true, until: `G.chimera && G.chimera.form === 4 && !G.chimera.unravel && G.chimera.hops >= 1 && G.boss.intro <= 0 && G.boss.atk && G.boss.atkT > 0.8` },
+  unravel: { query: DAILY, daily: true, until: `G.chimera && G.chimera.unravel && G.boss.intro <= 0 && G.boss.atk === 'ultimate' && G.boss.atkT > 0.8` },
   // God mode stops the daily saving its records, so these two hand the last moments back to normal rules: the result
   // screen then shows a real best, attempt count and streak. (Invulnerability frames keep the clear from becoming a death.)
-  clear: { query: DAILY, daily: true, until: `G.chimera && G.chimera.form === 3 && G.boss.intro <= 0 && G.boss.hp < G.boss.maxHp * 0.2`,
+  clear: { query: DAILY, daily: true, until: `G.chimera && G.chimera.form === 4 && G.boss.intro <= 0 && G.boss.hp < G.boss.maxHp * 0.2`,
     then: `G.god = false; player.inv = 1e9`, until2: `G.state === 'dead'`, settle: 900 },
   fail: { query: DAILY, daily: true, until: `G.time > 30 && player.hp === player.maxHp`,
     then: `G.god = false; player.hp = 4; player.inv = player.dashT = 0; hurtPlayer(8, player.x - 10, player.y, { noCover: true })`, until2: `G.state === 'dead'`, settle: 900 },

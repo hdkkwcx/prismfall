@@ -193,7 +193,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
     <div>
       <div class="dname" id="dailyName"></div>
       <div class="dsub" id="dailySub"></div>
-      <div class="dk">Four forms &middot; two health bars</div>
+      <div class="dk">Five forms &middot; three health bars</div>
       <div class="dforms" id="dailyForms"></div>
       <div class="dk">Mutator</div>
       <div class="dmut" id="dailyMut"></div>
@@ -229,7 +229,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
       Every <b style="color:#ffe94a">5th wave</b> a boss arrives. Glowing lines and pulsing markers are warnings &mdash; dash through danger.
       Gold <b style="color:#ffd34a">synergy</b> augments unlock when you own the right combination.
       Reach milestones to unlock new <b style="color:#3ff6ff">ships</b> in the Hangar, each with its own stats and passive.
-      The <b style="color:#ffe94a">Daily Challenge</b> is one boss a day: a four-form chimera with two health bars, a seeded loadout, and cover that blocks its fire &mdash; until it breaks. Every form calls in its own escort, and escorts sometimes drop repair cells; every broken form spills more, and the shattered SHELL leaves a Hull Core.</p>
+      The <b style="color:#ffe94a">Daily Challenge</b> is one boss a day: a chimera with four borrowed forms and a true form, three health bars in all, a seeded loadout, and cover that blocks its fire &mdash; until it breaks. Every borrowed form calls in its own escort, and escorts sometimes drop repair cells; every broken form spills more, and the shattered SHELL leaves a Hull Core.</p>
   </div>
   <button class="btn primary" data-act="back">Back</button>
 </div>
@@ -3084,11 +3084,12 @@ function updateBoss(e, dt) {
     e.wait -= dt;
     if (e.wait <= 0) { // phase III opens with the ultimate, then repeats it every third attack
       e.atk = e.chimera && omenDue(e) ? 'omen' : e.chimera && releaseDue(e) ? 'release' : e.phase === 3 && e.ultN++ % 3 === 0 ? 'ultimate' : d.seq[e.seqI++ % d.seq.length]; e.atkT = 0; e.cd = 0;
-      if (e.atk === 'ultimate') G.banner = { text: d.ult, sub: 'final form', t: 0, dur: 1.5, color: d.color === '#ffffff' ? '#3ff6ff' : d.color, small: true };
+      if (e.atk === 'ultimate') G.banner = { text: d.ult, sub: e.chimera && e.chimera.form === 4 ? 'true form' : 'final form', t: 0, dur: 1.5, color: d.color === '#ffffff' ? '#3ff6ff' : d.color, small: true };
     }
   } else {
     e.atkT += dt;
     if (e.atk === 'omen' ? omenAttack(e, dt, e.atkT) : e.atk === 'release' ? releaseAttack(e, dt, e.atkT) : d.attacks[e.atk](e, dt, e.atkT)) {
+      if (e.chimera && e.atk !== 'omen' && e.atk !== 'release') e.done = (e.done || 0) + 1; // donor attacks by this body (form V switches aspect on it)
       e.atk = null; e.wait = (e.phase === 3 ? 0.35 : e.phase === 2 ? 0.45 : 0.8) * (e.chimera ? CHIMERA_WAIT : 1);
     }
   }
@@ -3252,6 +3253,11 @@ const CHIMERA_P1_SPLIT = { seraph: 0.9 };  // ...and the form-HP fraction at whi
 const CHIMERA_MUL = [1.12, 1.2, 1.32, 1.45]; // attack tempo per form: the SHELL eases you in, the CORE is the real test (a normal first-cycle boss: 1.08, ×1.12 in its final phase)
 const CHIMERA_PHASE = [1, 2, 2, 3];          // the donor phase each form fights at: form IV gets the ultimates
 const CHIMERA_WAIT = 0.7, CHIMERA_CONTACT = 1; // shorter breathers between attacks; body contact as hard as a normal boss's (cover makes it easy to get cornered)
+// Form V, the TRUE FORM: one more health bar after form IV. It wears the day's four donor bodies in turn, switching aspect
+// after every TRUE_VISIT donor attacks (a short invulnerable glitch while it changes). Under TRUE_UNRAVEL of its HP it
+// unravels: each new aspect comes in at its donor's phase 3 and opens with the ultimate. No RELEASE in form V.
+const TRUE_HP = 5600, TRUE_MUL = 1.32, TRUE_VISIT = 2, TRUE_HOP_T = 0.5, TRUE_UNRAVEL = 0.35;
+const DAILY_DRAFTS = 4; // one draft per form break
 // A broken form scatters repair cells to collect (not on No Mercy); the SHELL break also drops a Hull Core (+max HP).
 const CELL_N = 3, CELL_HEAL = 0.12, CELL_LIFE = 15, CORE_HP = 20;
 // Kills (not the boss) can drop a repair cell too: the chance grows with the enemy's spawn cost (Swarmling ~2%, Linker ~20%),
@@ -3265,9 +3271,9 @@ const CHIMERA_ESCORT = { prism: ['orbiter', 'splitter'], hive: ['fuse', 'carrier
 const ESCORT_N = [2, 3, 3, 4], ESCORT_CAP = [4, 5, 6, 7], RELEASE_EVERY = 4, RELEASE_T = 1.2;
 const OMEN_T = 2.2, OMEN_DMG = 35;           // OMEN: a telegraphed arena-wide pulse that only cover (or a dash) stops
 const OMEN_EVERY = 5, OMEN_EVERY_SUN = 3;     // ...every 5th attack (every 3rd on Second Sun)
-const DAILY_PAR = 210, DAILY_TIME_CAP = 360; // grade S needs a clear under par; the time bonus runs out at the cap
+const DAILY_PAR = 255, DAILY_TIME_CAP = 420; // grade S needs a clear under par; the time bonus runs out at the cap
 const DAILY_EXCLUDE = new Set(['magnet', 'siphon']); // no XP and few kills in the daily: these would be dead cards
-const ROMAN = ['I', 'II', 'III', 'IV'];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 const D_START = { x: ARENA_W / 2, y: 1270 }, D_BOSS = { x: ARENA_W / 2, y: 420 };
 const DAILY_KEY = (() => { const v = QS.get('daily'); return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; })();
 const FORCE_FORMS = (QS.get('forms') || '').split(',').filter(k => BOSS_DEFS[k]);
@@ -3386,11 +3392,13 @@ function draftRng() {
 }
 function draftTaken() { if (G.mode === 'daily') { G.draftN++; G.draftRerolls = 0; } }
 
-// The chimera: four donor bosses, one after another. SHELL (bar 1) holds forms I–II, CORE (bar 2) holds forms III–IV.
-// Each form is a fresh entity, so no donor's state leaks into the next; it keeps the id, so it stays one fight.
+// The chimera: four donor bosses, one after another. SHELL (bar 1) holds forms I–II, CORE (bar 2) holds forms III–IV,
+// then the TRUE FORM (bar 3, form V) cycles through all four donors. Each form, and each form-V aspect, is a fresh entity,
+// so no donor's state leaks into the next; it keeps the id, so it stays one fight.
 function spawnChimera(D) {
   const C = G.chimera = { D, form: 0, bar: 0, color: D.color, atkN: 0, t0: G.time, formT: [], killCells: 0, killCellsTotal: 0,
-    hpF: D.forms.map((k, i) => Math.round(CHIMERA_HP * CHIMERA_FORM_K[i] * (CHIMERA_DONOR_K[k] || 1) * (CHIMERA_PHASE[i] === 1 && CHIMERA_P1_K[k] || 1))) };
+    hpF: D.forms.map((k, i) => Math.round(CHIMERA_HP * CHIMERA_FORM_K[i] * (CHIMERA_DONOR_K[k] || 1) * (CHIMERA_PHASE[i] === 1 && CHIMERA_P1_K[k] || 1))).concat(TRUE_HP),
+    aspect: 0, seqI: [0, 0, 0, 0], hops: 0, unravel: false };
   const e = chimeraBody(null, 0, D_BOSS.x, D_BOSS.y);
   SFX.roar(); addShake(10); Cam.tzoom = 0.88;
   G.banner = { text: D.name, sub: 'form I  ·  ' + BOSS_DEFS[D.forms[0]].name.toLowerCase() + ' aspect', t: 0, dur: 3, color: D.color, boss: true };
@@ -3398,11 +3406,15 @@ function spawnChimera(D) {
   return e;
 }
 function chimeraBody(old, f, x, y) {
-  const C = G.chimera, kind = C.D.forms[f], d = BOSS_DEFS[kind], bar = f < 2 ? 0 : 1, maxHp = bar ? C.hpF[2] + C.hpF[3] : C.hpF[0] + C.hpF[1];
-  const e = newBossEntity(kind, x, y, f % 2 ? C.hpF[f] : maxHp); // the second form of a bar starts at its notch (overflow is lost)
+  const C = G.chimera, tru = f === 4, hop = tru && C.form === 4; // hop: a form-V aspect switch, which keeps the HP
+  const kind = C.D.forms[tru ? C.aspect : f], d = BOSS_DEFS[kind], bar = tru ? 2 : f < 2 ? 0 : 1;
+  const maxHp = tru ? C.hpF[4] : bar ? C.hpF[2] + C.hpF[3] : C.hpF[0] + C.hpF[1];
+  const e = newBossEntity(kind, x, y, hop ? old.hp : tru || !(f % 2) ? maxHp : C.hpF[f]); // the second form of a bar starts at its notch (overflow is lost)
   if (old) { e.id = old.id; e.px = old.px; e.py = old.py; }
-  e.maxHp = maxHp; e.chimera = C; C.form = f; C.bar = bar; C.formT.push(G.time);
-  e.phase = CHIMERA_PHASE[f]; e.mul = CHIMERA_MUL[f] * (C.D.mutator.id === 'overclock' ? 1.15 : 1);
+  if (!hop) C.formT.push(G.time);
+  e.maxHp = maxHp; e.chimera = C; C.form = f; C.bar = bar;
+  e.phase = tru ? (C.unravel ? 3 : 2) : CHIMERA_PHASE[f]; e.mul = (tru ? TRUE_MUL : CHIMERA_MUL[f]) * (C.D.mutator.id === 'overclock' ? 1.15 : 1);
+  if (tru) e.seqI = C.seqI[C.aspect]; // each aspect picks up its attack sequence where it left off
   e.dmg = d.dmg * 1.2 * CHIMERA_CONTACT; e.score = 0;
   G.enemies.push(e); G.boss = e;
   const n0 = FX.texts.length; // donors caption their own phase changes; the chimera's banners replace them
@@ -3416,7 +3428,16 @@ function chimeraBody(old, f, x, y) {
 function chimeraCheck(e) {
   if (e.intro > 0 || e.dead) return false;
   const C = e.chimera, f = C.form;
-  if ((f === 0 && e.hp <= C.hpF[1]) || (f === 1 && e.hp <= 0) || (f === 2 && e.hp <= C.hpF[3])) { chimeraShift(e, f + 1); return true; }
+  if ((f === 0 && e.hp <= C.hpF[1]) || (f === 1 && e.hp <= 0) || (f === 2 && e.hp <= C.hpF[3]) || (f === 3 && e.hp <= 0)) { chimeraShift(e, f + 1); return true; }
+  if (f === 4) {
+    if (!C.unravel && e.hp < e.maxHp * TRUE_UNRAVEL) { // the true form unravels: the next aspect comes in at phase 3, ultimate first
+      C.unravel = true; e.done = TRUE_VISIT;
+      SFX.roar(); addShake(14); G.whiteFlash = Math.max(G.whiteFlash, 0.5);
+      G.banner = { text: 'UNRAVELLING', sub: 'every aspect unleashed', t: 0, dur: 2, color: '#ff3b6b', warn: true, small: true };
+    }
+    if (!e.atk && !(e.fade > 0) && (e.done || 0) >= TRUE_VISIT) { chimeraHop(e); return true; }
+    return false;
+  }
   const split = f === 0 && e.phase === 1 && CHIMERA_P1_SPLIT[e.kind];
   if (split && e.hp - C.hpF[1] < C.hpF[0] * split) { // a donor whose phase 1 can't carry a whole form moves on to its phase 2 inside form I
     const d = e.def; e.phase = 2; e.wait = 1.3; resetAttackState(e);
@@ -3447,14 +3468,27 @@ function chimeraShift(old, f) {
   for (const m of G.enemies) if (!m.boss && !m.dead) { m.dead = true; explosion(m.x, m.y, m.color, 0.7); } // the shockwave clears the brood
   G.spawns.length = 0; // and escorts still on their way in
   G.chimera.killCells = 0; // a fresh allowance of kill-dropped repair cells for the new form
-  chimeraBody(old, f, x, y);
-  const nm = BOSS_DEFS[D.forms[f]].name.toLowerCase() + ' aspect';
+  const e = chimeraBody(old, f, x, y), nm = BOSS_DEFS[e.kind].name.toLowerCase() + ' aspect';
   G.banner = big ? { text: 'SHELL SHATTERED', sub: 'form III  ·  ' + nm, t: 0, dur: 2.6, color: C.color, boss: true }
     : f === 3 ? { text: 'FINAL FORM', sub: 'form IV  ·  ' + nm, t: 0, dur: 2.6, color: '#ffffff', boss: true }
-      : { text: 'FORM ' + ROMAN[f], sub: nm, t: 0, dur: 2.2, color: C.color, boss: true };
+      : f === 4 ? { text: 'TRUE FORM', sub: 'form V  ·  every aspect in turn', t: 0, dur: 2.8, color: C.color, boss: true }
+        : { text: 'FORM ' + ROMAN[f], sub: nm, t: 0, dur: 2.2, color: C.color, boss: true };
   dropRepairs(x, y, f);
-  Cam.tzoom = f === 3 ? 0.84 : 0.88;
+  Cam.tzoom = f >= 3 ? 0.84 : 0.88;
   after(1.8, () => { if (G.mode === 'daily' && player.alive) G.levelQueue++; }); // a draft, once the break and its banner have landed
+}
+function chimeraHop(old) { // form V changes aspect: the next donor's body takes over where the last one stood, HP and all
+  const C = G.chimera, x = old.x, y = old.y;
+  C.seqI[C.aspect] = old.seqI;
+  chimeraShed(old); old.dead = true;
+  for (const b of G.eBullets) b.life = Math.min(b.life, 0.05); // the old aspect's fire goes with it (Weaver's web bullets orbit their owner)
+  C.aspect = (C.aspect + 1) % C.D.forms.length; C.hops++;
+  const e = chimeraBody(old, 4, x, y);
+  e.intro = TRUE_HOP_T; e.wait = 0.4; e.rot = old.rot;
+  ringFx(x + 5, y, '#ff3b6b', e.r, e.r + 220, 0.45, 5); ringFx(x - 5, y, '#3bd8ff', e.r, e.r + 220, 0.45, 5); // a chromatic glitch
+  ringFx(x, y, e.color, e.r * 2.2, e.r, 0.4, 7);
+  Grid.force(x, y, 700, 500); addShake(6); SFX.zap();
+  floatText(x, y - e.r - 46, BOSS_DEFS[e.kind].name + ' ASPECT', e.color, 16, 1);
 }
 function chimeraDeath(e) {
   const C = e.chimera; G.dailyWinT = G.time; player.inv = 99;
@@ -3480,7 +3514,7 @@ function dailyKillDrop(e) { // a slain escort may leave a repair cell: likelier 
   C.killCells++; C.killCellsTotal++;
   spawnPickup('cell', e.x, e.y, 0).fromKill = true;
 }
-function releaseDue(e) { const C = e.chimera; return C.atkN % RELEASE_EVERY === 2 && Director.live < ESCORT_CAP[C.form]; }
+function releaseDue(e) { const C = e.chimera; return C.form < 4 && C.atkN % RELEASE_EVERY === 2 && Director.live < ESCORT_CAP[C.form]; }
 function releaseAttack(e, dt, t) { // RELEASE: the chimera calls in its form's escort
   const C = e.chimera;
   if (!e.rel) {
@@ -3524,15 +3558,25 @@ function omenAttack(e, dt, t) { // OMEN: a ring closes on the chimera, then a pu
   return false;
 }
 function drawChimera(e, x, y) { // the chimera's own marks over the donor's body: four form arcs, the shift chrysalis, the OMEN ring
-  const C = e.chimera, t = G.time, col = C.color, R = Math.max(e.r * 1.5, 56) + 14;
+  const C = e.chimera, t = G.time, col = C.color, R = Math.max(e.r * 1.5, 56) + 14, tru = C.form === 4;
   for (let i = 0; i < 4; i++) {
-    const a0 = t * 0.5 + i * TAU / 4 + 0.14, a1 = a0 + TAU / 4 - 0.28;
+    const a0 = t * (tru ? 1.1 : 0.5) + i * TAU / 4 + 0.14, a1 = a0 + TAU / 4 - 0.28, pa = a0 - 0.14;
     ctx.beginPath(); ctx.arc(x, y, R, a0, a1);
+    if (tru) { // the true form: every donor's arc lit in its own colour, the worn aspect brightest
+      const dc = BOSS_DEFS[C.D.forms[i]].color, on = i === C.aspect;
+      if (on) neonStroke(dc, 3); else { ctx.strokeStyle = rgbaC(dc, 0.6); ctx.lineWidth = 2; ctx.stroke(); }
+      polyPath(x + Math.cos(pa) * R, y + Math.sin(pa) * R, on ? 7 : 5, 4, pa); ctx.fillStyle = on ? '#ffffff' : dc; ctx.fill();
+      continue;
+    }
     if (i < C.form) { ctx.strokeStyle = rgbaC(col, 0.18); ctx.lineWidth = 1.5; ctx.setLineDash([4, 8]); ctx.stroke(); ctx.setLineDash([]); }
     else if (i === C.form) neonStroke(col, 2.6);
     else { ctx.strokeStyle = rgbaC(col, 0.5); ctx.lineWidth = 2; ctx.stroke(); }
-    const pa = a0 - 0.14; polyPath(x + Math.cos(pa) * R, y + Math.sin(pa) * R, i === C.form ? 7 : 4.5, 4, pa);
+    polyPath(x + Math.cos(pa) * R, y + Math.sin(pa) * R, i === C.form ? 7 : 4.5, 4, pa);
     ctx.fillStyle = i < C.form ? rgbaC(col, 0.2) : i === C.form ? '#ffffff' : col; ctx.fill();
+  }
+  if (tru) { // a white halo inside the arcs, flickering harder once it unravels
+    ctx.beginPath(); ctx.arc(x, y, R - 9, 0, TAU);
+    ctx.strokeStyle = rgbaC(C.unravel ? '#ff3b6b' : '#ffffff', 0.3 + 0.25 * Math.sin(t * (C.unravel ? 14 : 6))); ctx.lineWidth = 2; ctx.stroke();
   }
   ctx.globalAlpha = 0.4; ctx.lineWidth = 1.5; // chromatic ghosts of the ring
   ctx.beginPath(); ctx.arc(x + 3, y, R + 7, -t * 0.7, -t * 0.7 + 2.2); ctx.strokeStyle = '#ff3b6b'; ctx.stroke();
@@ -3571,10 +3615,10 @@ const DailyStore = {
     return Object.assign(out, { rec: r, streak: this.streakOf(S, key) });
   },
 };
-function chimeraProg() { // share of the chimera's total HP (all four forms) removed so far
+function chimeraProg() { // share of the chimera's total HP (all five forms) removed so far
   const C = G.chimera, b = G.boss; if (!C) return 0;
-  const total = C.hpF.reduce((a, x) => a + x, 0), bar0 = C.hpF[0] + C.hpF[1], hp = b && b.chimera ? Math.max(0, b.hp) : 0;
-  return clamp((C.bar === 0 ? bar0 - hp : total - hp) / total, 0, 1);
+  const total = C.hpF.reduce((a, x) => a + x, 0), bar0 = C.hpF[0] + C.hpF[1], bar1 = bar0 + C.hpF[2] + C.hpF[3], hp = b && b.chimera ? Math.max(0, b.hp) : 0;
+  return clamp(((C.bar === 0 ? bar0 : C.bar === 1 ? bar1 : total) - hp) / total, 0, 1);
 }
 function dailyResult(win) {
   const D = G.daily, C = G.chimera;
@@ -3628,7 +3672,7 @@ function damageEnemy(e, dmg, crit, sx, sy, o = {}) {
     if (e.slow <= 0) { SFX.freeze(); sparks(e.x, e.y, COL.freeze, 6, 160, 1.6, 0.4); }
     e.slow = 1.7;
   }
-  if (e.hp <= 0) { if (e.chimera && e.chimera.form < 3) e.hp = 0; else killEnemy(e, sx, sy); } // only the chimera's last form can die
+  if (e.hp <= 0) { if (e.chimera && e.chimera.form < 4) e.hp = 0; else killEnemy(e, sx, sy); } // only the chimera's last form (the true form) can die
 }
 function onBulletHit(b, e) {
   const P = player.s;
@@ -4481,7 +4525,7 @@ function drawHUD() {
   }
   // XP bar (bottom)
   const xh = 7, xy = H - xh - (Input.usingTouch ? 4 : 0);
-  if (G.mode === 'daily') hudText(`DRAFTS ${G.draftN}/3`, m, xy - 10, 12, COL.xp, 'left', 900, MONO); // no XP in the daily: drafts come from form breaks
+  if (G.mode === 'daily') hudText(`DRAFTS ${G.draftN}/${DAILY_DRAFTS}`, m, xy - 10, 12, COL.xp, 'left', 900, MONO); // no XP in the daily: drafts come from form breaks
   else { bar(0, xy, W, xh, p.xp / p.xpNext, '#7dff5a', '#3ff6ff'); hudText(`LV ${p.level}`, m, xy - 10, 14, COL.xp, 'left', 900, MONO); }
   // Upgrade icons
   if (!small || !Input.usingTouch) {
@@ -4559,9 +4603,18 @@ function drawHUD() {
     ctx.globalAlpha = 1;
   }
 }
-function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then CORE (forms III–IV), each with its form notch
+function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then CORE (forms III–IV), each with its form notch; form V gets one TRUE bar
   const C = b.chimera, D = C.D, bw = Math.min(620, W * 0.56), bx = (W - bw) / 2, by = m + 18, fin = C.form === 3;
   const s0 = C.hpF[0] + C.hpF[1], s1 = C.hpF[2] + C.hpF[3], cy = by + 18;
+  if (C.form === 4) {
+    const un = C.unravel;
+    hudText(`${D.name}  ·  TRUE FORM  ·  ${BOSS_DEFS[b.kind].name} ASPECT`, W / 2, by - 4, 14, un && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
+    bar(bx, by + 2, bw, 18, b.hp / b.maxHp, un ? '#ff2d55' : '#ffffff', un ? '#ffffff' : D.color);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(bx + bw * TRUE_UNRAVEL - 1, by - 1, 2, 24); // where it unravels
+    hudText('TRUE', bx - 8, by + 15, 10, '#dff', 'right', 800, MONO);
+    chimeraPips(C, cy); hudText(`DAILY ${D.key.slice(5)}  ·  ${fmtTime(G.time)}`, W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
+    return;
+  }
   hudText(`${D.name}  ·  FORM ${ROMAN[C.form]}  ·  ${BOSS_DEFS[D.forms[C.form]].name}`, W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
   bar(bx, by, bw, 12, C.bar === 0 ? b.hp / b.maxHp : 0, C.form === 1 ? '#ff2d55' : '#ff3bd4', C.form === 1 ? '#ffb13b' : D.color);
   ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * C.hpF[1] / s0 - 1, by - 3, 2, 18);
@@ -4579,11 +4632,15 @@ function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then
   ctx.fillStyle = sealed ? 'rgba(255,255,255,0.4)' : '#fff'; ctx.fillRect(bx + bw * C.hpF[3] / s1 - 1, cy - 2, 2, 12);
   hudText('SHELL', bx - 8, by + 10, 10, sealed ? '#dff' : '#567', 'right', 800, MONO);
   hudText('CORE', bx - 8, cy + 8, 10, sealed ? '#567' : '#dff', 'right', 800, MONO);
-  for (let i = 0; i < 4; i++) {
-    polyPath(W / 2 - 27 + i * 18, cy + 21, i === C.form ? 6 : 4.5, 4, 0);
-    ctx.fillStyle = i < C.form ? 'rgba(255,255,255,0.18)' : i === C.form ? D.color : 'rgba(255,255,255,0.55)'; ctx.fill();
-  }
+  chimeraPips(C, cy);
   hudText(`DAILY ${D.key.slice(5)}  ·  ${fmtTime(G.time)}`, W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
+}
+function chimeraPips(C, cy) { // one pip per form; the true form's is a star
+  for (let i = 0; i < 5; i++) {
+    const px = W / 2 - 36 + i * 18, on = i === C.form;
+    if (i === 4) starPath(px, cy + 21, on ? 8 : 6, on ? 3.4 : 2.6, 5, -Math.PI / 2); else polyPath(px, cy + 21, on ? 6 : 4.5, 4, 0);
+    ctx.fillStyle = i < C.form ? 'rgba(255,255,255,0.18)' : on ? C.D.color : 'rgba(255,255,255,0.55)'; ctx.fill();
+  }
 }
 function drawDebug(fps) {
   if (!DEBUG) return;
@@ -4630,7 +4687,8 @@ function openDaily() {
   $('dailyName').textContent = D.name;
   $('dailySub').textContent = D.sub + '  ·  ' + D.key;
   $('dailyForms').innerHTML = D.forms.map((k, i) => `<span class="chip" style="--rc:${BOSS_DEFS[k].color}">${ROMAN[i]} &middot; ${BOSS_DEFS[k].name} <span style="color:#68a">${i < 2 ? 'SHELL' : 'CORE'}</span>` +
-    `<small class="esc">+ ${(CHIMERA_ESCORT[k] || []).map(t => `<b style="color:${ENEMY_DEFS[t].color}">${ENEMY_DEFS[t].name}</b>`).join(' &middot; ')}</small></span>`).join('');
+    `<small class="esc">+ ${(CHIMERA_ESCORT[k] || []).map(t => `<b style="color:${ENEMY_DEFS[t].color}">${ENEMY_DEFS[t].name}</b>`).join(' &middot; ')}</small></span>`).join('') +
+    `<span class="chip" style="--rc:${D.color}">V &middot; TRUE FORM <span style="color:#68a">TRUE</span><small class="esc">every aspect in turn &middot; no escort</small></span>`;
   $('dailyMut').innerHTML = `<span class="chip" style="--rc:var(--yellow);margin-right:8px">${D.mutator.name}</span>${D.mutator.desc} &nbsp;<span style="font:700 11px var(--mono);color:#7ab">SCORE &times;${D.mutator.mult}</span>`;
   const cnt = {}; for (const id of D.loadout) cnt[id] = (cnt[id] || 0) + 1;
   $('dailyLoad').innerHTML = Object.keys(cnt).map(id => { const u = UP_BY_ID[id]; return `<span class="chip" style="--rc:${RARITY[u.rar].color}">${u.icon} ${u.name}${cnt[id] > 1 ? ' &times;' + cnt[id] : ''}</span>`; }).join('');
@@ -4723,7 +4781,7 @@ function hangarBack() {
 // Level-up cards
 function openLevelUp() {
   choices = rollChoices(player.cards, draftRng()); cardFocus = -1; renderCards();
-  $('lvTitle').textContent = G.mode === 'daily' ? `DRAFT ${G.draftN + 1} / 3` : 'LEVEL ' + (player.level - G.levelQueue + 1);
+  $('lvTitle').textContent = G.mode === 'daily' ? `DRAFT ${G.draftN + 1} / ${DAILY_DRAFTS}` : 'LEVEL ' + (player.level - G.levelQueue + 1);
   levelOpenedAt = performance.now(); Input.mdown = false;
   setState('levelup');
 }
@@ -4779,13 +4837,14 @@ function renderDailyDeath() {
   $('deadTitle').classList.toggle('bad', !R.win);
   $('newBest').style.display = R.newBest ? 'block' : 'none';
   $('newShip').style.display = 'none';
-  const gc = GRADE_COL[R.grade], reached = R.form < 0 ? 'never met it' : R.win ? 'all four forms broken' : `died in form ${ROMAN[R.form]}  ·  took ${Math.round(R.prog * 100)}% of its HP`;
+  const gc = GRADE_COL[R.grade], reached = R.form < 0 ? 'never met it' : R.win ? 'all five forms broken' : `died in form ${ROMAN[R.form]}  ·  took ${Math.round(R.prog * 100)}% of its HP`;
   $('dailyGrade').innerHTML = `<span class="g" style="--gc:${gc}">${R.grade}</span><small>${D.name}<br>${D.key}  ·  ${D.mutator.name}<br>${reached}</small>`;
   const st = [['Score', fmtNum(R.score)], ['Time', R.form < 0 ? '–' : fmtTime(R.time)], ['Hits taken', R.hits], ['Damage taken', fmtNum(G.dmgTaken)],
     ['Damage dealt', fmtNum(G.dmgDealt)], ['DPS', fmtNum(G.dmgDealt / Math.max(1, R.time))], ['Today’s best', fmtNum(R.rec.best)], ['Attempts', R.rec.attempts || '–'], ['Streak', R.streak]];
   $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderBuild($('deadBuild'));
-  if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}</span>`).join('') + '<div style="flex-basis:100%;height:0"></div>');
+  if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}</span>`).join('') +
+    `<span class="chip" style="--rc:${R.win ? C.D.color : '#4a5570'}">V TRUE FORM${R.win ? ' ✓' : ''}</span>` + '<div style="flex-basis:100%;height:0"></div>');
 }
 
 // Settings
@@ -5026,6 +5085,7 @@ function runAutotest() {
       ` stalls=[${(stats.stalls || []).join(' ; ')}] render=${(stats.renderMs / Math.max(1, stats.renders)).toFixed(2)}ms ${audio}` +
       ` dmgTaken=${Math.round(G.dmgTaken)} bossT=[${(stats.bossT || []).join(',')}] waveStarts=[${(stats.waveT || []).join(',')}] build=${player.upOrder.join(',')}` +
       (daily && G.daily ? ` daily=${G.daily.key} forms=${G.daily.forms.join('/')} mut=${G.daily.mutator.id} formT=[${(stats.formT || []).join(',')}] hits=${G.hits} drafts=${G.draftN} releases=${stats.releases || 0} cellsDropped=${stats.cells || 0} killCells=${G.chimera ? G.chimera.killCellsTotal : 0} maxHp=${player.maxHp}` +
+        ` hops=${G.chimera ? G.chimera.hops : 0} aspects=${stats.aspects ? [...stats.aspects].join('/') : '-'}` +
         (G.dailyResult ? ` result=${G.dailyResult.grade}/${G.dailyResult.score}/${G.dailyResult.time.toFixed(0)}s` : '') : '') +
       (stats.errors.length ? ' ERR=' + stats.errors.join(' | ') : '');
     out.textContent = msg; document.title = msg; console.log(msg);
@@ -5071,13 +5131,25 @@ function runAutotest() {
           if (orphans || escorts || G.spawns.length || G.cage || G.tstop > 0 || G.eBullets.length) stats.errors.push(`shift to ${G.chimera.form}: orphans=${orphans} escorts=${escorts} queued=${G.spawns.length} cage=${!!G.cage} tstop=${G.tstop} bullets=${G.eBullets.length}`);
           if (G.chimera.form > 0) stats.cells = (stats.cells || 0) + G.pickups.filter(q => q.kind === 'cell').length;
         }
+        if (daily && G.chimera && G.chimera.form === 4 && G.boss && G.boss.chimera && G.boss !== stats.lastBody) { // form V: each aspect switch sheds the last body's leftovers too
+          if (!stats.aspects) { stats.aspects = new Set(); stats.trueT0 = G.time; }
+          stats.lastBody = G.boss; stats.aspects.add(G.boss.kind);
+          const orphans = G.enemies.filter(x => !x.dead && x.puppet && (x.link || x.link0) && (x.link || x.link0) !== G.boss).length;
+          const stray = G.eBullets.filter(b => b.owner && b.owner !== G.boss && b.life > 0.05).length;
+          if (orphans || stray || G.cage || G.tstop > 0) stats.errors.push(`aspect ${G.boss.kind}: orphans=${orphans} stray=${stray} cage=${!!G.cage} tstop=${G.tstop}`);
+        }
         if (daily && (G.dailyResult || G.state === 'dead')) break;
         if (stopAt && G.wave >= stopAt) { stopT += STEP; if (stopT > (G.boss ? 6 : 3)) break; }
       }
       if (daily) {
-        if (G.dailyResult || G.state === 'dead') { ALPHA = 1; render(); return report(stats.errors.length ? 'FAIL' : G.dailyResult && G.dailyResult.win ? 'PASS' : 'FAIL(no-clear)'); }
-        if (G.time > 900) return report('FAIL(timeout)');
-        ALPHA = 1; render(); out.textContent = `autotest daily · form ${G.chimera ? G.chimera.form + 1 : 0}/4 · t ${G.time.toFixed(0)}s`;
+        if (G.dailyResult || G.state === 'dead') {
+          // form V must switch aspect, and a full rotation must show every donor (a quick kill may end it before one full turn)
+          const C = G.chimera, want = new Set(G.daily.forms).size, seen = stats.aspects ? stats.aspects.size : 0, trueT = stats.aspects ? G.time - stats.trueT0 : 0;
+          if (G.dailyResult && G.dailyResult.win && trueT > 45 && C.hops < 2) stats.errors.push(`true form lasted ${trueT.toFixed(0)}s with only ${C.hops} aspect switches`);
+          if (C && C.hops >= G.daily.forms.length - 1 && seen < want) stats.errors.push(`true form switched ${C.hops} times but showed ${seen}/${want} aspects`);
+          ALPHA = 1; render(); return report(stats.errors.length ? 'FAIL' : G.dailyResult && G.dailyResult.win ? 'PASS' : 'FAIL(no-clear)'); }
+        if (G.time > 1200) return report('FAIL(timeout)'); // the slowest rotations take the bot 10+ minutes of sim time
+        ALPHA = 1; render(); out.textContent = `autotest daily · form ${G.chimera ? G.chimera.form + 1 : 0}/5 · t ${G.time.toFixed(0)}s`;
         setTimeout(tick, 0); return;
       }
       ALPHA = 1; const r0 = performance.now(); render(); stats.renderMs += performance.now() - r0; stats.renders++; drawDebug(60);

@@ -99,7 +99,8 @@
         }
         if (G.chimera && G.chimera.form !== H.form) { // daily stage: time and damage per chimera form
           closeForm(); H.form = G.chimera.form;
-          H.forms.push({ f: H.form, kind: G.chimera.D.forms[H.form], t0: G.time, dmg: 0 }); out.push({ ev: 'form', f: H.form, kind: G.chimera.D.forms[H.form] });
+          const kind = H.form === 4 ? 'true' : G.chimera.D.forms[H.form]; // form V wears every donor in turn
+          H.forms.push({ f: H.form, kind, t0: G.time, dmg: 0 }); out.push({ ev: 'form', f: H.form, kind });
         }
         if (G.chimera) { const on = !!(G.boss && G.boss.rel); if (on && !H.relOn) H.releases++; H.relOn = on; }
         if (G.dailyResult) { closeForm(); closeWave(); return { out, stop: 'clear' }; }

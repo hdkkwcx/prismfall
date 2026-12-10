@@ -48,7 +48,7 @@ try {
     const kv = Object.fromEntries([...title.matchAll(/(\w+)=(\S+)/g)].map(m => [m[1], m[2]]));
     const status = title.startsWith('AUTOTEST') ? title.split(' ')[1] : 'NO RESULT (timed out)';
     const brief = kv.daily
-      ? `forms=${kv.forms} mut=${kv.mut} formT=${kv.formT} releases=${kv.releases} result=${kv.result || '-'}`
+      ? `forms=${kv.forms} mut=${kv.mut} formT=${kv.formT} releases=${kv.releases} hops=${kv.hops} result=${kv.result || '-'}`
       : `wave=${kv.wave} bosses=${kv.bosses} lvl=${kv.lvl}`;
     console.log(`${ok ? 'PASS' : 'FAIL'}  ${q.padEnd(64)} ${status !== 'PASS' ? status + ' ' : ''}t=${kv.t || '?'} ${brief}  (${((Date.now() - s0) / 1000).toFixed(0)}s)`);
     if (verbose || !ok) console.log('      ' + title);

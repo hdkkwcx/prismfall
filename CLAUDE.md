@@ -25,7 +25,7 @@ Line numbers drift; navigate by section marker, then read a slice:
 | ENEMIES | `fireEnemyBullet`, `ENEMY_DEFS` (`ENEMY_TYPES` is its keys), `spawnEnemy` |
 | BOSSES | `BOSS_DEFS`, `BOSS_ORDER` (wave 5, 10, ... in this order), `updateBoss` (attack picker), `resetAttackState` |
 | DIRECTOR | `Director.scaling(n)` (enemy HP/speed/damage per wave), `startWave`, `pickType`, `queueSpawn` (telegraphed spawns) |
-| DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, `dailyResult` |
+| DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, `dailyResult` |
 | COMBAT | `after(t, fn)` timers, `damageEnemy`, `killEnemy` (drops), `bossDeath`, `spawnPickup` / `collectPickup`, `gainXp` |
 | sim step | `updateEnemies`, bullets, `updatePickups` |
 | TERRAIN | cover: `makeCover`, `coverAt`, `coverBetween`, `rayCover`, `damageCover`, `updateTerrain`, `drawTerrain` |
@@ -58,7 +58,7 @@ Use the `prismfall-verify` skill. The levels:
 | full | difficulty or balance changes | the `prismfall-balance` skill (`tools/balance/`) | ~5 min per pass |
 
 - `node tools/check.mjs syntax` is the instant syntax-only check. Custom autotests: `node tools/check.mjs "?autotest&wave=20&target=25"`.
-- `node tools/shots.mjs` with no arguments lists its presets (title, hangar, briefing, howto, form1, omen, release, draft, shell, core, final, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`. PNGs go to `tools/out/shots/` (gitignored).
+- `node tools/shots.mjs` with no arguments lists its presets (title, hangar, briefing, howto, form1, omen, release, draft, shell, core, final, truef, unravel, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`. PNGs go to `tools/out/shots/` (gitignored).
 - `PRISMFALL_HTML=/path/to/copy.html` points both tools at another copy of the game.
 
 ## Skills
