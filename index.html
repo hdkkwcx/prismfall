@@ -121,6 +121,11 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 #dailyMap{width:262px;height:175px;display:block;border:1px solid var(--line);border-radius:4px;background:rgba(4,6,16,.75)}
 .drec{font:700 12px var(--mono);color:#8ab;letter-spacing:.1em;line-height:1.85;margin-top:10px}.drec b{color:#fff}
 .dreset{font:700 12px var(--mono);letter-spacing:.25em;color:#8ad;text-transform:uppercase}
+.dnav{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 2px;font:700 12px var(--mono);letter-spacing:.2em;color:#cfe;text-transform:uppercase}
+.dnav button{font:700 13px var(--mono);color:#cfe;background:rgba(255,255,255,.05);border:1px solid #3a5a7a;border-radius:4px;padding:3px 11px;cursor:pointer}
+.dnav button:disabled{opacity:.25;cursor:default}.dnav .prac{color:var(--yellow)}
+.dforms .chip{cursor:pointer}.dforms .chip.sel{background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px var(--rc),0 0 12px var(--rc)}
+.dforms .from{font:800 10px var(--mono);color:var(--yellow);letter-spacing:.12em;margin-left:6px}
 .grade{display:flex;align-items:center;gap:18px;justify-content:center}
 .grade .g{font:italic 900 86px var(--font);line-height:1;color:var(--gc);text-shadow:0 0 18px var(--gc),0 0 50px var(--gc)}
 .grade small{font:700 13px var(--mono);letter-spacing:.22em;color:#9bd;text-transform:uppercase;text-align:left;line-height:1.75}
@@ -194,17 +199,18 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 <div id="daily" class="overlay">
   <h2>DAILY CHALLENGE</h2>
   <div class="dreset" id="dailyReset"></div>
+  <div class="dnav"><button data-act="dailyPrev" id="dailyPrev" title="Earlier day (←)">&#9664;</button><span id="dailyDay"></span><button data-act="dailyNext" id="dailyNext" title="Later day (→)">&#9654;</button></div>
   <div class="panel dpanel">
     <div>
       <div class="dname" id="dailyName"></div>
       <div class="dsub" id="dailySub"></div>
-      <div class="dk">Five forms &middot; three health bars</div>
+      <div class="dk">Five forms &middot; three health bars &middot; <span style="color:#9bd">pick a start (1&ndash;5)</span></div>
       <div class="dforms" id="dailyForms"></div>
       <div class="dk">Mutator</div>
       <div class="dmut" id="dailyMut"></div>
       <div class="dk">Seeded loadout &middot; 3 drafts each time a form breaks</div>
       <div class="build" id="dailyLoad"></div>
-      <div class="dk">Bounties &middot; a star each</div>
+      <div class="dk" id="dailyBountyK">Bounties &middot; a star each</div>
       <div class="dbty" id="dailyBounty"></div>
     </div>
     <div>
@@ -214,7 +220,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
     </div>
   </div>
   <div class="row">
-    <button class="btn primary" data-act="dailyGo">Launch</button>
+    <button class="btn primary" data-act="dailyGo" id="dailyGoBtn">Launch</button>
     <button class="btn" data-act="dailyBack">Back</button>
   </div>
 </div>
@@ -365,7 +371,7 @@ const G = {
   boss: null, timeScale: 1, hitstop: 0, slowmo: 0, shake: 0, hurtFlash: 0, whiteFlash: 0, tstop: 0,
   levelQueue: 0, rerolls: 1, dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, seed: 0, nextId: 1,
   banner: null, intensity: 0, deathTimer: 0, god: false, attract: true, dmgMul: 1, heartsWave: 0, siphonWave: 0,
-  mode: 'normal', terrain: [], hits: 0, daily: null, chimera: null, dailyResult: null, draftN: 0, draftRerolls: 0, bounty: null,
+  mode: 'normal', terrain: [], hits: 0, daily: null, chimera: null, dailyResult: null, draftN: 0, draftRerolls: 0, bounty: null, dailyPractice: false, dailyStart: 0,
 };
 // ---------- INPUT: keyboard, mouse, gamepad, touch ----------
 const Input = {
@@ -3140,7 +3146,7 @@ const Director = {
   startDaily(D) { // the daily stage: no waves, just the chimera after a short count-in
     G.wave = DAILY_WAVE; this.scaling(DAILY_WAVE); G.dmgMul = DAILY_DMG_MUL;
     this.phase = 'daily'; this.boss = true; this.bossT = 2.8; this.budget = this.spent = this.live = 0; this.debut = [];
-    G.banner = { text: 'DAILY CHALLENGE', sub: D.key + '  ·  ' + D.name.toLowerCase(), t: 0, dur: 2.6, color: D.color, subColor: D.color };
+    G.banner = { text: G.dailyPractice ? 'DAILY PRACTICE' : 'DAILY CHALLENGE', sub: D.key + '  ·  ' + (G.dailyStart ? 'from form ' + ROMAN[G.dailyStart] : D.name.toLowerCase()), t: 0, dur: 2.6, color: D.color, subColor: D.color };
     Grid.thue = D.hue;
   },
   startWave(n) {
@@ -3302,6 +3308,10 @@ const BOUNTIES = {
 const D_START = { x: ARENA_W / 2, y: 1270 }, D_BOSS = { x: ARENA_W / 2, y: 420 };
 const DAILY_KEY = (() => { const v = QS.get('daily'); return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; })();
 const FORCE_FORMS = (QS.get('forms') || '').split(',').filter(k => BOSS_DEFS[k]);
+// Archive & practice: the briefing can step back through the last ARCHIVE_DAYS days and start at any form.
+// Either one makes the run a practice run (G.dailyPractice): no attempts, bests, stars or streak are touched.
+const ARCHIVE_DAYS = 30;
+const dailySel = { off: 0, form: clamp((parseInt(QS.get('from'), 10) || 1) - 1, 0, 4) }; // off: days before today; form: 0–4 (?from=1..5 presets it)
 
 const dailyKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const todayKey = () => DAILY_KEY || dailyKey();
@@ -3405,18 +3415,21 @@ function dailyBounties(key) { // one feat, one vow and one more of either, each 
 }
 
 function startDaily() {
-  const D = G.daily = makeDaily(todayKey()), p = player, M = D.mutator.id;
+  const f0 = dailySel.form, D = G.daily = makeDaily(shiftKey(todayKey(), -dailySel.off)), p = player, M = D.mutator.id;
+  G.dailyStart = f0; G.dailyPractice = dailySel.off > 0 || f0 > 0;
   G.seed = D.seed; RNG = mulberry32(D.seed);
   p.x = p.px = D_START.x; p.y = p.py = D_START.y;
   for (const id of D.loadout) { const u = UP_BY_ID[id]; if (stacks(id) < u.max) applyUpgrade(u); }
   if (M === 'glass') { p.s.dmg *= 1.3; p.maxHp = Math.round(p.maxHp * 0.8); }
   if (M === 'quick') p.s.dashCd *= 0.6;
+  if (f0 >= 2) p.maxHp += CORE_HP; // starting past the SHELL: the Hull Core it would have dropped
   p.hp = p.maxHp;
   G.terrain = D.arena.pieces.map(q => makeCover(q, M === 'fortified' ? 2 : 1));
   G.rerolls = 1; FX.clear();
-  G.bounty = { list: D.bounties.map(b => ({ ...b, st: 0, n: 0 })), stack: 0, lastT: -9 }; // st: 0 open, 1 won, -1 lost
+  G.bounty = G.dailyPractice ? null : { list: D.bounties.map(b => ({ ...b, st: 0, n: 0 })), stack: 0, lastT: -9 }; // st: 0 open, 1 won, -1 lost
   Director.startDaily(D);
   DailyStore.begin(D.key);
+  G.levelQueue += DRAFT_PICKS * f0; // the drafts of every break you skipped, taken before the count-in
 }
 // Drafts: offer k (and each of its rerolls) comes from the day's seed, so it's the same on every attempt.
 function draftRng() {
@@ -3432,9 +3445,9 @@ function spawnChimera(D) {
   const C = G.chimera = { D, form: 0, bar: 0, color: D.color, atkN: 0, t0: G.time, formT: [], killCells: 0, killCellsTotal: 0,
     hpF: D.forms.map((k, i) => Math.round(CHIMERA_HP * CHIMERA_FORM_K[i] * (CHIMERA_DONOR_K[k] || 1) * (CHIMERA_PHASE[i] === 1 && CHIMERA_P1_K[k] || 1))).concat(TRUE_HP),
     aspect: 0, seqI: [0, 0, 0, 0], hops: 0, unravel: false };
-  const e = chimeraBody(null, 0, D_BOSS.x, D_BOSS.y);
-  SFX.roar(); addShake(10); Cam.tzoom = 0.88;
-  G.banner = { text: D.name, sub: 'form I  ·  ' + BOSS_DEFS[D.forms[0]].name.toLowerCase() + ' aspect', t: 0, dur: 3, color: D.color, boss: true };
+  const f0 = G.dailyStart || 0, e = chimeraBody(null, f0, D_BOSS.x, D_BOSS.y); // practice can start at any form
+  SFX.roar(); addShake(10); Cam.tzoom = f0 >= 3 ? 0.84 : 0.88;
+  G.banner = { text: D.name, sub: 'form ' + ROMAN[f0] + '  ·  ' + (f0 === 4 ? 'every aspect in turn' : BOSS_DEFS[D.forms[f0]].name.toLowerCase() + ' aspect'), t: 0, dur: 3, color: D.color, boss: true };
   for (let i = 0; i < 3; i++) ringFx(e.x, e.y, D.color, 10, 300 + i * 120, 0.8 + i * 0.2, 6);
   return e;
 }
@@ -3657,12 +3670,12 @@ const DAILY_RANK = 'SABCDF', GRADE_COL = { S: '#ffe94a', A: '#3ff6ff', B: '#7dff
 const DailyStore = {
   load() { const d = Store.get('daily', null); return d && d.days ? d : { days: {}, streak: 0, lastClear: null }; },
   rec(S, key) { return S.days[key] || (S.days[key] = { attempts: 0, best: 0, grade: null, time: null, cleared: false, stars: [0, 0, 0] }); },
-  tracking() { return !AUTOTEST && !BENCH && !G.god && !FORCE_FORMS.length; },
+  tracking() { return !AUTOTEST && !BENCH && !G.god && !FORCE_FORMS.length && !G.dailyPractice; },
   save(S) { const keys = Object.keys(S.days).sort(); while (keys.length > 30) delete S.days[keys.shift()]; Store.set('daily', S); },
   streakOf(S, key) { return S.lastClear === key || S.lastClear === shiftKey(key, -1) ? S.streak : 0; },
   begin(key) { if (!this.tracking()) return; const S = this.load(); this.rec(S, key).attempts++; this.save(S); },
   finish(key, R) {
-    const S = this.load(), r = this.rec(S, key), before = (r.stars || [0, 0, 0]).slice(), out = { newBest: R.score > r.best && R.score > 0, starsBefore: before };
+    const S = this.load(), r = this.rec(S, key), before = (r.stars || [0, 0, 0]).slice(), out = { newBest: this.tracking() && R.score > r.best && R.score > 0, starsBefore: before };
     if (this.tracking()) {
       if (R.score > r.best) r.best = R.score;
       if (!r.grade || DAILY_RANK.indexOf(R.grade) < DAILY_RANK.indexOf(r.grade)) r.grade = R.grade;
@@ -4754,30 +4767,42 @@ function refreshBest() {
 }
 
 // Daily briefing: today's boss, forms, mutator, loadout and arena, plus your record for the day.
-function openDaily() {
-  const D = makeDaily(todayKey()), S = DailyStore.load(), r = S.days[D.key], ship = SHIP_BY_ID[Meta.shipId()];
+function openDaily() { fillDaily(); showScreen('daily'); }
+function dailyDay(d) { const o = clamp(dailySel.off + d, 0, ARCHIVE_DAYS - 1); if (o !== dailySel.off) { dailySel.off = o; SFX.select(); fillDaily(); } } // d > 0 goes back in time
+function dailyFrom(f) { f = clamp(f, 0, 4); if (f !== dailySel.form) { dailySel.form = f; SFX.select(); fillDaily(); } }
+function fillDaily() {
+  const off = dailySel.off, f0 = dailySel.form, prac = off > 0 || f0 > 0;
+  const D = makeDaily(shiftKey(todayKey(), -off)), S = DailyStore.load(), r = S.days[D.key], ship = SHIP_BY_ID[Meta.shipId()];
+  $('dailyDay').innerHTML = (off ? `${off} day${off > 1 ? 's' : ''} ago` : 'today') + '  &middot;  ' + D.key + (prac ? '  &middot;  <span class="prac">practice</span>' : '');
+  $('dailyPrev').disabled = off >= ARCHIVE_DAYS - 1; $('dailyNext').disabled = off === 0;
+  $('dailyGoBtn').textContent = prac ? 'Practice' : 'Launch';
   $('daily').style.setProperty('--ac', D.color);
   $('dailyName').textContent = D.name;
   $('dailySub').textContent = D.sub + '  ·  ' + D.key;
-  $('dailyForms').innerHTML = D.forms.map((k, i) => `<span class="chip" style="--rc:${BOSS_DEFS[k].color}">${ROMAN[i]} &middot; ${BOSS_DEFS[k].name} <span style="color:#68a">${i < 2 ? 'SHELL' : 'CORE'}</span>` +
+  const from = i => i === f0 ? '<span class="from">&#9654; START</span>' : '';
+  $('dailyForms').innerHTML = D.forms.map((k, i) => `<span class="chip${i === f0 ? ' sel' : ''}" data-act="dailyFrom" data-f="${i}" style="--rc:${BOSS_DEFS[k].color}">${ROMAN[i]} &middot; ${BOSS_DEFS[k].name} <span style="color:#68a">${i < 2 ? 'SHELL' : 'CORE'}</span>${from(i)}` +
     `<small class="esc">+ ${(CHIMERA_ESCORT[k] || []).map(t => `<b style="color:${ENEMY_DEFS[t].color}">${ENEMY_DEFS[t].name}</b>`).join(' &middot; ')}</small></span>`).join('') +
-    `<span class="chip" style="--rc:${D.color}">V &middot; TRUE FORM <span style="color:#68a">TRUE</span><small class="esc">every aspect in turn &middot; no escort</small></span>`;
+    `<span class="chip${f0 === 4 ? ' sel' : ''}" data-act="dailyFrom" data-f="4" style="--rc:${D.color}">V &middot; TRUE FORM <span style="color:#68a">TRUE</span>${from(4)}<small class="esc">every aspect in turn &middot; no escort</small></span>`;
   $('dailyMut').innerHTML = `<span class="chip" style="--rc:var(--yellow);margin-right:8px">${D.mutator.name}</span>${D.mutator.desc} &nbsp;<span style="font:700 11px var(--mono);color:#7ab">SCORE &times;${D.mutator.mult}</span>`;
   const cnt = {}; for (const id of D.loadout) cnt[id] = (cnt[id] || 0) + 1;
   $('dailyLoad').innerHTML = Object.keys(cnt).map(id => { const u = UP_BY_ID[id]; return `<span class="chip" style="--rc:${RARITY[u.rar].color}">${u.icon} ${u.name}${cnt[id] > 1 ? ' &times;' + cnt[id] : ''}</span>`; }).join('');
   $('dailyArena').textContent = 'Arena · ' + D.arena.name;
   const stars = (r && r.stars) || [0, 0, 0], nStars = stars.filter(Boolean).length;
+  $('dailyBountyK').innerHTML = prac ? 'Bounties &middot; <span style="color:var(--yellow)">off in practice</span>' : 'Bounties &middot; a star each';
+  $('dailyBounty').style.opacity = prac ? 0.45 : 1;
   $('dailyBounty').innerHTML = D.bounties.map((b, i) => { const B = BOUNTIES[b.id]; return `<div class="${stars[i] ? 'got' : ''}"><span class="st">★</span><b>${B.name}</b>${B.desc(b)}<i>${B.feat ? 'ANY RUN' : 'ON A CLEAR'}</i></div>`; }).join('');
   $('dailyRec').innerHTML = [`SHIP <b>${ship.name.toUpperCase()}</b> <span style="color:#567">(change in the Hangar)</span>`,
-    r ? `TODAY <b style="color:${GRADE_COL[r.grade] || '#fff'}">${r.grade || '–'}</b> &middot; BEST <b>${fmtNum(r.best)}</b>` : 'TODAY <b>NOT YET ATTEMPTED</b>',
+    prac ? `<span style="color:var(--yellow)">PRACTICE</span> <span style="color:#567">&middot; ${f0 ? 'from form ' + ROMAN[f0] : 'past day'} &middot; no records</span>` : '',
+    r ? `${off ? 'THAT DAY' : 'TODAY'} <b style="color:${GRADE_COL[r.grade] || '#fff'}">${r.grade || '–'}</b> &middot; BEST <b>${fmtNum(r.best)}</b>` : `${off ? 'THAT DAY' : 'TODAY'} <b>NOT ATTEMPTED</b>`,
     r ? `ATTEMPTS <b>${r.attempts}</b>${r.time ? ` &middot; CLEAR <b>${fmtTime(r.time)}</b>` : ''}` : '',
     `BOUNTIES <span style="font-size:16px;letter-spacing:.05em"><b style="color:var(--yellow)">${'★'.repeat(nStars)}</b><span style="color:#4a5570">${'★'.repeat(3 - nStars)}</span></span> ${nStars}/3`,
     `STREAK <b>${DailyStore.streakOf(S, D.key)}</b> day${DailyStore.streakOf(S, D.key) === 1 ? '' : 's'}`].filter(Boolean).join('<br>');
-  updateDailyReset(); showScreen('daily'); drawDailyMap(D);
+  updateDailyReset(); drawDailyMap(D);
 }
 function updateDailyReset() {
   const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((next - now) / 1000));
-  $('dailyReset').textContent = (DAILY_KEY ? 'date override  ·  ' : '') + `next challenge in ${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`;
+  $('dailyReset').textContent = (DAILY_KEY ? 'date override  ·  ' : '') + (dailySel.off ? 'archive  ·  today\'s challenge is still waiting'
+    : `next challenge in ${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`);
 }
 setInterval(() => { if (G.state === 'daily') updateDailyReset(); }, 1000);
 function drawDailyMap(D) { // the arena at a glance: cover, your start (cyan) and the boss's arrival (accent)
@@ -4857,7 +4882,7 @@ function hangarBack() {
 // Level-up cards
 function openLevelUp() {
   choices = rollChoices(player.cards, draftRng()); cardFocus = -1; renderCards();
-  $('lvTitle').textContent = G.mode === 'daily' ? (G.chimera ? `FORM ${ROMAN[G.chimera.form]}  ·  ` : '') + `DRAFT ${G.draftN % DRAFT_PICKS + 1} / ${DRAFT_PICKS}`
+  $('lvTitle').textContent = G.mode === 'daily' ? `FORM ${ROMAN[G.chimera ? G.chimera.form : Math.floor(G.draftN / DRAFT_PICKS) + 1]}  ·  ` + `DRAFT ${G.draftN % DRAFT_PICKS + 1} / ${DRAFT_PICKS}`
     : 'LEVEL ' + (player.level - G.levelQueue + 1);
   levelOpenedAt = performance.now(); Input.mdown = false;
   setState('levelup');
@@ -4891,7 +4916,7 @@ function renderBuild(el) {
 function renderDeath() {
   deadAt = performance.now();
   const daily = G.mode === 'daily', again = $('againBtn');
-  again.dataset.act = daily ? 'daily' : 'play'; again.textContent = daily ? 'Retry daily' : 'Run again';
+  again.dataset.act = daily ? 'daily' : 'play'; again.textContent = daily ? (G.dailyPractice ? 'Retry practice' : 'Retry daily') : 'Run again';
   $('dailyGrade').style.display = daily ? '' : 'none';
   $('deadTitle').classList.add('bad');
   if (daily) return renderDailyDeath();
@@ -4910,14 +4935,17 @@ function renderDeath() {
 }
 function renderDailyDeath() {
   const R = G.dailyResult || (G.dailyResult = dailyResult(false)), D = G.daily, C = G.chimera;
-  $('deadTitle').textContent = R.win ? 'CHALLENGE CLEARED' : pick(['CHALLENGE FAILED', 'SIGNAL LOST', 'CONSUMED']);
+  $('deadTitle').textContent = G.dailyPractice ? (R.win ? 'PRACTICE CLEARED' : 'PRACTICE OVER') : R.win ? 'CHALLENGE CLEARED' : pick(['CHALLENGE FAILED', 'SIGNAL LOST', 'CONSUMED']);
   $('deadTitle').classList.toggle('bad', !R.win);
   $('newBest').style.display = R.newBest ? 'block' : 'none';
   $('newShip').style.display = 'none';
-  const gc = GRADE_COL[R.grade], reached = R.form < 0 ? 'never met it' : R.win ? 'all five forms broken' : `died in form ${ROMAN[R.form]}  ·  took ${Math.round(R.prog * 100)}% of its HP`;
-  $('dailyGrade').innerHTML = `<span class="g" style="--gc:${gc}">${R.grade}</span><small>${D.name}<br>${D.key}  ·  ${D.mutator.name}<br>${reached}</small>`;
-  const st = [['Score', fmtNum(R.score)], ['Time', R.form < 0 ? '–' : fmtTime(R.time)], ['Hits taken', R.hits], ['Damage taken', fmtNum(G.dmgTaken)],
-    ['Damage dealt', fmtNum(G.dmgDealt)], ['DPS', fmtNum(G.dmgDealt / Math.max(1, R.time))], ['Today’s best', fmtNum(R.rec.best)], ['Attempts', R.rec.attempts || '–'], ['Streak', R.streak]];
+  const gc = GRADE_COL[R.grade], reached = (R.form < 0 ? 'never met it' : R.win ? (G.dailyStart ? 'chimera broken' : 'all five forms broken') : `died in form ${ROMAN[R.form]}  ·  took ${Math.round(R.prog * 100)}% of its HP`) +
+    (G.dailyPractice ? `<br><span style="color:var(--yellow)">practice${G.dailyStart ? ' from form ' + ROMAN[G.dailyStart] : ''}  ·  records unchanged</span>` : '');
+  const part = G.dailyStart > 0;
+  $('dailyGrade').innerHTML = `<span class="g" style="--gc:${part ? '#4a5570' : gc}">${part ? '–' : R.grade}</span><small>${D.name}<br>${D.key}  ·  ${D.mutator.name}<br>${reached}</small>`;
+  const st = [['Score', part ? '–' : fmtNum(R.score)], ['Time', R.form < 0 ? '–' : fmtTime(R.time)], ['Hits taken', R.hits], ['Damage taken', fmtNum(G.dmgTaken)],
+    ['Damage dealt', fmtNum(G.dmgDealt)], ['DPS', fmtNum(G.dmgDealt / Math.max(1, R.time))], ...(G.dailyPractice ? [['Started at', 'Form ' + ROMAN[G.dailyStart]], ['Day', D.key.slice(5)], ['Records', 'unchanged']]
+      : [['Today’s best', fmtNum(R.rec.best)], ['Attempts', R.rec.attempts || '–'], ['Streak', R.streak]])];
   $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderBuild($('deadBuild'));
   const brk = '<div style="flex-basis:100%;height:0"></div>', sb = R.starsBefore || [0, 0, 0];
@@ -4925,7 +4953,8 @@ function renderDailyDeath() {
     const won = b.st === 1, had = sb[i], B = BOUNTIES[b.id];
     return `<span class="chip" title="${B.desc(b)}" style="--rc:${won || had ? COL_CORE : '#4a5570'}${!won && had ? ';opacity:.6' : ''}"><span style="font-size:1.35em;line-height:0">${won || had ? '★' : '☆'}</span> ${B.name}${won && !had ? ' · NEW' : !won && had ? ' · earlier' : ''}</span>`;
   }).join('') + brk : '';
-  if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}</span>`).join('') +
+  if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => i < G.dailyStart ? `<span class="chip" style="--rc:#4a5570;opacity:.6">${ROMAN[i]} ${BOSS_DEFS[k].name} · skipped</span>`
+    : `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}</span>`).join('') +
     `<span class="chip" style="--rc:${R.win ? C.D.color : '#4a5570'}">V TRUE FORM${R.win ? ' ✓' : ''}</span>` + brk + bty);
 }
 
@@ -4963,11 +4992,14 @@ document.addEventListener('click', e => {
   if (sh) return pickShip(parseInt(sh.dataset.ship, 10));
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
-  if (act !== 'reroll') SFX.select();
+  if (!/^(reroll|dailyPrev|dailyNext|dailyFrom)$/.test(act)) SFX.select(); // the briefing's day and form pickers click only when they change
   if (act === 'play') { if (G.state === 'dead' && performance.now() - deadAt < 600) return; startRun(false); }
   else if (act === 'daily') { if (G.state !== 'dead') setState('daily'); else if (performance.now() - deadAt >= 600) startRun(false, 'daily'); } // title: briefing; results: straight back in
   else if (act === 'dailyGo') startRun(false, 'daily');
   else if (act === 'dailyBack') dailyBack();
+  else if (act === 'dailyPrev') dailyDay(1);
+  else if (act === 'dailyNext') dailyDay(-1);
+  else if (act === 'dailyFrom') dailyFrom(+a.dataset.f);
   else if (act === 'howto') setState('howto');
   else if (act === 'settings') setState('settings');
   else if (act === 'hangar') setState('hangar');
@@ -5008,7 +5040,12 @@ function handleKey(code) {
     if ((code === 'Enter' || code === 'Space') && cardFocus >= 0) chooseCard(cardFocus);
   } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); if (code === 'KeyH') setState('hangar'); }
   else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false, G.mode); if (code === 'Escape') setState('title'); if (code === 'KeyH') setState('hangar'); }
-  else if (s === 'daily') { if (code === 'Enter' || code === 'Space') startRun(false, 'daily'); if (code === 'Escape') dailyBack(); }
+  else if (s === 'daily') {
+    if (code === 'Enter' || code === 'Space') startRun(false, 'daily'); if (code === 'Escape') dailyBack();
+    if (code === 'ArrowLeft' || code === 'KeyA') dailyDay(1); if (code === 'ArrowRight' || code === 'KeyD') dailyDay(-1);
+    if (code === 'ArrowUp' || code === 'KeyW') dailyFrom(dailySel.form - 1); if (code === 'ArrowDown' || code === 'KeyS') dailyFrom(dailySel.form + 1);
+    const d = /^(Digit|Numpad)([1-5])$/.exec(code); if (d) dailyFrom(+d[2] - 1);
+  }
   else if (s === 'hangar') {
     const d = /^(Digit|Numpad)([1-9])$/.exec(code); if (d) pickShip(+d[2] - 1);
     if (code === 'ArrowLeft' || code === 'KeyA') moveHangarFocus(-1);
@@ -5022,7 +5059,11 @@ let padNavCd = 0;
 function handlePadMenus() {
   const s = G.state;
   if (padHit(9)) { if (s === 'playing') return setState('paused'); if (s === 'paused') return setState('playing'); if (s === 'title' || s === 'hangar') return startRun(false); if (s === 'daily') return startRun(false, 'daily'); }
-  if (s === 'daily') { if (padHit(0)) startRun(false, 'daily'); else if (padHit(1)) dailyBack(); return; }
+  if (s === 'daily') {
+    if (padHit(0)) startRun(false, 'daily'); else if (padHit(1)) dailyBack();
+    else if (padHit(14)) dailyDay(1); else if (padHit(15)) dailyDay(-1); else if (padHit(12)) dailyFrom(dailySel.form - 1); else if (padHit(13)) dailyFrom(dailySel.form + 1);
+    return;
+  }
   if (s === 'levelup') {
     const ax = Input.pad.axes[0] || 0;
     padNavCd -= 1 / 60;
@@ -5048,7 +5089,7 @@ function startRun(attract, mode = 'normal') {
   if (G.tstop > 0) Sound.muffle(false);
   Object.assign(G, { time: 0, wave: 0, score: 0, kills: 0, combo: 0, comboTimer: 0, bestCombo: 0, boss: null, hitstop: 0, slowmo: 0, shake: 0,
     hurtFlash: 0, whiteFlash: 0, tstop: 0, cage: null, levelQueue: 0, rerolls: 1, newShips: [], dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1,
-    hits: 0, terrain: [], daily: null, chimera: null, dailyResult: null, dailyWinT: 0, draftN: 0, draftRerolls: 0, bounty: null });
+    hits: 0, terrain: [], daily: null, chimera: null, dailyResult: null, dailyWinT: 0, draftN: 0, draftRerolls: 0, bounty: null, dailyPractice: false, dailyStart: 0 });
   G.god = attract || AUTOTEST || QS.has('god');
   while (G.pBullets.length) BPool.push(G.pBullets.pop());
   G.enemies.length = 0; G.eBullets.length = 0; G.pickups.length = 0; G.spawns.length = 0; G.timers.length = 0;

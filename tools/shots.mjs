@@ -3,6 +3,7 @@
 //   node tools/shots.mjs wave20                         normal mode: start at wave 20, play 20 s
 //   node tools/shots.mjs --query "?daily=2026-12-10" --until "G.boss && G.boss.atk === 'omen'" --name my-shot
 //   options: --out <dir>   --after <frames>  (sim frames to play once --until is true; default 0)
+//            --ui "<js>"  (a menu screen instead: run this in the live page, e.g. "dailySel.form = 2; setState('daily')")   --settle <ms>  (wait before the shot)
 // In-game presets play with the balance pilot (tools/balance/pilot.js, perfect tier) in god mode, stepping the sim
 // directly, so they're fast and the frame you get is the one the condition picked. Drafts and level-ups auto-pick.
 import fs from 'node:fs';
@@ -41,7 +42,7 @@ const jobs = names.map(n => {
   if (!PRESETS[n]) { console.error(`unknown preset "${n}". Presets: ${Object.keys(PRESETS).join(', ')}, wave<N>`); process.exit(2); }
   return [n, PRESETS[n]];
 });
-if (opt.until || opt.query !== undefined) jobs.push([opt.name || 'custom', { query: opt.query || '', daily: /daily=/.test(opt.query || ''), normal: !/daily=/.test(opt.query || ''), until: opt.until || 'G.time > 10', after: +opt.after || 0 }]);
+if (opt.until || opt.query !== undefined || opt.ui) jobs.push([opt.name || 'custom', { query: opt.query || '', daily: /daily=/.test(opt.query || ''), normal: !/daily=/.test(opt.query || ''), until: opt.until || 'G.time > 10', after: +opt.after || 0, ui: opt.ui, settle: +opt.settle || 0 }]);
 if (!jobs.length) { console.error(`usage: node tools/shots.mjs <preset...> | --query "?..." --until "<expr>" [--name x]\npresets: ${Object.keys(PRESETS).join(', ')}, wave<N>`); process.exit(2); }
 
 const PILOT = fs.readFileSync(path.join(ROOT, 'tools/balance/pilot.js'), 'utf8');
@@ -58,6 +59,7 @@ try {
     // Stop the real-time loop (as the balance harness does) and step the sim ourselves; auto-pick queued drafts/level-ups.
     await C.ev(`frame = function () {}; startRun(false, ${P.daily ? `'daily'` : `'normal'`}); G.god = true;
       window.__run = (n, cond, keep) => { for (let i = 0; i < n; i++) {
+        if (G.state === 'levelup' && !keep) { levelOpenedAt = 0; chooseCard(0); continue; } // a card screen the stopped loop opened (practice queues drafts at the start)
         if (G.state === 'playing' || G.state === 'dying') { __pilot(STEP); step(STEP); } else if (G.state === 'dead') return cond();
         if (G.state === 'dying') { G.deathTimer -= STEP; if (G.deathTimer <= 0) setState('dead'); } // as frameBody does in real time
         if (G.levelQueue > 0 && !keep) { G.levelQueue--; applyUpgrade(rollChoices(player.cards, draftRng())[0]); draftTaken(); }

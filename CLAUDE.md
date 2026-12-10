@@ -25,7 +25,7 @@ Line numbers drift; navigate by section marker, then read a slice:
 | ENEMIES | `fireEnemyBullet`, `ENEMY_DEFS` (`ENEMY_TYPES` is its keys), `spawnEnemy` |
 | BOSSES | `BOSS_DEFS`, `BOSS_ORDER` (wave 4, 8, ... in this order; `BOSS_EVERY` sets the cadence), `updateBoss` (attack picker), `resetAttackState` |
 | DIRECTOR | `Director.scaling(n)` (enemy HP/speed/damage per wave), `startWave`, `pickType`, `queueSpawn` (telegraphed spawns) |
-| DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, bounties (`BOUNTIES`, `dailyBounties`, `bountyEnd`, `bountyForm`, `bountyTick`, `bountyKill`), `dailyResult` |
+| DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, archive & practice (`dailySel`, `ARCHIVE_DAYS`, `G.dailyPractice`, `G.dailyStart`, `fillDaily`), bounties (`BOUNTIES`, `dailyBounties`, `bountyEnd`, `bountyForm`, `bountyTick`, `bountyKill`), `dailyResult` |
 | COMBAT | `after(t, fn)` timers, `damageEnemy`, `killEnemy` (drops), `bossDeath`, `spawnPickup` / `collectPickup`, `gainXp` |
 | sim step | `updateEnemies`, bullets, `updatePickups` |
 | TERRAIN | cover: `makeCover`, `coverAt`, `coverBetween`, `rayCover`, `damageCover`, `updateTerrain`, `drawTerrain` |
@@ -58,7 +58,7 @@ Use the `prismfall-verify` skill. The levels:
 | full | difficulty or balance changes | the `prismfall-balance` skill (`tools/balance/`) | ~5 min per pass |
 
 - `node tools/check.mjs syntax` is the instant syntax-only check. Custom autotests: `node tools/check.mjs "?autotest&wave=20&target=25"`.
-- `node tools/shots.mjs` with no arguments lists its presets (title, hangar, briefing, howto, form1, omen, release, draft, shell, core, final, truef, unravel, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`. PNGs go to `tools/out/shots/` (gitignored).
+- `node tools/shots.mjs` with no arguments lists its presets (title, hangar, briefing, howto, form1, omen, release, draft, shell, core, final, truef, unravel, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`, or a menu screen with `--ui "dailySel.form = 2; setState('daily')" --settle 900`. PNGs go to `tools/out/shots/` (gitignored).
 - `PRISMFALL_HTML=/path/to/copy.html` points both tools at another copy of the game.
 - `node tools/watch.mjs [--tier skilled|perfect|average] [--day YYYY-MM-DD]` opens a visible Chrome window where the balance pilot plays the daily live, with sound (throwaway profile; progress is printed in the terminal).
 
@@ -66,3 +66,20 @@ Use the `prismfall-verify` skill. The levels:
 - `prismfall-verify`: after edits; picks the level above and reports.
 - `prismfall-balance`: tuning passes with the balance suite, capped at three passes.
 - `prismfall-release`: commit and push. Only when the user types `/prismfall-release`.
+
+## Ideas backlog
+Candidates offered to the user on 2026-12-10, not yet built. Remove an entry when it ships. Balance numbers are bot-pilot numbers.
+
+Balance gaps:
+- **Daily for average players.** The average bot pilot clears about 4 of 28 dailies, against a 30–50% target (`DAILY_DMG_MUL`, `CHIMERA_HP`, `CELL_*`).
+- **Normal-mode late game.** Skilled and average runs end well past the waves 30–80 target. Raise the late slope of `dmgMulFor`. Re-measure with `specs/deep.json`, which wasn't run after the change to a boss every 4th wave.
+- **Every-4th-wave leftovers.** Eclipse (wave 12) kills more weak runs than before; the next knob is `BOSS_HP_ADJ.eclipse` [0.9, 1]. Skilled Weaver fights run about 8 s slow.
+
+Daily Challenge replay value:
+- **Splits against your best.** During a run, show each form's time next to your best time for that form.
+- **Share card.** A copyable result from the end screen: grade, time, stars and the day's chimera.
+
+New content:
+- **A 10th boss** at wave 40, which also becomes a new form for the daily chimera.
+- **A codex.** A screen listing the enemies and bosses you've met, with kill counts and notes.
+- **Lifetime stats and achievements.** Total runs, best wave, favourite ship and milestone badges.

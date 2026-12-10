@@ -49,6 +49,7 @@ A one-boss stage that changes every day, under **Daily Challenge** on the title 
 - **Skills.** You fly your Hangar ship with a seeded loadout of 10 augments. There's no XP: instead, each time a form breaks you draft three times in a row, picking 1 of 3 seeded augments each time (12 drafts in all, 1 reroll).
 - **Mutator.** One rule change a day, such as *Overclock* (the chimera attacks 15% faster), *Glass Day*, *Fortified* cover, *Quicksilver* dashes, *Second Sun* (OMEN every 3rd attack instead of every 5th) or *No Mercy* (no repair cells; the Hull Core still drops). The harder ones raise your score and the helpful ones lower it.
 - **Bounties.** Three side goals a day, a star each, listed on the briefing and ticked off live under your dash meter. **Feats**, such as *SWIFT* (break a given form inside a time limit), *UNTOUCHED* (break a given form without taking a hit) or *EXTERMINATOR* (destroy 40 enemies), count the moment you do them, even if you go down later. **Vows**, such as *SHELTERED* (no OMEN hits), *IRON HULL* (never below half hull) or *GROUNDED* (no dash in the true form), are earned only by a clear that kept them. Stars stay earned for the day and don't change your score.
+- **Archive and practice.** On the briefing, the ◀ ▶ arrows (or `←` `→`) step back through the last 30 days, so you can replay a day you missed. Pick a form chip (or press `1`–`5`) to start at that form. You begin with the drafts from the breaks you skipped and, past the SHELL, the Hull Core. Past days and later starts are **practice**: they never change your bests, stars, attempts or streak, and a run that starts past form I shows no score or grade.
 - **Grades.** A clear is graded **S**, **A** or **B** on damage taken and time (an S needs a clear under 4:15); a failed run is **C**, **D** or **F** by how far you got. Your best score and grade per day, your bounty stars, your attempts, and your streak of consecutive days cleared are saved in the browser. Attempts are unlimited, and daily runs don't count toward ship unlocks.
 
 ## What's inside
@@ -110,6 +111,7 @@ Add these to the URL as query parameters. Runs that use `?debug`, `?god`, `?wave
 | `?unlockall` | Every ship selectable for this visit (not saved) |
 | `?autotest` | A bot plays itself through the waves headlessly and prints `AUTOTEST PASS/FAIL` with stats. Extra options: `&target=N` (wave to reach), `&stop=N` (freeze at wave N for screenshots), `&cards`, `&audio`, `&build=all`, `&daily` (play the daily stage until the chimera dies, checking that nothing from a broken form or a switched true-form aspect lingers) |
 | `?daily=YYYY-MM-DD` | Play another day's Daily Challenge |
+| `?from=N` | Start the Daily Challenge at form N (1–5), as the briefing's practice picker does. A practice run: not saved to your daily records |
 | `?forms=a,b,c,d` | Force the chimera's four forms (boss ids: `prism`, `hive`, `eclipse`, `weaver`, `binary`, `seraph`, `leviathan`, `chronarch`, `mirage`). Not saved to your daily records |
 | `?bench` | Real-time bot play that records per-frame CPU cost in `window.__bench` |
 
