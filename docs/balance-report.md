@@ -1,6 +1,6 @@
 # Prismfall balance report (2026-12-10)
 
-Findings from 97 headless runs of `index.html`, about 61 simulated hours, made with scripted pilots. **Nothing in the game was changed.** This report is input for a future balance pass.
+Findings from 97 headless runs of `index.html`, about 61 simulated hours, made with scripted pilots. The findings describe the game **before** the balance pass. The fixes that followed, with before/after numbers, are in [Update: fixes applied](#update-fixes-applied) at the end.
 
 To reproduce, or to measure a change, use the tools in [`tools/balance/`](../tools/balance/README.md): run the same suite and compare with the numbers here.
 
@@ -122,7 +122,7 @@ Deaths only happen at the beginner and novice tiers, so ships can only be compar
 - Performance stayed fine even at wave 292 with over 100 enemies on screen.
 - Waves 1–2 are a gentle on-ramp.
 
-## Directions to consider later (not done)
+## Directions from the audit (applied, see the update below)
 1. **Smooth the opening.**
    - Make the jump at waves 3–10 gentler: lower Lancer and Sniper damage, or debut them later.
    - Tune the Prism and Hive Mother fights for a first-time player, especially Hive Mother's wave.
@@ -133,3 +133,46 @@ Deaths only happen at the beginner and novice tiers, so ships can only be compar
 5. **Late game.** Slow the spawn-budget growth in favour of tougher, more varied enemies, and decide what a run past wave 106 is for: endless modifiers, or a clear win.
 
 To check any change, re-run `tools/balance` and compare: where deaths happen, damage per wave, and boss kill times.
+
+## Update: fixes applied
+
+Every change is in `index.html`. The tuning constants sit together just above `Director`: `dmgMulFor`, `budgetFor`, `heartCap`, `SIPHON_CAP`, `BOSS_HP_K`, `BOSS_HP_ADJ`, `BOSS_CYCLE_BASE`/`BOSS_CYCLE_HP` and `HIVE_LOCK`. They were tuned over four runs of the full suite (97 runs each) and compared with the original data.
+
+### What changed
+
+| Area | Change |
+|---|---|
+| Enemy damage | One multiplier, `G.dmgMul`, scales every hit on the player: 0.75 at wave 1, rising to 1.0 at wave 11, flat to wave 25, then +3% per wave (+5% per wave after wave 40). |
+| Threat after wave 25 | From about wave 26, enemy speed (up to +50%, was capped at +30%) and bullet speed (up to +60%, was +35%) gain another 0.4% per wave. Elite chance gains 0.3 points per wave past wave 30 (up to 35%, was 22%). Past wave 31, enemy HP gets an extra +2% per wave on top of the old curve. |
+| Healing vs kill count | Random heart drops are capped per wave: 4 before wave 30, 3 up to wave 59, then 2. Siphon heals at most 25% of max HP per wave. Before, it could heal about 500 HP a wave late in a run (5 HP on a quarter of about 400 kills). Boss hearts and the 10% wave-clear heal are unchanged. |
+| Boss HP | Follows `G.hpMul`, like regular enemies. From the second cycle on, bosses use a larger base and gain +120% per cycle. Hive Mother, Seraph and Leviathan get per-boss trims. |
+| Wave length | After wave 50 the spawn budget grows by only 2 per wave. |
+| Overdrive cards | When the augment pool runs dry, Overdrive Core (+4% damage), Overdrive Cycler (+3% fire rate) and Overdrive Hull (+15 max HP) fill the hand. Once everything is maxed, the hand is those three plus Field Patch. Stacks add linearly and don't compound. |
+| Hive Mother | The charge stops aiming for the last 0.25 s of its telegraph, and the warning box turns solid when it locks. |
+| Vanguard | 120 HP (was 100). |
+| Mirage | "THE GLASS CRACKS" is cleared before "NO MORE FAKES" appears. |
+
+### Before and after
+
+Same suite, same pilots, 97 runs each.
+
+| Metric | Before | After |
+|---|---|---|
+| Beginner/novice runs alive after wave 10 | 21 / 56 | 30 / 56 |
+| Vanguard, beginner/novice, alive after wave 10 | 0 / 8 | 3 / 8 |
+| Where human-like runs died | 41 of 44 deaths by wave 12, none after wave 30 | 31 of 42 by wave 12, 8 in waves 13–30, 3 after wave 30 |
+| Damage per wave, % of max HP, at waves 10 / 20 / 40 / 60 / 70 | 51 / 15 / 3 / 0 / 0 | 40 / 24 / 26 / 13 / 41 |
+| Boss median kill time, waves 5–75 | 4–30 s | 18–38 s, every boss |
+| Perfect pilot | alive at wave 292 after 10 simulated hours; waves up to 283 s | dies at wave 175 after 2.4 simulated hours; waves at most 64 s |
+| Level-up hand once everything is maxed | 2 utility cards | 3 Overdrive cards plus Field Patch |
+
+Alive after wave 10, beginner and novice, per ship (before → after): Bulwark 5 → 7, Hydra 4 → 6, Tempest 4 → 4, Aurora 3 → 4, Wasp 2 → 3, Reflex 3 → 3, Vanguard 0 → 3. Samples are 8 runs per ship.
+
+### Still open
+- **The Prism at wave 5 is still the top killer** (26% of killing blows). That's by design: the first bosses stay a real test.
+- **Skilled and average pilots still don't die between waves 30 and 80.** The suite stops at wave 80, and almost all of them reach it. A follow-up without the cap (`tools/balance/specs/deep.json`, one skilled and one average run per ship) shows where those runs end now: **every one died.**
+  - **Skilled runs** died at waves 115–170 (median 125), after 1.5–2.5 simulated hours.
+  - **Average runs** died at waves 90–130 (median 110), after 1.0–1.7 simulated hours. One more average run died early, at wave 19.
+  - **Every late death came on a boss wave**, spread across six different bosses.
+  - Before the fixes, almost no damage landed after wave 40, so these runs had no end.
+  - To end good runs sooner, raise the late slope in `dmgMulFor`.

@@ -1,0 +1,91 @@
+{
+ "port": 9365,
+ "tag": "DEEP",
+ "jobs": [
+  {
+   "ship": "vanguard",
+   "cfg": "skilled",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "wasp",
+   "cfg": "skilled",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "bulwark",
+   "cfg": "skilled",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "tempest",
+   "cfg": "skilled",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "hydra",
+   "cfg": "skilled",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "aurora",
+   "cfg": "skilled",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "reflex",
+   "cfg": "skilled",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "vanguard",
+   "cfg": "average",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "wasp",
+   "cfg": "average",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "bulwark",
+   "cfg": "average",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "tempest",
+   "cfg": "average",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "hydra",
+   "cfg": "average",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "aurora",
+   "cfg": "average",
+   "maxWave": 400,
+   "maxSim": 14400
+  },
+  {
+   "ship": "reflex",
+   "cfg": "average",
+   "maxWave": 400,
+   "maxSim": 14400
+  }
+ ],
+ "out": "deep.jsonl"
+}

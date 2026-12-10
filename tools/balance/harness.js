@@ -4,7 +4,7 @@
   frame = function () {}; // stop the real-time loop; __play steps the sim at a fixed 1/60 s
   const H = window.__H = {
     src: '', hits: [], waves: [], bosses: [], picks: [], errors: [], events: [],
-    utilOnlyOffers: 0, offers: 0, cur: null, boss: null, lastWave: -1, phaseSeen: {},
+    utilOnlyOffers: 0, shortOffers: 0, offers: 0, cur: null, boss: null, lastWave: -1, phaseSeen: {},
   };
   // --- damage attribution ---
   for (const t of Object.keys(ENEMY_DEFS)) {
@@ -37,7 +37,7 @@
     return r;
   };
   // --- card picks ---
-  const PRI = ['storm', 'permafrost', 'shrapnel', 'hivelink', 'bladestorm', 'wind', 'multi', 'dmg', 'rate', 'heavy', 'critm', 'crit', 'freeze', 'blade', 'hp', 'drone', 'missile', 'arc', 'ric', 'explode', 'pierce', 'overcharge', 'speed', 'regen', 'velocity', 'thorns', 'dashcd', 'siphon', 'nova', 'magnet', 'glass', 'patch', 'bounty'];
+  const PRI = ['storm', 'permafrost', 'shrapnel', 'hivelink', 'bladestorm', 'wind', 'multi', 'dmg', 'rate', 'heavy', 'critm', 'crit', 'freeze', 'blade', 'hp', 'drone', 'missile', 'arc', 'ric', 'explode', 'pierce', 'overcharge', 'speed', 'regen', 'velocity', 'thorns', 'dashcd', 'siphon', 'nova', 'magnet', 'glass', 'odcore', 'odcycle', 'odhull', 'patch', 'bounty'];
   const rank = id => { const i = PRI.indexOf(id); return i < 0 ? 99 : i; };
   window.__autoPick = function (policy) {
     openLevelUp();
@@ -45,8 +45,9 @@
     while (G.state === 'levelup' && guard++ < 20) {
       const ids = choices.map(u => u.id);
       H.offers++; if (choices.every(u => u.rar === 'util')) H.utilOnlyOffers++;
+      if (choices.length < player.cards) H.shortOffers++;
       const order = ids.map((id, i) => i).sort((a, b) => rank(ids[a]) - rank(ids[b]));
-      if (rank(ids[order[0]]) > rank('hp') && G.rerolls > 0 && !choices.every(u => u.rar === 'util')) { reroll(); continue; }
+      if (rank(ids[order[0]]) > rank('hp') && G.rerolls > 0 && choices.some(u => UPGRADES.includes(u))) { reroll(); continue; }
       let pickI = order[0];
       if (policy === 'varied' && order.length > 1 && rank(ids[order[1]]) < rank('patch') && Math.random() < 0.3) pickI = order[1];
       if (ids[pickI] === 'patch' || ids[pickI] === 'bounty') pickI = ids.indexOf(player.hp < player.maxHp * 0.6 ? 'patch' : 'bounty');
@@ -102,7 +103,7 @@
     return {
       ship: player.ship.id, wave: G.wave, time: +G.time.toFixed(0), alive: player.alive, level: player.level, kills: G.kills, score: G.score,
       dmgTaken: Math.round(G.dmgTaken), hitsLogged: H.hits.reduce((s, h) => s + h.dmg, 0), bySrc, build: c, picks: H.picks,
-      offers: H.offers, utilOnlyOffers: H.utilOnlyOffers, waves: H.waves, bosses: H.bosses, lastHits: H.hits.slice(-6), errors: H.errors,
+      offers: H.offers, utilOnlyOffers: H.utilOnlyOffers, shortOffers: H.shortOffers, waves: H.waves, bosses: H.bosses, lastHits: H.hits.slice(-6), errors: H.errors,
       pilot: window.__pstats, cfg: window.__pilotCfg,
     };
   };

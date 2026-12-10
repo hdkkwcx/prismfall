@@ -311,7 +311,7 @@ const G = {
   enemies: [], pBullets: [], eBullets: [], pickups: [], spawns: [], bolts: [], zones: [],
   boss: null, timeScale: 1, hitstop: 0, slowmo: 0, shake: 0, hurtFlash: 0, whiteFlash: 0, tstop: 0,
   levelQueue: 0, rerolls: 1, dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, seed: 0, nextId: 1,
-  banner: null, intensity: 0, deathTimer: 0, god: false, attract: true,
+  banner: null, intensity: 0, deathTimer: 0, god: false, attract: true, dmgMul: 1, heartsWave: 0, siphonWave: 0,
 };
 // ---------- INPUT: keyboard, mouse, gamepad, touch ----------
 const Input = {
@@ -916,8 +916,8 @@ const RAINBOW6 = ['#ff3b6b', '#ffb13b', '#fff03b', '#3bff8a', '#3bd8ff', '#c38bf
 const SHIPS = [
   { id: 'vanguard', name: 'Vanguard', color: '#3ff6ff', bcolor: '#7ffcff', r: 13, rating: [3, 3, 3, 3],
     hull: [[1.55, 0], [-1, 0.95], [-0.45, 0], [-1, -0.95]], marks: [],
-    perk: 'Balanced all-rounder. No weaknesses, no tricks.',
-    unlock: null, mods() { } },
+    perk: 'Balanced all-rounder with a sturdy <b>120 HP</b> hull. No weaknesses, no tricks.',
+    unlock: null, mods(p) { p.maxHp = p.hp = 120; } },
   { id: 'wasp', name: 'Wasp', color: '#c6ff3c', bcolor: '#d4ff4a', r: 11, rating: [1, 5, 2, 4],
     hull: [[1.8, 0], [0.2, 0.3], [-0.6, 1.1], [-0.9, 0.35], [-0.7, 0], [-0.9, -0.35], [-0.6, -1.1], [0.2, -0.3]],
     marks: [[[0.9, 0], [-0.4, 0]]],
@@ -1120,6 +1120,7 @@ function startDash() {
 function hurtPlayer(dmg, sx, sy) {
   const p = player;
   if (!p.alive || p.inv > 0 || p.dashT > 0) return;
+  dmg *= G.dmgMul; // every enemy, bullet and boss hazard lands here, so the wave's damage curve applies once
   if (G.god) { G.dmgTaken += dmg; p.inv = 1.0; return; } // god mode still tracks would-be damage (for balance tests)
   dmg *= p.armor; p.hp -= dmg; G.dmgTaken += dmg; p.inv = 1.0; p.flash = 1;
   G.hurtFlash = 1; addShake(14); hitstop(0.07); SFX.hurt();
@@ -1178,6 +1179,7 @@ const RARITY = {
   epic: { w: 9, color: '#ff3bd4', label: 'Epic' },
   synergy: { w: 40, color: '#ffd34a', label: 'Synergy' },
   util: { w: 0, color: '#7dff5a', label: 'Utility' },
+  overdrive: { w: 0, color: '#ff7a3c', label: 'Overdrive' },
 };
 const UPGRADES = [
   { id: 'rate', name: 'Overclock', icon: '⟳', rar: 'common', max: 8, desc: () => 'Fire rate <b>+18%</b>', apply: p => p.s.rate *= 1.18 },
@@ -1195,7 +1197,7 @@ const UPGRADES = [
   { id: 'drone', name: 'Wingman Drone', icon: '⧫', rar: 'epic', max: 3, desc: () => '<b>+1</b> drone that auto-fires at nearby enemies', apply: p => p.s.drones++ },
   { id: 'nova', name: 'Nova Dash', icon: '✺', rar: 'rare', max: 4, desc: l => l ? 'Shockwave <b>bigger</b> and <b>+50%</b> damage' : 'Dashing releases a <b>damaging shockwave</b>', apply: p => p.s.nova++ },
   { id: 'dashcd', name: 'Phase Step', icon: '»', rar: 'common', max: 4, desc: () => 'Dash cooldown <b>-18%</b>, distance <b>+10%</b>', apply: p => { p.s.dashCd *= 0.82; p.s.dashDist *= 1.1; } },
-  { id: 'siphon', name: 'Siphon', icon: '♡', rar: 'common', max: 5, desc: () => 'Kills have a <b>25%</b> chance to heal <b>+1 HP</b>', apply: p => p.s.siphon++ },
+  { id: 'siphon', name: 'Siphon', icon: '♡', rar: 'common', max: 5, desc: () => 'Kills have a <b>25%</b> chance to heal <b>+1 HP</b> (up to 25% of max HP per wave)', apply: p => p.s.siphon++ },
   { id: 'hp', name: 'Reinforced Core', icon: '⬢', rar: 'common', max: 8, desc: () => 'Max HP <b>+25</b> and repair 25', apply: p => { p.maxHp += 25; healPlayer(25); } },
   { id: 'regen', name: 'Nanorepair', icon: '✚', rar: 'common', max: 5, desc: () => 'Regenerate <b>0.8 HP</b> per second', apply: p => p.s.regen += 0.8 },
   { id: 'magnet', name: 'Tractor Field', icon: '⊛', rar: 'common', max: 4, desc: () => 'Pickup radius <b>+45%</b>', apply: p => p.s.magnet *= 1.45 },
@@ -1219,7 +1221,15 @@ const UTIL_UPGRADES = [
   { id: 'patch', name: 'Field Patch', icon: '✚', rar: 'util', max: 99, desc: () => 'Repair <b>40%</b> of max HP', apply: p => healPlayer(p.maxHp * 0.4) },
   { id: 'bounty', name: 'Bounty', icon: '$', rar: 'util', max: 99, desc: () => `Gain <b>${fmtNum(400 * Math.max(1, G.wave))}</b> score`, apply: () => G.score += 400 * Math.max(1, G.wave) },
 ];
-const UP_BY_ID = Object.fromEntries([...UPGRADES, ...UTIL_UPGRADES].map(u => [u.id, u]));
+// Overdrive: offered once the augment pool runs dry, so late level-ups still matter. Each stack adds a flat share of
+// the stat it had before Overdrive (linear, not compounding), so a long run can't snowball out of reach of the waves.
+const odStep = (p, id, stat, per) => { const k = p.ups[id]; p.s[stat] *= (1 + per * k) / (1 + per * (k - 1)); };
+const OVERDRIVE = [
+  { id: 'odcore', name: 'Overdrive Core', icon: '✪', rar: 'overdrive', max: 999, desc: () => 'Damage <b>+4%</b> (stacks without limit)', apply: p => odStep(p, 'odcore', 'dmg', 0.04) },
+  { id: 'odcycle', name: 'Overdrive Cycler', icon: '⟲', rar: 'overdrive', max: 999, desc: () => 'Fire rate <b>+3%</b> (stacks without limit)', apply: p => odStep(p, 'odcycle', 'rate', 0.03) },
+  { id: 'odhull', name: 'Overdrive Hull', icon: '❖', rar: 'overdrive', max: 999, desc: () => 'Max HP <b>+15</b> and repair 15', apply: p => { p.maxHp += 15; healPlayer(15); } },
+];
+const UP_BY_ID = Object.fromEntries([...UPGRADES, ...UTIL_UPGRADES, ...OVERDRIVE].map(u => [u.id, u]));
 const has = id => !!(player && player.ups[id]);
 const stacks = id => (player && player.ups[id]) || 0;
 
@@ -1234,7 +1244,10 @@ function rollChoices(n = 3) {
     for (; i < weighted.length - 1; i++) { r -= weighted[i].w; if (r <= 0) break; }
     out.push(weighted[i].u); weighted.splice(i, 1);
   }
-  for (const u of UTIL_UPGRADES) if (out.length < n) out.push(u);
+  if (out.length < n) { // the augment pool is nearly dry: Overdrive fills the hand
+    for (const u of OVERDRIVE) if (out.length < n) out.push(u);
+    if (!avail.length) out.push(UP_BY_ID.patch); // fully maxed: three Overdrives plus a repair
+  }
   return out;
 }
 function applyUpgrade(u) {
@@ -1863,7 +1876,8 @@ const BOSS_DEFS = {
         if (!e.ch) e.ch = { n: 0, st: 'tele', t: 0, a: 0 };
         const C = e.ch, tele = C.tele || 0.85, reps = C.reps || (e.phase >= 2 ? 2 : 1); C.t += dt;
         if (C.st === 'tele') {
-          steer(e, 0, 0, dt, 6); C.a = angTo(e.x, e.y, player.x, player.y);
+          steer(e, 0, 0, dt, 6);
+          if (C.t < tele - HIVE_LOCK) C.a = angTo(e.x, e.y, player.x, player.y); // aim locks for the last moment so a sidestep works
           if (C.t === dt) SFX.charge(tele);
           if (C.t > tele) { C.st = 'go'; C.t = 0; e.vx = Math.cos(C.a) * 1050 * e.mul; e.vy = Math.sin(C.a) * 1050 * e.mul; SFX.roar(); addShake(5); }
         } else if (C.st === 'go') {
@@ -1907,10 +1921,10 @@ const BOSS_DEFS = {
       polyPath(x, y, e.r * 0.5, 6, -e.rot); neonStroke(e.flash > 0 ? '#fff' : '#ffd34a', 3.2, 0.25);
       drawGlow(x, y, 22 + Math.sin(t * 8) * 5, '#ffd34a', 1, true);
       if (e.ch && e.ch.st === 'tele') {
-        const a = e.ch.a, k = e.ch.t / (e.ch.tele || 0.85);
+        const tele = e.ch.tele || 0.85, a = e.ch.a, k = e.ch.t / tele, locked = e.ch.t >= tele - HIVE_LOCK;
         ctx.save(); ctx.translate(x, y); ctx.rotate(a);
         ctx.fillStyle = rgbaC('#ff4545', 0.08 + k * 0.15); ctx.fillRect(0, -e.r, 1400, e.r * 2);
-        ctx.strokeStyle = '#ff4545'; ctx.globalAlpha = 0.4 + k * 0.5; ctx.lineWidth = 2; ctx.setLineDash([16, 10]);
+        ctx.strokeStyle = locked ? '#ffd0d0' : '#ff4545'; ctx.globalAlpha = 0.4 + k * 0.5; ctx.lineWidth = locked ? 3.5 : 2; ctx.setLineDash(locked ? [] : [16, 10]); // solid once the aim locks
         ctx.strokeRect(0, -e.r, 1400, e.r * 2); ctx.setLineDash([]); ctx.restore(); ctx.globalAlpha = 1;
       }
     },
@@ -2775,7 +2789,9 @@ const BOSS_DEFS = {
     seq: ['mimic', 'split', 'mirror', 'mimic', 'mirror', 'split'],
     onSpawn(e) { Object.assign(e, { face: angTo(e.x, e.y, player.x, player.y), parts: [], reach: 0, mdCd: 0 }); },
     onPhase2(e) { this.collapse(e, true); e.mm = e.sp = e.mr = null; e.reach = 0; floatText(e.x, e.y - 70, 'THE GLASS CRACKS', e.color, 22, 1.4); },
-    onPhase3(e) { this.collapse(e, true); e.mm = e.sp = e.mr = null; e.reach = 0; e.md = null; floatText(e.x, e.y - 70, 'NO MORE FAKES', '#ffffff', 22, 1.4); },
+    onPhase3(e) { this.collapse(e, true); e.mm = e.sp = e.mr = null; e.reach = 0; e.md = null;
+      for (const t of FX.texts) if (t.text === 'THE GLASS CRACKS') t.life = 0; // a fast burst can skip phase II in a blink: don't stack the two captions
+      floatText(e.x, e.y - 70, 'NO MORE FAKES', '#ffffff', 22, 1.4); },
     images(C, e) { // where the real one shows up in each wall of the box
       const iy = clamp(e.y, C.y0 + 30, C.y1 - 30), ix = clamp(e.x, C.x0 + 30, C.x1 - 30);
       return [[C.x0, iy], [C.x1, iy], [ix, C.y0], [ix, C.y1]];
@@ -2957,7 +2973,9 @@ function teleportBoss(e) {
   explosion(e.x, e.y, e.color, 1.5); SFX.zap();
 }
 function spawnBoss(kind, cycle) {
-  const d = BOSS_DEFS[kind], hp = 1.2 * d.hp * (1 + cycle * 0.9) * (1 + Math.max(0, G.wave - 5) * 0.05) * (kind === 'prism' && cycle === 0 ? 0.6 : 1); // first Prism is a shorter intro boss
+  // Boss HP follows the same curve as regular enemies (G.hpMul), so late bosses keep pace with the player's build.
+  const d = BOSS_DEFS[kind], base = cycle ? Math.max(d.hp, BOSS_CYCLE_BASE) : d.hp;
+  const hp = base * BOSS_HP_K * G.hpMul * (1 + cycle * BOSS_CYCLE_HP) * (BOSS_HP_ADJ[kind] ? BOSS_HP_ADJ[kind][Math.min(cycle, 1)] : 1) * (kind === 'prism' && cycle === 0 ? 0.6 : 1); // first Prism is a shorter intro boss
   const x = player.x < ARENA_W / 2 ? ARENA_W * 0.72 : ARENA_W * 0.28, y = ARENA_H / 2;
   const e = { id: G.nextId++, type: 'boss', kind, def: d, boss: true, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: d.r, rot: 0, t: 0, seed: 0,
     hp, maxHp: hp, speed: 60, color: d.color, color2: d.color2, xp: 0, score: 5000 * (cycle + 1), dmg: d.dmg * 1.2, elite: false, flash: 0, slow: 0, bladeCd: 0, dead: false,
@@ -3018,14 +3036,27 @@ function resetAttackState(e) {
 // closer and with short breaks. Once the budget is spent, up to `strag` survivors carry over into the next wave after `linger` s.
 const EARLY = { cd: 0.3, startCd: 0.4, gap: 1.0, strag: 4, linger: 3, spawnMin: 420, spawnMax: 680 };
 const isEarly = n => n < 5;
+// Difficulty curves (tuned with tools/balance, see docs/balance-report.md).
+// Enemy damage eases in over the opening waves, holds, then keeps climbing past wave 25.
+const dmgMulFor = n => n <= 11 ? 0.75 + 0.025 * (n - 1) : 1 + Math.max(0, n - 25) * 0.03 + Math.max(0, n - 40) * 0.02;
+// Spawn budget: grows quickly early, then only linearly past wave 50 so late waves don't stretch into minutes.
+const budgetFor = n => n <= 50 ? 7 + n * 5 + Math.pow(n, 1.4) : 7 + 250 + Math.pow(50, 1.4) + (n - 50) * 2;
+const HIVE_LOCK = 0.25; // Hive Mother stops tracking for the last 0.25 s of a charge telegraph
+const BOSS_HP_K = 0.73; // boss HP = base × K × G.hpMul (K matches the old wave-5 value)
+const BOSS_HP_ADJ = { hive: [0.8, 1.1], seraph: [0.55, 0.5], leviathan: [1.4, 1] }; // per-boss trims [first cycle, later cycles] so every fight lands in a similar time band
+const BOSS_CYCLE_BASE = 5400, BOSS_CYCLE_HP = 1.2; // later cycles: early bosses come back with a full-size base, then +120% per cycle
+const SIPHON_CAP = 0.25; // Siphon heals at most this share of max HP per wave
+const heartCap = n => n < 30 ? 4 : n < 60 ? 3 : 2; // random heart drops per wave (boss hearts don't count), so healing doesn't scale with kill count
 const Director = {
   phase: 'idle', budget: 0, spent: 0, cd: 0, betweenT: 0, trickle: 0, debut: [], live: 0,
   startWave(n) {
     G.wave = n; Meta.onWave(n);
     const w = n - 1;
-    G.hpMul = 1 + w * 0.14 + 0.005 * w * w;
-    G.spdMul = 1 + Math.min(0.3, w * 0.012);
-    G.bspd = 1 + Math.min(0.35, w * 0.015);
+    G.hpMul = (1 + w * 0.14 + 0.005 * w * w) * (1 + Math.max(0, w - 30) * 0.02); // past wave 30 enemies toughen faster, keeping pace with late builds
+    // Speeds keep creeping up after their early ramp so the late game never flattens out (docs/balance-report.md).
+    G.spdMul = 1 + Math.min(0.3, w * 0.012) + clamp((w - 25) * 0.004, 0, 0.2);
+    G.bspd = 1 + Math.min(0.35, w * 0.015) + clamp((w - 24) * 0.004, 0, 0.25);
+    G.dmgMul = dmgMulFor(n); G.heartsWave = G.siphonWave = 0;
     this.spent = 0; this.cd = isEarly(n) ? EARLY.startCd : 1.2; this.phase = 'spawning'; this.trickle = 4; this.linger = 0;
     if (n % 5 === 0) {
       this.boss = true; this.budget = 0; this.debut = [];
@@ -3035,7 +3066,7 @@ const Director = {
       SFX.charge(1.5);
     } else {
       this.boss = false;
-      this.budget = 7 + n * 5 + Math.pow(n, 1.4);
+      this.budget = budgetFor(n);
       // A wave that introduces enemy types (including one held back by the boss wave before it) announces them and opens with them.
       const from = (n - 1) % 5 === 0 ? n - 1 : n;
       this.debut = n > 1 ? ENEMY_TYPES.filter(t => { const d = ENEMY_DEFS[t]; return !d.summon && d.minWave >= from && d.minWave <= n; }) : [];
@@ -3066,7 +3097,7 @@ const Director = {
   spawnGroup(only) {
     const type = this.pickType(only), d = ENEMY_DEFS[type], n = G.wave, early = isEarly(n);
     const count = d.pair ? 1 : d.group ? randi(d.group[0], d.group[1]) + Math.floor(n / 6) : 1 + Math.floor(Math.random() * Math.min(3, (early ? 2 : 1) + n / 5)); // a pair type spawns its own partner
-    const c = early ? this.spawnPoint(EARLY.spawnMin, EARLY.spawnMax) : this.spawnPoint(), eliteP = clamp((n - 3) * 0.025, 0, 0.22);
+    const c = early ? this.spawnPoint(EARLY.spawnMin, EARLY.spawnMax) : this.spawnPoint(), eliteP = clamp((n - 3) * 0.025, 0, 0.22) + clamp((n - 30) * 0.003, 0, 0.13);
     for (let i = 0; i < count; i++) {
       const a = rand(TAU), r = d.group ? rand(10, 60) : (count > 1 ? rand(30, 90) : 0);
       queueSpawn(type, clamp(c.x + Math.cos(a) * r, 40, ARENA_W - 40), clamp(c.y + Math.sin(a) * r, 40, ARENA_H - 40), 0.9 + i * 0.04, { elite: !d.group && chance(eliteP) });
@@ -3210,10 +3241,9 @@ function killEnemy(e, sx, sy) {
     const v = xp >= 25 ? 25 : xp >= 5 ? 5 : 1; xp -= v;
     spawnPickup('xp', e.x + rand(-e.r, e.r) * 0.5, e.y + rand(-e.r, e.r) * 0.5, v);
   }
-  if (e.elite && chance(0.4)) spawnPickup('heart', e.x, e.y, 0);
-  else if (!e.boss && chance(0.012)) spawnPickup('heart', e.x, e.y, 0);
+  if (!e.boss && G.heartsWave < heartCap(G.wave) && (e.elite ? chance(0.4) : chance(0.012))) { G.heartsWave++; spawnPickup('heart', e.x, e.y, 0); }
   if (!e.boss && chance(0.005)) spawnPickup('magnet', e.x, e.y, 0);
-  if (player.s.siphon > 0 && chance(0.25)) healPlayer(player.s.siphon);
+  if (player.s.siphon > 0 && G.siphonWave < player.maxHp * SIPHON_CAP && chance(0.25)) G.siphonWave += healPlayer(player.s.siphon); // capped per wave so late kill counts don't out-heal everything
   if (e.def.onDeath) e.def.onDeath(e);
   if (e.boss) bossDeath(e);
 }

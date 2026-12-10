@@ -13,6 +13,7 @@ The tools don't modify the game. Each run loads `index.html` in headless Chrome,
 
 ```sh
 node tools/balance/batch.mjs tools/balance/specs/smoke.json   # one short run, prints each wave
+node tools/balance/batch.mjs tools/balance/specs/deep.json    # skilled + average, one per ship, uncapped: where good runs end
 
 # the full suite: 97 runs, a few minutes with the four specs in parallel
 for s in perfect skilled casual-average beginner-novice; do
@@ -41,7 +42,7 @@ python3 tools/balance/analyze.py
 | `pilot.js` | Steers the ship through `Input.*`, the same fields the keyboard and mouse set. It samples 33 move directions and scores each against predicted bullets, enemy bodies and boss hazards (beams, lattices, tethers, rings and so on). It dashes when every direction is unsafe, and aims with lead. |
 | `harness.js` | Stops the real-time loop and adds `__play(n)`, which steps the sim, auto-picks cards and records metrics. Wrappers tag every hit's source (enemy type, `contact:`, `shot:`, or `boss:<kind>:<attack>`). Each wrapper calls the original function unchanged. |
 | `batch.mjs` | Runs the jobs in a spec. Contains the `TIERS` presets. |
-| `analyze.py` | Sanity checks, then summary tables: outcomes, death waves, ships, killing blows, damage per wave, boss fights, and the perfect pilot's late game. |
+| `analyze.py` | Sanity checks, then summary tables: outcomes, death waves, ships, killing blows, damage per wave, boss fights, and the perfect pilot's late game. It ends with the balance-pass targets from the report (survival past wave 10, late deaths, late damage, boss kill times, short card hands). |
 
 ## Pilot tiers
 - **perfect:** re-plans every frame with exact bullet paths. Superhuman: use it for power curves (DPS, boss kill times, how long the late game lasts), not for difficulty.
@@ -53,9 +54,9 @@ python3 tools/balance/analyze.py
   - aim noise
   - from `average` down: a random choice among near-best moves, noisy bullet positions, and missed dashes
 
-The tiers aren't calibrated against real players. Even `skilled` never died in the first audit. Treat them as a range of skill. Where and how runs die is the reliable part; exact death rates are not.
+The tiers aren't calibrated against real players. Even `skilled` never died in the first audit, and after the balance pass it still reaches the suite's wave-80 cap. Treat them as a range of skill. Where and how runs die is the reliable part; exact death rates are not.
 
-**Card picks.** Picks follow a fixed priority list in `harness.js`: synergies, Second Wind, Split Shot, damage, fire rate, and so on. It rerolls weak offers. The `varied` policy takes the second-best card 30% of the time.
+**Card picks.** Picks follow a fixed priority list in `harness.js`: synergies, Second Wind, Split Shot, damage, fire rate, and so on. It rerolls weak offers, but never a hand with no regular augment in it. Overdrive cards rank just above Field Patch. The `varied` policy takes the second-best card 30% of the time.
 
 **Known blind spots.** The pilot barely uses the Reflex mirror (it aims at enemies, not at incoming bullets) or the Wasp's after-dash haste (it only dashes in emergencies). Treat ship comparisons for those two with care.
 

@@ -8,7 +8,7 @@ A neon roguelite arena shooter in a **single HTML file**. Every pixel and every 
 
 ## How to play
 
-Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, and on each level-up you pick one of three **augments** to stack into a build. A **boss** arrives every 5th wave. The first four waves are a short warm-up: enemies arrive quickly and the breaks are short, so you reach the first boss in about a minute. New enemy types keep arriving until wave 18.
+Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, and on each level-up you pick one of three **augments** to stack into a build. A **boss** arrives every 5th wave. The first four waves are a short warm-up: enemies arrive quickly and the breaks are short, so you reach the first boss in about a minute. New enemy types keep arriving until wave 18, and enemies keep hitting harder for as long as you survive.
 
 | Action | Keyboard & mouse | Gamepad | Touch |
 |---|---|---|---|
@@ -28,7 +28,7 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
 
 | Ship | Unlock | Playstyle |
 |---|---|---|
-| **Vanguard** | Available from the start | Balanced all-rounder |
+| **Vanguard** | Available from the start | Balanced all-rounder with a sturdy 120 HP hull |
 | **Wasp** | Reach wave 10 | Fast and fragile with a small hitbox. **Hit & Run:** +60% fire rate for 1.2 s after every dash |
 | **Bulwark** | Defeat Hive Mother | 160 HP, slow. **Plating:** takes 20% less damage. Starts with a Halo Blade |
 | **Tempest** | Destroy 2,500 enemies in total | **Static Dash:** every dash fires chain lightning. Starts with Arc Conductor |
@@ -61,7 +61,7 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
   Each type can also spawn as an elite. The ranged newcomers close in once a wave stops spawning, so a wave never ends in a chase.
 - **9 three-phase bosses**, one every 5th wave. Each one enrages into **phase II** at 50% health and transforms into its **final form** at 25%: it gets faster and deadlier, and opens with a signature ultimate that it repeats every third attack. After wave 45 all nine rotate, getting stronger each cycle:
   - **The Prism** (wave 5): rotating beam sweeps and rainbow spirals. It has less health the first time you meet it. Final form: *Total Refraction*, six sweeping rainbow beams while a spiral pours out.
-  - **Hive Mother** (wave 10): spawns broods, charges and bounces off the walls. Final form: *Frenzy*, a burst of brood and then three back-to-back charges that leave exploding spit behind.
+  - **Hive Mother** (wave 10): spawns broods, charges and bounces off the walls. Its aim locks just before each charge (the warning box turns solid), so sidestep at the last moment. Final form: *Frenzy*, a burst of brood and then three back-to-back charges that leave exploding spit behind.
   - **Eclipse** (wave 15): a gravity well pulls you in, it fires rings of bullets with one gap, and it teleports. Final form: *Event Horizon*, a black hole that drags you in while an accretion disk of bullets spirals down into it.
   - **The Weaver** (wave 20): laser lattices across the whole arena, orbiting webs of bullets, laser-sighted needle volleys. Final form: *Cat's Cradle*, wall-to-wall laser threads that scissor across the arena.
   - **Binary** (wave 25): twin stars sharing one health bar. The laser tether between them sweeps the arena, and in phase II they collapse into a supernova. Final form: *Merger*, the stars spiral together, shedding waves of bullets, and detonate in a kilonova.
@@ -69,7 +69,7 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
   - **Leviathan** (wave 35): a serpent with an armoured body, so aim for the head. It coils around you and fires inward, burrows under the grid and erupts beneath you, and fires broadsides from its flanks. In phase II it sheds its tail and lays mines. Final form: the tail grows back, and in *Ouroboros* it bites it and rolls at you as a spinning wheel that sprays spiral arms.
   - **Chronarch** (wave 40): clock hands sweep the arena while the minute hand ticks forward. **Time stop** freezes every bullet and builds a cage around you, so find the gap before time resumes. Echoes of your own ship fire from where you just were. In phase II, time rewinds. Final form: *Paradox*, the hands grow to span the arena, then time stops for the bullets but not for the hands.
   - **Mirage** (wave 45): a giant copy of your own ship. It mirrors your position and fires your weapon back at you, splits into decoys (only one is real), and raises a mirror that reflects your shots, so flank it. Final form: *Hall of Mirrors*, a glass box drops around you (get out before it closes). Its reflections fire from every wall, and bullets bounce off the glass.
-- **26 augments and 5 synergies:** multishot, pierce, ricochet, chain lightning, homing missiles, orbiting blades, drones, a damaging dash shockwave, freezing, explosive rounds, overcharge, a revive, and more.
+- **26 augments and 5 synergies:** multishot, pierce, ricochet, chain lightning, homing missiles, orbiting blades, drones, a damaging dash shockwave, freezing, explosive rounds, overcharge, a revive, and more. Once the pool runs dry, **Overdrive** cards (damage, fire rate, hull) stack without limit, so every level-up still counts.
 - **Rendering:** Canvas 2D with additive blending, pre-baked glow sprites, a cheap two-step bloom pass, a background grid that ripples when things explode, enemies shattering into their edges, hit-stop and slow motion.
 - **Audio:** WebAudio sound effects synthesized from oscillators and noise. A generative synthwave soundtrack (bass, drums, pads, lead arpeggios) runs on a look-ahead scheduler and gets more intense as the fight heats up.
 - **Engine:** a fixed 60 Hz simulation with interpolated rendering, a spatial hash for collisions, object pools, and a particle budget that adapts to frame rate.

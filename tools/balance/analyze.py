@@ -1,12 +1,12 @@
 """Summarise Prismfall balance runs (see README.md).
 
-    python3 tools/balance/analyze.py                 # every out/*.jsonl except smoke.jsonl
+    python3 tools/balance/analyze.py                 # every out/*.jsonl except smoke.jsonl and deep.jsonl
     python3 tools/balance/analyze.py out/skilled.jsonl
 """
 import collections, glob, json, os, statistics as st, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-files = sys.argv[1:] or [f for f in sorted(glob.glob(os.path.join(HERE, 'out', '*.jsonl'))) if not f.endswith('smoke.jsonl')]
+files = sys.argv[1:] or [f for f in sorted(glob.glob(os.path.join(HERE, 'out', '*.jsonl'))) if not f.endswith(('smoke.jsonl', 'deep.jsonl'))]  # the uncapped deep runs would skew the suite's tables
 R = [json.loads(l) for f in files for l in open(f) if l.strip()]
 tier = lambda r: (r.get('cfg') or {}).get('label') or (r.get('cfg') or {}).get('mode')
 TIERS = ['perfect', 'skilled', 'casual', 'average', 'beginner', 'novice']
@@ -92,3 +92,14 @@ for r in [r for r in R if tier(r) == 'perfect']:
         if d: print(f"waves {lo:3d}-{hi:3d}: non-boss wave median {st.median(w['dur'] for w in d):4.0f}s, kills/wave {st.median(w['kills'] for w in d):5.0f}")
     print('all upgrades maxed by wave', next((w['w'] for w in r['waves'] if w['left'] == 0), None),
           '| boss kill times:', ', '.join(f"{x['kind']}@{x['w']} {x['secs']:.0f}s" for x in r['bosses'][:12]))
+
+print('\n== balance targets (docs/balance-report.md) ==')
+low = [r for r in R if tier(r) in ('beginner', 'novice')]
+if low: print(f"beginner+novice alive after wave 10: {sum(r['wave'] > 10 or r['stop'] != 'dead' for r in low)}/{len(low)}")
+mid = [r for r in R if tier(r) in ('skilled', 'average')]
+if mid: print(f"skilled+average deaths in waves 30-80: {sum(r['stop'] == 'dead' and 30 <= r['wave'] <= 80 for r in mid)}/{len(mid)}")
+late = [st.mean(per[w]) for w in range(40, 81) if per[w]]
+if late: print(f'mean damage per wave, waves 40-80: {st.mean(late):.1f}% of max HP')
+kt = [(k, st.median(x['secs'] for x in xs)) for k, xs in sorted(bt.items()) if 5 <= k[0] <= 75 and len(xs) >= 5]
+if kt: print('boss medians outside 18-40 s:', [f'{k[1]}@{k[0]} {v:.0f}s' for k, v in kt if not 18 <= v <= 40] or 'none')
+print('level-ups that offered fewer cards than the hand size:', sum(r.get('shortOffers', 0) for r in R))
