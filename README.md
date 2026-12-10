@@ -8,7 +8,7 @@ A neon roguelite arena shooter in a **single HTML file**. Every pixel and every 
 
 ## How to play
 
-Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, and on each level-up you pick one of three **augments** to stack into a build. A **boss** arrives every 5th wave. The first four waves are a short warm-up: enemies arrive quickly and the breaks are short, so you reach the first boss in about a minute. New enemy types keep arriving until wave 18, and enemies keep hitting harder for as long as you survive.
+Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, and on each level-up you pick one of three **augments** to stack into a build. A **boss** arrives every 4th wave. The first three waves are a short warm-up: enemies arrive quickly and the breaks are short, so you reach the first boss in under a minute. New enemy types keep arriving until wave 21, and enemies keep hitting harder for as long as you survive.
 
 | Action | Keyboard & mouse | Gamepad | Touch |
 |---|---|---|---|
@@ -63,27 +63,27 @@ A one-boss stage that changes every day, under **Daily Challenge** on the title 
   - Mine-layer: drops proximity mines
   - Orbiter: circles you and fires bullet rings
 
-  Eight more arrive one at a time, on every non-boss wave from 9 to 18. A wave that introduces a type announces it as a *new contact* and opens with it:
-  - Fuse (wave 9): rushes in, lights up and detonates in a burst of bullets. Shoot it first and its blast hits the enemies around it instead, so Fuses chain-react
-  - Mender (wave 11): hangs back and heals the most damaged enemy near it with a beam. Kill it first
-  - Phantom (wave 12): turns intangible, reappears at a marked spot near you, fires a fan of shots, then fades out again. Hit it while it's solid
-  - Seeker (wave 13): launches homing rockets that you can shoot down or dash past
-  - Carrier (wave 14): a slow hull with a hangar of darts. When it dies, its darts power down
-  - Linker (wave 16): spawns as a pair joined by a laser that sweeps around a point near you. Kill either one to cut the beam
-  - Pulsar (wave 17): releases expanding shockwave rings, each with one gap. Get to the gap or dash through
-  - Bastion (wave 18): puts bubbles on nearby enemies. Each bubble soaks a few hits, however hard they hit, and destroying the Bastion pops them all
+  Eight more arrive one at a time, on every non-boss wave from 11 to 21. A wave that introduces a type announces it as a *new contact* and opens with it:
+  - Fuse (wave 11): rushes in, lights up and detonates in a burst of bullets. Shoot it first and its blast hits the enemies around it instead, so Fuses chain-react
+  - Mender (wave 13): hangs back and heals the most damaged enemy near it with a beam. Kill it first
+  - Phantom (wave 14): turns intangible, reappears at a marked spot near you, fires a fan of shots, then fades out again. Hit it while it's solid
+  - Seeker (wave 15): launches homing rockets that you can shoot down or dash past
+  - Carrier (wave 17): a slow hull with a hangar of darts. When it dies, its darts power down
+  - Linker (wave 18): spawns as a pair joined by a laser that sweeps around a point near you. Kill either one to cut the beam
+  - Pulsar (wave 19): releases expanding shockwave rings, each with one gap. Get to the gap or dash through
+  - Bastion (wave 21): puts bubbles on nearby enemies. Each bubble soaks a few hits, however hard they hit, and destroying the Bastion pops them all
 
   Each type can also spawn as an elite. The ranged newcomers close in once a wave stops spawning, so a wave never ends in a chase.
-- **9 three-phase bosses**, one every 5th wave. Each one enrages into **phase II** at 50% health and transforms into its **final form** at 25%: it gets faster and deadlier, and opens with a signature ultimate that it repeats every third attack. After wave 45 all nine rotate, getting stronger each cycle:
-  - **The Prism** (wave 5): rotating beam sweeps and rainbow spirals. It has less health the first time you meet it. Final form: *Total Refraction*, six sweeping rainbow beams while a spiral pours out.
-  - **Hive Mother** (wave 10): spawns broods, charges and bounces off the walls. Its aim locks just before each charge (the warning box turns solid), so sidestep at the last moment. Final form: *Frenzy*, a burst of brood and then three back-to-back charges that leave exploding spit behind.
-  - **Eclipse** (wave 15): a gravity well pulls you in, it fires rings of bullets with one gap, and it teleports. Final form: *Event Horizon*, a black hole that drags you in while an accretion disk of bullets spirals down into it.
-  - **The Weaver** (wave 20): laser lattices across the whole arena, orbiting webs of bullets, laser-sighted needle volleys. Final form: *Cat's Cradle*, wall-to-wall laser threads that scissor across the arena.
-  - **Binary** (wave 25): twin stars sharing one health bar. The laser tether between them sweeps the arena, and in phase II they collapse into a supernova. Final form: *Merger*, the stars spiral together, shedding waves of bullets, and detonate in a kilonova.
-  - **Seraph** (wave 30): rotating halo shields you shoot through the gaps of, cross-shaped strikes aimed at you, and homing feathers. In phase II the halo shatters into orbiting blades. Final form: *Final Judgement*, a chain of eight crosses hunts you while the blades shed feathers.
-  - **Leviathan** (wave 35): a serpent with an armoured body, so aim for the head. It coils around you and fires inward, burrows under the grid and erupts beneath you, and fires broadsides from its flanks. In phase II it sheds its tail and lays mines. Final form: the tail grows back, and in *Ouroboros* it bites it and rolls at you as a spinning wheel that sprays spiral arms.
-  - **Chronarch** (wave 40): clock hands sweep the arena while the minute hand ticks forward. **Time stop** freezes every bullet and builds a cage around you, so find the gap before time resumes. Echoes of your own ship fire from where you just were. In phase II, time rewinds. Final form: *Paradox*, the hands grow to span the arena, then time stops for the bullets but not for the hands.
-  - **Mirage** (wave 45): a giant copy of your own ship. It mirrors your position and fires your weapon back at you, splits into decoys (only one is real), and raises a mirror that reflects your shots, so flank it. Final form: *Hall of Mirrors*, a glass box drops around you (get out before it closes). Its reflections fire from every wall, and bullets bounce off the glass.
+- **9 three-phase bosses**, one every 4th wave. Each one enrages into **phase II** at 50% health and transforms into its **final form** at 25%: it gets faster and deadlier, and opens with a signature ultimate that it repeats every third attack. After wave 36 all nine rotate, getting stronger each cycle:
+  - **The Prism** (wave 4): rotating beam sweeps and rainbow spirals. It has less health the first time you meet it. Final form: *Total Refraction*, six sweeping rainbow beams while a spiral pours out.
+  - **Hive Mother** (wave 8): spawns broods, charges and bounces off the walls. Its aim locks just before each charge (the warning box turns solid), so sidestep at the last moment. Final form: *Frenzy*, a burst of brood and then three back-to-back charges that leave exploding spit behind.
+  - **Eclipse** (wave 12): a gravity well pulls you in, it fires rings of bullets with one gap, and it teleports. Final form: *Event Horizon*, a black hole that drags you in while an accretion disk of bullets spirals down into it.
+  - **The Weaver** (wave 16): laser lattices across the whole arena, orbiting webs of bullets, laser-sighted needle volleys. Final form: *Cat's Cradle*, wall-to-wall laser threads that scissor across the arena.
+  - **Binary** (wave 20): twin stars sharing one health bar. The laser tether between them sweeps the arena, and in phase II they collapse into a supernova. Final form: *Merger*, the stars spiral together, shedding waves of bullets, and detonate in a kilonova.
+  - **Seraph** (wave 24): rotating halo shields you shoot through the gaps of, cross-shaped strikes aimed at you, and homing feathers. In phase II the halo shatters into orbiting blades. Final form: *Final Judgement*, a chain of eight crosses hunts you while the blades shed feathers.
+  - **Leviathan** (wave 28): a serpent with an armoured body, so aim for the head. It coils around you and fires inward, burrows under the grid and erupts beneath you, and fires broadsides from its flanks. In phase II it sheds its tail and lays mines. Final form: the tail grows back, and in *Ouroboros* it bites it and rolls at you as a spinning wheel that sprays spiral arms.
+  - **Chronarch** (wave 32): clock hands sweep the arena while the minute hand ticks forward. **Time stop** freezes every bullet and builds a cage around you, so find the gap before time resumes. Echoes of your own ship fire from where you just were. In phase II, time rewinds. Final form: *Paradox*, the hands grow to span the arena, then time stops for the bullets but not for the hands.
+  - **Mirage** (wave 36): a giant copy of your own ship. It mirrors your position and fires your weapon back at you, splits into decoys (only one is real), and raises a mirror that reflects your shots, so flank it. Final form: *Hall of Mirrors*, a glass box drops around you (get out before it closes). Its reflections fire from every wall, and bullets bounce off the glass.
 - **26 augments and 5 synergies:** multishot, pierce, ricochet, chain lightning, homing missiles, orbiting blades, drones, a damaging dash shockwave, freezing, explosive rounds, overcharge, a revive, and more. Once the pool runs dry, **Overdrive** cards (damage, fire rate, hull) stack without limit, so every level-up still counts.
 - **Rendering:** Canvas 2D with additive blending, pre-baked glow sprites, a cheap two-step bloom pass, a background grid that ripples when things explode, enemies shattering into their edges, hit-stop and slow motion.
 - **Audio:** WebAudio sound effects synthesized from oscillators and noise. A generative synthwave soundtrack (bass, drums, pads, lead arpeggios) runs on a look-ahead scheduler and gets more intense as the fight heats up.

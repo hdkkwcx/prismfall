@@ -23,7 +23,7 @@ Line numbers drift; navigate by section marker, then read a slice:
 | PLAYER / SHIPS | `player`, weapons, dash, `hurtPlayer`; `SHIPS` and `Meta` (unlocks, `Meta.tracking`) |
 | UPGRADES | `UPGRADES` (augments: `id, name, icon, rar, max, desc(), apply(p)`, synergies add `req: [ids]`), `rollChoices`, `applyUpgrade` |
 | ENEMIES | `fireEnemyBullet`, `ENEMY_DEFS` (`ENEMY_TYPES` is its keys), `spawnEnemy` |
-| BOSSES | `BOSS_DEFS`, `BOSS_ORDER` (wave 5, 10, ... in this order), `updateBoss` (attack picker), `resetAttackState` |
+| BOSSES | `BOSS_DEFS`, `BOSS_ORDER` (wave 4, 8, ... in this order; `BOSS_EVERY` sets the cadence), `updateBoss` (attack picker), `resetAttackState` |
 | DIRECTOR | `Director.scaling(n)` (enemy HP/speed/damage per wave), `startWave`, `pickType`, `queueSpawn` (telegraphed spawns) |
 | DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, bounties (`BOUNTIES`, `dailyBounties`, `bountyEnd`, `bountyForm`, `bountyTick`, `bountyKill`), `dailyResult` |
 | COMBAT | `after(t, fn)` timers, `damageEnemy`, `killEnemy` (drops), `bossDeath`, `spawnPickup` / `collectPickup`, `gainXp` |

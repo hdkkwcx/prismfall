@@ -12,6 +12,8 @@ tier = lambda r: (r.get('cfg') or {}).get('label') or (r.get('cfg') or {}).get('
 TIERS = ['perfect', 'skilled', 'casual', 'average', 'beginner', 'novice']
 SHIPS = ['vanguard', 'wasp', 'bulwark', 'tempest', 'hydra', 'aurora', 'reflex']
 H = [r for r in R if tier(r) != 'perfect']  # human-like tiers
+# boss cadence: the first boss wave in the data (4 since the every-4th-wave change, 5 in older outputs)
+BOSS_EVERY = min((b['w'] for r in R for b in r.get('bosses', [])), default=4)
 
 
 def group(src):  # 'shot:boss:prism:fan' -> 'boss:prism', 'contact:lancer' stays
@@ -86,7 +88,7 @@ for k in sorted(bt):
 
 for r in [r for r in R if tier(r) == 'perfect']:
     print(f"\n== perfect pilot {r['id']}: {r['stop']} at wave {r['wave']}, {r['time'] / 3600:.1f} sim-h, {r['dmgTaken']} dmg taken ==")
-    ws = [w for w in r['waves'] if w['w'] % 5]
+    ws = [w for w in r['waves'] if w['w'] % BOSS_EVERY]
     for lo, hi in [(1, 10), (11, 30), (31, 60), (61, 80), (81, 106), (107, 150), (151, 200), (201, 250), (251, 500)]:
         d = [w for w in ws if lo <= w['w'] <= hi]
         if d: print(f"waves {lo:3d}-{hi:3d}: non-boss wave median {st.median(w['dur'] for w in d):4.0f}s, kills/wave {st.median(w['kills'] for w in d):5.0f}")
@@ -95,11 +97,11 @@ for r in [r for r in R if tier(r) == 'perfect']:
 
 print('\n== balance targets (docs/balance-report.md) ==')
 low = [r for r in R if tier(r) in ('beginner', 'novice')]
-if low: print(f"beginner+novice alive after wave 10: {sum(r['wave'] > 10 or r['stop'] != 'dead' for r in low)}/{len(low)}")
+if low: print(f"beginner+novice alive after wave {2 * BOSS_EVERY} (2nd boss): {sum(r['wave'] > 2 * BOSS_EVERY or r['stop'] != 'dead' for r in low)}/{len(low)}")
 mid = [r for r in R if tier(r) in ('skilled', 'average')]
 if mid: print(f"skilled+average deaths in waves 30-80: {sum(r['stop'] == 'dead' and 30 <= r['wave'] <= 80 for r in mid)}/{len(mid)}")
 late = [st.mean(per[w]) for w in range(40, 81) if per[w]]
 if late: print(f'mean damage per wave, waves 40-80: {st.mean(late):.1f}% of max HP')
-kt = [(k, st.median(x['secs'] for x in xs)) for k, xs in sorted(bt.items()) if 5 <= k[0] <= 75 and len(xs) >= 5]
+kt = [(k, st.median(x['secs'] for x in xs)) for k, xs in sorted(bt.items()) if BOSS_EVERY <= k[0] <= 75 and len(xs) >= 5]
 if kt: print('boss medians outside 18-40 s:', [f'{k[1]}@{k[0]} {v:.0f}s' for k, v in kt if not 18 <= v <= 40] or 'none')
 print('level-ups that offered fewer cards than the hand size:', sum(r.get('shortOffers', 0) for r in R))
