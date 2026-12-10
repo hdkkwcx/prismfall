@@ -1,0 +1,13 @@
+{
+ "port": 9360,
+ "tag": "SMOKE",
+ "verbose": true,
+ "out": "smoke.jsonl",
+ "jobs": [
+  {
+   "ship": "vanguard",
+   "cfg": "skilled",
+   "maxWave": 7
+  }
+ ]
+}

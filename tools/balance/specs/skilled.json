@@ -1,0 +1,42 @@
+{
+ "port": 9362,
+ "tag": "SKILLED",
+ "jobs": [
+  {
+   "ship": "vanguard",
+   "cfg": "skilled",
+   "repeat": 3
+  },
+  {
+   "ship": "wasp",
+   "cfg": "skilled",
+   "repeat": 3
+  },
+  {
+   "ship": "bulwark",
+   "cfg": "skilled",
+   "repeat": 3
+  },
+  {
+   "ship": "tempest",
+   "cfg": "skilled",
+   "repeat": 3
+  },
+  {
+   "ship": "hydra",
+   "cfg": "skilled",
+   "repeat": 3
+  },
+  {
+   "ship": "aurora",
+   "cfg": "skilled",
+   "repeat": 3
+  },
+  {
+   "ship": "reflex",
+   "cfg": "skilled",
+   "repeat": 3
+  }
+ ],
+ "out": "skilled.jsonl"
+}

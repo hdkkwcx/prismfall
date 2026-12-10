@@ -1,0 +1,15 @@
+{
+ "port": 9361,
+ "tag": "PERFECT",
+ "verbose": true,
+ "jobs": [
+  {
+   "ship": "vanguard",
+   "cfg": "perfect",
+   "policy": "priority",
+   "maxWave": 500,
+   "maxSim": 36000
+  }
+ ],
+ "out": "perfect.jsonl"
+}

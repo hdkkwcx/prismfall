@@ -1,0 +1,77 @@
+{
+ "port": 9364,
+ "tag": "LOW",
+ "jobs": [
+  {
+   "ship": "vanguard",
+   "cfg": "beginner",
+   "repeat": 4
+  },
+  {
+   "ship": "wasp",
+   "cfg": "beginner",
+   "repeat": 4
+  },
+  {
+   "ship": "bulwark",
+   "cfg": "beginner",
+   "repeat": 4
+  },
+  {
+   "ship": "tempest",
+   "cfg": "beginner",
+   "repeat": 4
+  },
+  {
+   "ship": "hydra",
+   "cfg": "beginner",
+   "repeat": 4
+  },
+  {
+   "ship": "aurora",
+   "cfg": "beginner",
+   "repeat": 4
+  },
+  {
+   "ship": "reflex",
+   "cfg": "beginner",
+   "repeat": 4
+  },
+  {
+   "ship": "vanguard",
+   "cfg": "novice",
+   "repeat": 4
+  },
+  {
+   "ship": "wasp",
+   "cfg": "novice",
+   "repeat": 4
+  },
+  {
+   "ship": "bulwark",
+   "cfg": "novice",
+   "repeat": 4
+  },
+  {
+   "ship": "tempest",
+   "cfg": "novice",
+   "repeat": 4
+  },
+  {
+   "ship": "hydra",
+   "cfg": "novice",
+   "repeat": 4
+  },
+  {
+   "ship": "aurora",
+   "cfg": "novice",
+   "repeat": 4
+  },
+  {
+   "ship": "reflex",
+   "cfg": "novice",
+   "repeat": 4
+  }
+ ],
+ "out": "beginner-novice.jsonl"
+}

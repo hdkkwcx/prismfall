@@ -1,0 +1,47 @@
+{
+ "port": 9363,
+ "tag": "MID",
+ "jobs": [
+  {
+   "ship": "vanguard",
+   "cfg": "casual",
+   "repeat": 5
+  },
+  {
+   "ship": "vanguard",
+   "cfg": "average",
+   "repeat": 2
+  },
+  {
+   "ship": "wasp",
+   "cfg": "average",
+   "repeat": 2
+  },
+  {
+   "ship": "bulwark",
+   "cfg": "average",
+   "repeat": 2
+  },
+  {
+   "ship": "tempest",
+   "cfg": "average",
+   "repeat": 2
+  },
+  {
+   "ship": "hydra",
+   "cfg": "average",
+   "repeat": 2
+  },
+  {
+   "ship": "aurora",
+   "cfg": "average",
+   "repeat": 2
+  },
+  {
+   "ship": "reflex",
+   "cfg": "average",
+   "repeat": 2
+  }
+ ],
+ "out": "casual-average.jsonl"
+}
