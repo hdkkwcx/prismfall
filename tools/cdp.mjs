@@ -14,10 +14,13 @@ export const GAME = pathToFileURL(HTML).href;
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-export async function launch({ port = 9300 + Math.floor(Math.random() * 400), width = 1600, height = 900 } = {}) {
+export async function launch({ port = 9300 + Math.floor(Math.random() * 400), width = 1600, height = 900, headless = true } = {}) {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'prismfall-chrome-')); // throwaway profile: fresh localStorage every run
-  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, `--window-size=${width},${height}`,
-    '--mute-audio', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: 'ignore' });
+  // headless: false opens a real, chromeless window with sound (tools/watch.mjs); it still uses the throwaway profile.
+  const mode = headless ? ['--headless=new', '--mute-audio', 'about:blank']
+    : ['--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required', '--disable-backgrounding-occluded-windows', '--app=about:blank'];
+  const chrome = spawn(CHROME, [`--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, `--window-size=${width},${height}`,
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', ...mode], { stdio: 'ignore' });
   let failed = null; chrome.on('error', e => { failed = e; });
   const exited = new Promise(r => chrome.on('exit', r));
   let tabs = null;
@@ -46,7 +49,7 @@ export async function launch({ port = 9300 + Math.floor(Math.random() * 400), wi
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  if (headless) await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   await send('Page.enable'); await send('Runtime.enable');
   const nav = async (query = '', { keepStorage = false } = {}) => { // load the game with a query string and wait until its script has run
     if (!keepStorage) try { await ev('localStorage.clear()'); } catch { } // every load starts like a first visit (no unlocks, bests, attempts)
@@ -67,5 +70,5 @@ export async function launch({ port = 9300 + Math.floor(Math.random() * 400), wi
     await Promise.race([exited, sleep(2000)]);
     fs.rmSync(prof, { recursive: true, force: true });
   };
-  return { send, ev, nav, shot, logs, close };
+  return { send, ev, nav, shot, logs, close, exited };
 }

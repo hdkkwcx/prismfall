@@ -47,7 +47,8 @@ python3 tools/balance/analyze_daily.py
 |---|---|
 | `pilot.js` | Steers the ship through `Input.*`, the same fields the keyboard and mouse set. It samples 33 move directions and scores each against predicted bullets, enemy bodies and boss hazards (beams, lattices, tethers, rings and so on). It dashes when every direction is unsafe, and aims with lead. |
 | `harness.js` | Stops the real-time loop and adds `__play(n)`, which steps the sim, auto-picks cards and records metrics. Wrappers tag every hit's source (enemy type, `contact:`, `shot:`, or `boss:<kind>:<attack>`). Each wrapper calls the original function unchanged. On the daily stage it also records time and damage per chimera form, the stage's seed (forms, mutator, loadout, arena) and the graded result. |
-| `batch.mjs` | Runs the jobs in a spec. Contains the `TIERS` presets. |
+| `batch.mjs` | Runs the jobs in a spec. |
+| `tiers.mjs` | The `TIERS` pilot presets (also used by `tools/watch.mjs`). |
 | `analyze_daily.py` | For daily runs: clears, clear times, grades and where failed runs died, per tier; then time and damage per donor boss and per form slot, killing blows and damage by source. |
 | `analyze.py` | Sanity checks, then summary tables: outcomes, death waves, ships, killing blows, damage per wave, boss fights, and the perfect pilot's late game. It ends with the balance-pass targets from the report (survival past wave 10, late deaths, late damage, boss kill times, short card hands). |
 

@@ -60,6 +60,7 @@ Use the `prismfall-verify` skill. The levels:
 - `node tools/check.mjs syntax` is the instant syntax-only check. Custom autotests: `node tools/check.mjs "?autotest&wave=20&target=25"`.
 - `node tools/shots.mjs` with no arguments lists its presets (title, hangar, briefing, howto, form1, omen, release, draft, shell, core, final, truef, unravel, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`. PNGs go to `tools/out/shots/` (gitignored).
 - `PRISMFALL_HTML=/path/to/copy.html` points both tools at another copy of the game.
+- `node tools/watch.mjs [--tier skilled|perfect|average] [--day YYYY-MM-DD]` opens a visible Chrome window where the balance pilot plays the daily live, with sound (throwaway profile; progress is printed in the terminal).
 
 ## Skills
 - `prismfall-verify`: after edits; picks the level above and reports.
