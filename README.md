@@ -8,7 +8,7 @@ A neon roguelite arena shooter in a **single HTML file**. Every pixel and every 
 
 ## How to play
 
-Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, and on each level-up you pick one of three **augments** to stack into a build. A **boss** arrives every 5th wave. The first four waves are a short warm-up: enemies arrive quickly and the breaks are short, so you reach the first boss in about a minute.
+Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, and on each level-up you pick one of three **augments** to stack into a build. A **boss** arrives every 5th wave. The first four waves are a short warm-up: enemies arrive quickly and the breaks are short, so you reach the first boss in about a minute. New enemy types keep arriving until wave 18.
 
 | Action | Keyboard & mouse | Gamepad | Touch |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
 
 ## What's inside
 
-- **8 enemy types:**
+- **16 enemy types.** The first eight appear over the opening waves:
   - Drifter: chases you
   - Swarmling: rushes in flocks
   - Lancer: telegraphs a line, then dashes along it
@@ -48,7 +48,17 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
   - Mine-layer: drops proximity mines
   - Orbiter: circles you and fires bullet rings
 
-  Each type can also spawn as an elite.
+  Eight more arrive one at a time, on every non-boss wave from 9 to 18. A wave that introduces a type announces it as a *new contact* and opens with it:
+  - Fuse (wave 9): rushes in, lights up and detonates in a burst of bullets. Shoot it first and its blast hits the enemies around it instead, so Fuses chain-react
+  - Mender (wave 11): hangs back and heals the most damaged enemy near it with a beam. Kill it first
+  - Phantom (wave 12): turns intangible, reappears at a marked spot near you, fires a fan of shots, then fades out again. Hit it while it's solid
+  - Seeker (wave 13): launches homing rockets that you can shoot down or dash past
+  - Carrier (wave 14): a slow hull with a hangar of darts. When it dies, its darts power down
+  - Linker (wave 16): spawns as a pair joined by a laser that sweeps around a point near you. Kill either one to cut the beam
+  - Pulsar (wave 17): releases expanding shockwave rings, each with one gap. Get to the gap or dash through
+  - Bastion (wave 18): puts bubbles on nearby enemies. Each bubble soaks a few hits, however hard they hit, and destroying the Bastion pops them all
+
+  Each type can also spawn as an elite. The ranged newcomers close in once a wave stops spawning, so a wave never ends in a chase.
 - **9 three-phase bosses**, one every 5th wave. Each one enrages into **phase II** at 50% health and transforms into its **final form** at 25%: it gets faster and deadlier, and opens with a signature ultimate that it repeats every third attack. After wave 45 all nine rotate, getting stronger each cycle:
   - **The Prism** (wave 5): rotating beam sweeps and rainbow spirals. It has less health the first time you meet it. Final form: *Total Refraction*, six sweeping rainbow beams while a spiral pours out.
   - **Hive Mother** (wave 10): spawns broods, charges and bounces off the walls. Final form: *Frenzy*, a burst of brood and then three back-to-back charges that leave exploding spit behind.
