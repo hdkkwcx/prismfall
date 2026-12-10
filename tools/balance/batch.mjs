@@ -22,7 +22,7 @@ export const TIERS = {
   beginner: { mode: 'human', label: 'beginner', interval: 0.35, latency: 0.26, attend: 6, look: 0.38, aimNoise: 0.12, sloppy: 6, posNoise: 14, dashMiss: 0.4 },
   novice: { mode: 'human', label: 'novice', interval: 0.4, latency: 0.3, attend: 5, look: 0.35, aimNoise: 0.15, sloppy: 8, posNoise: 18, dashMiss: 0.5 },
 };
-const JOB_DEFAULTS = { ship: 'vanguard', cfg: 'skilled', policy: 'varied', maxWave: 80, maxSim: 3600, shots: false };
+const JOB_DEFAULTS = { ship: 'vanguard', cfg: 'skilled', policy: 'varied', maxWave: 80, maxSim: 3600, shots: false }; // daily jobs: daily: 'YYYY-MM-DD' | true, forms: 'a,b,c,d'
 
 const arg = process.argv[2];
 if (!arg) { console.error('usage: node batch.mjs <spec.json | inline JSON>'); process.exit(1); }
@@ -65,10 +65,11 @@ const PILOT = fs.readFileSync(path.join(DIR, 'pilot.js'), 'utf8'), HARNESS = fs.
 for (const [ji, job] of jobs.entries()) {
   const id = `${spec.tag}-${ji + 1}-${job.ship}-${job.cfg.label || job.cfg.mode}`;
   const t0 = Date.now();
-  await send('Page.navigate', { url: `${GAME}?ship=${job.ship}` });
+  const dq = job.daily ? (job.daily === true ? '' : `&daily=${job.daily}`) + (job.forms ? `&forms=${job.forms}` : '') : ''; // daily stage jobs
+  await send('Page.navigate', { url: `${GAME}?ship=${job.ship}${dq}` });
   for (let i = 0; i < 60; i++) { await sleep(200); try { if (await ev(`typeof G !== 'undefined' && G.state === 'title'`)) break; } catch { } }
   await ev(`window.__pilotCfg = ${JSON.stringify(job.cfg)};`); await ev(PILOT); await ev(HARNESS);
-  await ev(`document.querySelectorAll('[data-act=play]')[0].click()`);
+  if (job.daily) await ev(`startRun(false, 'daily')`); else await ev(`document.querySelectorAll('[data-act=play]')[0].click()`);
   let stop = null, harnessErr = null;
   for (;;) {
     let r;
@@ -77,6 +78,7 @@ for (const [ji, job] of jobs.entries()) {
       log(await ev(`'w' + G.wave + ' ' + fmtTime(G.time) + ' hp ' + Math.ceil(player.hp) + '/' + player.maxHp + ' lvl ' + player.level + ' lives ' + player.lives + ' dmgTaken ' + Math.round(G.dmgTaken) + ' stacksLeft ' + (__H.waves.at(-1)||{}).left + ' lastWave ' + ((__H.waves.at(-1)||{}).dur) + 's'`));
     }
     for (const o of r.out) if (o.ev === 'bossdown') log(`  ${o.kind} down in ${o.secs}s, ${o.dmg} dmg taken`);
+    if (r.stop === 'clear') { stop = 'clear'; break; }
     if (r.stop === 'p3' && job.shots) log('  [shot] ' + await shot(`${id}-w${await ev('G.wave')}-p3`));
     if (r.stop === 'dead' || r.stop === 'error') { stop = r.stop; break; }
     const [w, t] = await ev('[G.wave, G.time]');
@@ -93,6 +95,7 @@ for (const [ji, job] of jobs.entries()) {
   Object.assign(sum, { id, tag: spec.tag, stop, harnessErr, wall: Math.round((Date.now() - t0) / 1000), policy: job.policy });
   fs.appendFileSync(OUT, JSON.stringify(sum) + '\n');
   const top = Object.entries(sum.bySrc || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} ${v}`).join(', ');
+  if (sum.daily) { const D = sum.daily, R = D.result || {}; log(`DAILY ${id}: ${D.key} ${D.forms.join('/')} ${D.mutator} -> ${R.win ? 'CLEAR' : 'died form ' + (R.form + 1)} grade ${R.grade} ${R.time}s prog ${R.prog} hits ${R.hits} | ` + D.perForm.map(F => `${F.kind}:${F.secs}s/${F.dmg}`).join(' ')); }
   log(`RUN ${id}: ${stop} at wave ${sum.wave} (${sum.time}s sim, ${sum.wall}s wall) lvl ${sum.level} dmgTaken ${sum.dmgTaken}/logged ${sum.hitsLogged} top: ${top}` + (sum.errors?.length ? ' ERR ' + sum.errors.slice(0, 3).join('|') : '') + (harnessErr ? ' HARNESS ' + harnessErr : ''));
 }
 ws.close(); chrome.kill(); await chromeExit;

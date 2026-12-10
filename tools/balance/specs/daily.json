@@ -1,0 +1,245 @@
+{
+ "port": 9372,
+ "tag": "daily",
+ "out": "daily.jsonl",
+ "jobs": [
+  {
+   "daily": "2026-12-10",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-10",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-10",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-11",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-11",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-11",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-12",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-12",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-12",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-13",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-13",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-13",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-14",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-14",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-14",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-15",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-15",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-15",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-16",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-16",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-16",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-17",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-17",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-17",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-18",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-18",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-18",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-19",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-19",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-19",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-20",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-20",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-20",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-21",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-21",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-21",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-22",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-22",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-22",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-23",
+   "cfg": "perfect",
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-23",
+   "cfg": "skilled",
+   "repeat": 2,
+   "maxSim": 900
+  },
+  {
+   "daily": "2026-12-23",
+   "cfg": "average",
+   "repeat": 2,
+   "maxSim": 900
+  }
+ ]
+}

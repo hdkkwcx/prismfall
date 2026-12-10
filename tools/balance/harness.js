@@ -3,7 +3,7 @@
 (function () {
   frame = function () {}; // stop the real-time loop; __play steps the sim at a fixed 1/60 s
   const H = window.__H = {
-    src: '', hits: [], waves: [], bosses: [], picks: [], errors: [], events: [],
+    src: '', hits: [], waves: [], bosses: [], picks: [], errors: [], events: [], forms: [], form: -1, got: {}, releases: 0, relOn: false,
     utilOnlyOffers: 0, shortOffers: 0, offers: 0, cur: null, boss: null, lastWave: -1, phaseSeen: {},
   };
   // --- damage attribution ---
@@ -20,22 +20,25 @@
   const _feb = fireEnemyBullet;
   fireEnemyBullet = function (x, y, a, spd, o) { const b = _feb(x, y, a, spd, o); b.src = H.src || 'secondary'; return b; };
   const _hurt = hurtPlayer;
-  hurtPlayer = function (dmg, sx, sy) {
+  hurtPlayer = function (dmg, sx, sy, o) {
     let src = null;
     for (const b of G.eBullets) if (b.x === sx && b.y === sy) { src = 'shot:' + (b.src || '?'); break; }
     if (!src && H.src) src = H.src;
     if (!src) for (const e of G.enemies) if (e.x === sx && e.y === sy) { src = 'contact:' + (e.boss ? 'boss:' + e.kind : e.type); break; }
     src = src || 'unknown';
     const d0 = G.dmgTaken, l0 = player.lives;
-    const r = _hurt(dmg, sx, sy);
+    const r = _hurt(dmg, sx, sy, o); // o: { noCover } on the daily stage
     const taken = G.dmgTaken - d0;
     if (taken > 0) {
       H.hits.push({ w: G.wave, t: +G.time.toFixed(1), dmg: Math.round(taken), src, hp: Math.ceil(player.hp), max: player.maxHp, wind: player.lives < l0, dead: !player.alive });
       if (H.cur) H.cur.dmg += taken;
       if (H.boss && !H.boss.done) H.boss.dmg += taken;
+      if (H.forms.length) H.forms[H.forms.length - 1].dmg += taken;
     }
     return r;
   };
+  const _collect = collectPickup; // pickups collected by kind (daily: repair cells, Hull Core, hearts)
+  collectPickup = function (q) { if (q.kind !== 'xp') { const k = q.kind + (q.fromKill ? ':kill' : ''); H.got[k] = (H.got[k] || 0) + 1; } return _collect(q); };
   // --- card picks ---
   const PRI = ['storm', 'permafrost', 'shrapnel', 'hivelink', 'bladestorm', 'wind', 'multi', 'dmg', 'rate', 'heavy', 'critm', 'crit', 'freeze', 'blade', 'hp', 'drone', 'missile', 'arc', 'ric', 'explode', 'pierce', 'overcharge', 'speed', 'regen', 'velocity', 'thorns', 'dashcd', 'siphon', 'nova', 'magnet', 'glass', 'odcore', 'odcycle', 'odhull', 'patch', 'bounty'];
   const rank = id => { const i = PRI.indexOf(id); return i < 0 ? 99 : i; };
@@ -69,6 +72,10 @@
     c.lvl = player.level; c.left = stacksLeft(); c.hp = Math.ceil(player.hp); c.max = player.maxHp;
     H.waves.push(c); H.cur = null;
   }
+  function closeForm() {
+    const F = H.forms[H.forms.length - 1];
+    if (F && F.t0 !== undefined) { F.secs = +(G.time - F.t0).toFixed(1); F.dmg = Math.round(F.dmg); delete F.t0; }
+  }
   window.__play = function (n, policy) {
     const out = [];
     try {
@@ -90,7 +97,13 @@
           H.boss.done = true; H.boss.secs = +(G.time - H.boss.t0).toFixed(1); H.boss.dmg = Math.round(H.boss.dmg); delete H.boss.t0;
           H.bosses.push(H.boss); out.push({ ev: 'bossdown', kind: H.boss.kind, secs: H.boss.secs, dmg: H.boss.dmg });
         }
-        if (!player.alive) { closeWave(); return { out, stop: 'dead' }; }
+        if (G.chimera && G.chimera.form !== H.form) { // daily stage: time and damage per chimera form
+          closeForm(); H.form = G.chimera.form;
+          H.forms.push({ f: H.form, kind: G.chimera.D.forms[H.form], t0: G.time, dmg: 0 }); out.push({ ev: 'form', f: H.form, kind: G.chimera.D.forms[H.form] });
+        }
+        if (G.chimera) { const on = !!(G.boss && G.boss.rel); if (on && !H.relOn) H.releases++; H.relOn = on; }
+        if (G.dailyResult) { closeForm(); closeWave(); return { out, stop: 'clear' }; }
+        if (!player.alive) { closeForm(); closeWave(); return { out, stop: 'dead' }; }
         if (G.levelQueue > 0) { __autoPick(policy); if (H.errors.length) return { out, stop: 'error' }; }
       }
     } catch (err) { H.errors.push(err.message + ' ' + (err.stack || '').split('\n')[1]); return { out, stop: 'error' }; }
@@ -105,6 +118,8 @@
       dmgTaken: Math.round(G.dmgTaken), hitsLogged: H.hits.reduce((s, h) => s + h.dmg, 0), bySrc, build: c, picks: H.picks,
       offers: H.offers, utilOnlyOffers: H.utilOnlyOffers, shortOffers: H.shortOffers, waves: H.waves, bosses: H.bosses, lastHits: H.hits.slice(-6), errors: H.errors,
       pilot: window.__pstats, cfg: window.__pilotCfg,
+      daily: G.daily ? { key: G.daily.key, forms: G.daily.forms, mutator: G.daily.mutator.id, loadout: G.daily.loadout, arena: G.daily.arena.name,
+        perForm: H.forms, releases: H.releases, got: H.got, maxHp: player.maxHp, result: G.dailyResult && (({ win, score, grade, time, prog, form, hits }) => ({ win, score, grade, time: +time.toFixed(1), prog: +prog.toFixed(3), form, hits }))(G.dailyResult) } : null,
     };
   };
 })();

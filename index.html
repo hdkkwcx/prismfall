@@ -103,6 +103,23 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:900 15px var(--font);letter-spacing:.35em;color:#fff;pointer-events:none;z-index:20;
   text-shadow:0 0 10px var(--pink);opacity:0;transition:opacity .3s}
 #autotest{position:fixed;left:8px;bottom:8px;font:12px var(--mono);color:#7f7;white-space:pre;z-index:50;pointer-events:none}
+#dailyBtn{border-color:rgba(255,233,74,.55);color:#fff6c8}
+#daily{justify-content:safe center;overflow-y:auto;gap:12px}
+.dpanel{display:grid;grid-template-columns:1fr 262px;gap:10px 28px;text-align:left;max-width:min(880px,94vw)}
+.dname{font:italic 900 clamp(26px,3.6vw,40px) var(--font);letter-spacing:.08em;color:var(--ac,#fff);text-shadow:0 0 14px var(--ac),0 0 34px var(--ac);line-height:1.1}
+.dsub{font:700 12px var(--mono);letter-spacing:.3em;color:#9bd;text-transform:uppercase;margin-top:4px}
+.dk{font:800 11px var(--mono);letter-spacing:.3em;color:#7ab;text-transform:uppercase;margin:14px 0 7px}
+.dforms{display:flex;flex-wrap:wrap;gap:6px}
+.dforms .esc{display:block;font:600 10px var(--mono);color:#7ab;margin-top:2px;letter-spacing:.02em}
+.dmut{font-size:14px;color:#cde;line-height:1.45}.dmut b{color:var(--yellow)}
+.dpanel .build{justify-content:flex-start;margin-top:0}
+#dailyMap{width:262px;height:175px;display:block;border:1px solid var(--line);border-radius:4px;background:rgba(4,6,16,.75)}
+.drec{font:700 12px var(--mono);color:#8ab;letter-spacing:.1em;line-height:1.85;margin-top:10px}.drec b{color:#fff}
+.dreset{font:700 12px var(--mono);letter-spacing:.25em;color:#8ad;text-transform:uppercase}
+.grade{display:flex;align-items:center;gap:18px;justify-content:center}
+.grade .g{font:italic 900 86px var(--font);line-height:1;color:var(--gc);text-shadow:0 0 18px var(--gc),0 0 50px var(--gc)}
+.grade small{font:700 13px var(--mono);letter-spacing:.22em;color:#9bd;text-transform:uppercase;text-align:left;line-height:1.75}
+@media (max-width:760px){.dpanel{grid-template-columns:1fr}}
 @media (max-width:1400px){.ships{gap:10px}.card.ship{width:166px;padding:12px 8px 14px}.ship canvas{width:150px;height:103px}} /* seven cards still fit one row */
 @media (max-width:1250px){.ships{max-width:760px}} /* narrower: 4 + 3 */
 @media (max-width:700px){.card{width:44vw;min-height:250px;padding:14px 10px}.card .ds{font-size:12.5px}.card .ico{width:58px;height:58px;font-size:30px}.stats{grid-template-columns:repeat(2,1fr)}}
@@ -116,6 +133,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   <div class="tagline">neon survival roguelite</div>
   <div class="menu">
     <button class="btn primary" data-act="play">Play</button>
+    <button class="btn" data-act="daily" id="dailyBtn">Daily Challenge</button>
     <button class="btn" data-act="hangar" id="hangarBtn">Hangar</button>
     <button class="btn" data-act="howto">How to play</button>
     <button class="btn" data-act="settings">Settings</button>
@@ -146,12 +164,13 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   <h2 class="bad" id="deadTitle">SIGNAL LOST</h2>
   <div id="newBest" class="newbest" style="display:none">NEW BEST</div>
   <div id="newShip" class="newship" style="display:none"></div>
+  <div id="dailyGrade" class="grade" style="display:none"></div>
   <div class="panel">
     <div class="stats" id="deadStats"></div>
     <div class="build" id="deadBuild"></div>
   </div>
   <div class="row">
-    <button class="btn primary" data-act="play">Run again</button>
+    <button class="btn primary" data-act="play" id="againBtn">Run again</button>
     <button class="btn" data-act="hangar">Hangar</button>
     <button class="btn" data-act="toTitle">Title</button>
   </div>
@@ -164,6 +183,32 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   <div class="row">
     <button class="btn primary" data-act="play">Launch</button>
     <button class="btn" data-act="hangarBack">Back</button>
+  </div>
+</div>
+
+<div id="daily" class="overlay">
+  <h2>DAILY CHALLENGE</h2>
+  <div class="dreset" id="dailyReset"></div>
+  <div class="panel dpanel">
+    <div>
+      <div class="dname" id="dailyName"></div>
+      <div class="dsub" id="dailySub"></div>
+      <div class="dk">Four forms &middot; two health bars</div>
+      <div class="dforms" id="dailyForms"></div>
+      <div class="dk">Mutator</div>
+      <div class="dmut" id="dailyMut"></div>
+      <div class="dk">Seeded loadout &middot; draft 1 of 3 each time a form breaks</div>
+      <div class="build" id="dailyLoad"></div>
+    </div>
+    <div>
+      <div class="dk" id="dailyArena">Arena</div>
+      <canvas id="dailyMap"></canvas>
+      <div class="drec" id="dailyRec"></div>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn primary" data-act="dailyGo">Launch</button>
+    <button class="btn" data-act="dailyBack">Back</button>
   </div>
 </div>
 
@@ -183,7 +228,8 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
       Destroy enemies, collect <b style="color:#7dff5a">shards</b> to level up and stack augments into a build.
       Every <b style="color:#ffe94a">5th wave</b> a boss arrives. Glowing lines and pulsing markers are warnings &mdash; dash through danger.
       Gold <b style="color:#ffd34a">synergy</b> augments unlock when you own the right combination.
-      Reach milestones to unlock new <b style="color:#3ff6ff">ships</b> in the Hangar, each with its own stats and passive.</p>
+      Reach milestones to unlock new <b style="color:#3ff6ff">ships</b> in the Hangar, each with its own stats and passive.
+      The <b style="color:#ffe94a">Daily Challenge</b> is one boss a day: a four-form chimera with two health bars, a seeded loadout, and cover that blocks its fire &mdash; until it breaks. Every form calls in its own escort, and escorts sometimes drop repair cells; every broken form spills more, and the shattered SHELL leaves a Hull Core.</p>
   </div>
   <button class="btn primary" data-act="back">Back</button>
 </div>
@@ -312,6 +358,7 @@ const G = {
   boss: null, timeScale: 1, hitstop: 0, slowmo: 0, shake: 0, hurtFlash: 0, whiteFlash: 0, tstop: 0,
   levelQueue: 0, rerolls: 1, dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, seed: 0, nextId: 1,
   banner: null, intensity: 0, deathTimer: 0, god: false, attract: true, dmgMul: 1, heartsWave: 0, siphonWave: 0,
+  mode: 'normal', terrain: [], hits: 0, daily: null, chimera: null, dailyResult: null, draftN: 0, draftRerolls: 0,
 };
 // ---------- INPUT: keyboard, mouse, gamepad, touch ----------
 const Input = {
@@ -968,7 +1015,7 @@ const Meta = {
     if (!s) { const b = Store.get('best', null); if (b) this.d.maxWave = b.wave || 0; this.check(true); this.save(); } // credit runs from before ships existed
   },
   save() { if (!AUTOTEST && !BENCH) Store.set('meta', this.d); },
-  tracking() { return !G.attract && !AUTOTEST && !BENCH && !DEBUG && !G.god && START_WAVE === 1; },
+  tracking() { return !G.attract && !AUTOTEST && !BENCH && !DEBUG && !G.god && START_WAVE === 1 && G.mode !== 'daily'; }, // the daily hands you a build: it doesn't count toward unlocks
   isUnlocked(id) { return UNLOCK_ALL || this.d.unlocked.includes(id); },
   shipId() { return FORCE_SHIP || (this.isUnlocked(this.d.ship) ? this.d.ship : 'vanguard'); },
   select(id) { if (!this.isUnlocked(id)) return false; this.d.ship = id; this.save(); return true; },
@@ -1035,6 +1082,7 @@ function updatePlayer(dt) {
   }
   p.x = clamp(p.x + p.vx * dt, p.r, ARENA_W - p.r); p.y = clamp(p.y + p.vy * dt, p.r, ARENA_H - p.r);
   if (G.cage && G.cage.trap) { const C = G.cage; p.x = clamp(p.x, C.x0 + p.r, C.x1 - p.r); p.y = clamp(p.y, C.y0 + p.r, C.y1 - p.r); } // Mirage's Hall of Mirrors
+  if (G.terrain.length) terrainPush(p, p.r); // daily stage: cover is solid
   for (let i = p.ghosts.length - 1; i >= 0; i--) { p.ghosts[i].life -= dt; if (p.ghosts[i].life <= 0) p.ghosts.splice(i, 1); }
   // Facing smoothly follows the aim
   p.angle += angDiff(p.angle, Input.aimAngle) * Math.min(1, dt * 25);
@@ -1117,10 +1165,15 @@ function startDash() {
   }
 }
 
-function hurtPlayer(dmg, sx, sy) {
+function hurtPlayer(dmg, sx, sy, o) {
   const p = player;
   if (!p.alive || p.inv > 0 || p.dashT > 0) return;
+  if (G.terrain.length && !(o && o.noCover)) { // daily stage: a hit whose source can't see you lands on the cover instead
+    const c = coverBetween(sx, sy, p.x, p.y);
+    if (c) return coverBlocked(c, sx, sy);
+  }
   dmg *= G.dmgMul; // every enemy, bullet and boss hazard lands here, so the wave's damage curve applies once
+  G.hits++;
   if (G.god) { G.dmgTaken += dmg; p.inv = 1.0; return; } // god mode still tracks would-be damage (for balance tests)
   dmg *= p.armor; p.hp -= dmg; G.dmgTaken += dmg; p.inv = 1.0; p.flash = 1;
   G.hurtFlash = 1; addShake(14); hitstop(0.07); SFX.hurt();
@@ -1233,14 +1286,14 @@ const UP_BY_ID = Object.fromEntries([...UPGRADES, ...UTIL_UPGRADES, ...OVERDRIVE
 const has = id => !!(player && player.ups[id]);
 const stacks = id => (player && player.ups[id]) || 0;
 
-function rollChoices(n = 3) {
-  const luck = 1 + G.wave * 0.04;
-  const avail = UPGRADES.filter(u => stacks(u.id) < u.max && (!u.req || u.req.every(has)));
+function rollChoices(n = 3, rng = Math.random) {
+  const luck = 1 + G.wave * 0.04, daily = G.mode === 'daily';
+  const avail = UPGRADES.filter(u => stacks(u.id) < u.max && (!u.req || u.req.every(has)) && !(daily && DAILY_EXCLUDE.has(u.id)));
   const weighted = avail.map(u => ({ u, w: RARITY[u.rar].w * (u.rar === 'epic' ? luck : u.rar === 'rare' ? Math.sqrt(luck) : 1) }));
   const out = [];
   while (out.length < n && weighted.length) {
     const total = weighted.reduce((s, x) => s + x.w, 0);
-    let r = Math.random() * total, i = 0;
+    let r = rng() * total, i = 0;
     for (; i < weighted.length - 1; i++) { r -= weighted[i].w; if (r <= 0) break; }
     out.push(weighted[i].u); weighted.splice(i, 1);
   }
@@ -1793,7 +1846,8 @@ const BOSS_DEFS = {
         if (B.on) {
           B.a += B.dir * dt * (B.spd || (e.phase >= 2 ? 0.62 : 0.48));
           for (let i = 0; i < B.n; i++) {
-            const a = B.a + i * TAU / B.n, x1 = e.x + Math.cos(a) * 1900, y1 = e.y + Math.sin(a) * 1900;
+            const a = B.a + i * TAU / B.n, L = rayCover(e.x, e.y, a, 1900), x1 = e.x + Math.cos(a) * L, y1 = e.y + Math.sin(a) * L;
+            if (rayPiece) damageCover(rayPiece, COVER_BEAM * dt); // daily stage: a beam stops at cover and slowly burns through it
             if (segDist(player.x, player.y, e.x, e.y, x1, y1) < 13 + player.r) hurtPlayer(24, e.x, e.y);
           }
           if (Math.random() < 0.5) Grid.force(e.x + Math.cos(B.a) * rand(100, 800), e.y + Math.sin(B.a) * rand(100, 800), 120, 60);
@@ -1837,7 +1891,7 @@ const BOSS_DEFS = {
       if (e.beam) {
         const B = e.beam;
         for (let i = 0; i < B.n; i++) {
-          const a = B.a + i * TAU / B.n, x1 = x + Math.cos(a) * 1900, y1 = y + Math.sin(a) * 1900, c = RAINBOW[(B.n === 6 ? i : i * 2) % 6];
+          const a = B.a + i * TAU / B.n, L = rayCover(x, y, a, 1900), x1 = x + Math.cos(a) * L, y1 = y + Math.sin(a) * L, c = RAINBOW[(B.n === 6 ? i : i * 2) % 6];
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x1, y1); ctx.strokeStyle = c;
           if (!B.on) { ctx.globalAlpha = 0.35 + 0.35 * Math.sin(t * 40); ctx.lineWidth = 2; ctx.setLineDash([20, 14]); ctx.stroke(); ctx.setLineDash([]); }
           else {
@@ -1845,6 +1899,7 @@ const BOSS_DEFS = {
             ctx.globalAlpha = 0.25; ctx.lineWidth = w * 2.2; ctx.stroke();
             ctx.globalAlpha = 0.9; ctx.lineWidth = w; ctx.stroke();
             ctx.strokeStyle = '#ffffff'; ctx.lineWidth = w * 0.35; ctx.stroke();
+            if (L < 1900) { ctx.globalAlpha = 1; drawGlow(x1, y1, w * 1.6, c, 0.9, true); } // splash where cover stops it
           }
           ctx.globalAlpha = 1;
         }
@@ -1974,7 +2029,7 @@ const BOSS_DEFS = {
           const a = angTo(player.x, player.y, e.x, e.y), pull = Math.min(190 * e.mul, player.s.speed * 0.75);
           player.x = clamp(player.x + Math.cos(a) * pull * dt, player.r, ARENA_W - player.r);
           player.y = clamp(player.y + Math.sin(a) * pull * dt, player.r, ARENA_H - player.r);
-          if (dist(player.x, player.y, e.x, e.y) < H + player.r) hurtPlayer(30, e.x, e.y); // crossing the horizon
+          if (dist(player.x, player.y, e.x, e.y) < H + player.r) hurtPlayer(30, e.x, e.y, { noCover: true }); // crossing the horizon
           Grid.force(e.x, e.y, -150, 760);
           if ((U.cd -= dt) <= 0) { // the disk: bullets born on a wide ring, curving inward
             U.cd = 0.09; U.th += 0.55;
@@ -2092,7 +2147,7 @@ const BOSS_DEFS = {
           if (T.u < 0.04 || T.u > 0.96) T.du *= -1; if (T.v < 0.04 || T.v > 0.96) T.dv *= -1;
           T.u = clamp(T.u, 0.04, 0.96); T.v = clamp(T.v, 0.04, 0.96);
           if (T.vert) { T.x0 = T.u * ARENA_W; T.y0 = 0; T.x1 = T.v * ARENA_W; T.y1 = ARENA_H; } else { T.x0 = 0; T.y0 = T.u * ARENA_H; T.x1 = ARENA_W; T.y1 = T.v * ARENA_H; }
-          if (on && segDist(player.x, player.y, T.x0, T.y0, T.x1, T.y1) < 11 + player.r) hurtPlayer(26, e.x, e.y);
+          if (on && segDist(player.x, player.y, T.x0, T.y0, T.x1, T.y1) < 11 + player.r) hurtPlayer(26, e.x, e.y, { noCover: true }); // threads run wall to wall, not from the Weaver: cover can't block them
           if (on && Math.random() < 0.25) { const q = Math.random(); Grid.force(lerp(T.x0, T.x1, q), lerp(T.y0, T.y1, q), 150, 80); }
         }
         if (t > tele + dur) { e.ult = null; return true; }
@@ -2368,7 +2423,8 @@ const BOSS_DEFS = {
       for (const cr of e.crosses) {
         ctx.strokeStyle = e.color;
         for (const a of cr.diag ? [Math.PI / 4, -Math.PI / 4] : [0, Math.PI / 2]) {
-          ctx.beginPath(); ctx.moveTo(cr.x - Math.cos(a) * 2600, cr.y - Math.sin(a) * 2600); ctx.lineTo(cr.x + Math.cos(a) * 2600, cr.y + Math.sin(a) * 2600);
+          const L0 = rayCover(cr.x, cr.y, a + Math.PI, 2600), L1 = rayCover(cr.x, cr.y, a, 2600); // each arm stops at cover
+          ctx.beginPath(); ctx.moveTo(cr.x - Math.cos(a) * L0, cr.y - Math.sin(a) * L0); ctx.lineTo(cr.x + Math.cos(a) * L1, cr.y + Math.sin(a) * L1);
           if (!cr.fired) { ctx.globalAlpha = 0.25 + 0.35 * Math.sin(t * 36); ctx.lineWidth = 2; ctx.setLineDash([16, 12]); ctx.stroke(); ctx.setLineDash([]); }
           else {
             const k = clamp(1 - (cr.t - 0.9) / 0.4, 0, 1);
@@ -2654,7 +2710,8 @@ const BOSS_DEFS = {
           Grid.force(tx, ty, 220, 120); sparks(tx, ty, '#ffffff', 6, 220, 1.6, 0.25);
         }
         if (H.on) for (const [a, L, w] of e.def.handList(H, ph2)) {
-          if (segDist(player.x, player.y, e.x, e.y, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L) < w + player.r) hurtPlayer(24, e.x, e.y);
+          const Lc = rayCover(e.x, e.y, a, L); if (rayPiece) damageCover(rayPiece, COVER_BEAM * dt); // daily stage: hands stop at cover
+          if (segDist(player.x, player.y, e.x, e.y, e.x + Math.cos(a) * Lc, e.y + Math.sin(a) * Lc) < w + player.r) hurtPlayer(24, e.x, e.y);
         }
         if (t > tele + dur) { e.hands = null; return true; }
       },
@@ -2703,7 +2760,8 @@ const BOSS_DEFS = {
           }
         }
         if (H.on) for (const [a, L, w] of e.def.handList(H, true)) {
-          if (segDist(player.x, player.y, e.x, e.y, e.x + Math.cos(a) * L, e.y + Math.sin(a) * L) < w + player.r) hurtPlayer(24, e.x, e.y);
+          const Lc = rayCover(e.x, e.y, a, L); if (rayPiece) damageCover(rayPiece, COVER_BEAM * dt); // daily stage: hands stop at cover
+          if (segDist(player.x, player.y, e.x, e.y, e.x + Math.cos(a) * Lc, e.y + Math.sin(a) * Lc) < w + player.r) hurtPlayer(24, e.x, e.y);
         }
         if (t >= stopAt && t - dt < stopAt) { // time stops (for everything but the hands)
           G.tstop = freeze; Sound.muffle(true); SFX.timestop(); G.whiteFlash = 0.3; addShake(6);
@@ -2754,11 +2812,12 @@ const BOSS_DEFS = {
         ctx.globalAlpha = 1; drawGlow(g.x, g.y, 22, e.color, 0.5 * k);
       }
       if (e.hands) {
-        const H = e.hands, on = H.on, nx = H.m + H.dir * TAU / 12, ML = H.big ? 1500 : 520;
+        const H = e.hands, on = H.on, nx = H.m + H.dir * TAU / 12, ML = rayCover(x, y, nx, H.big ? 1500 : 520);
         ctx.strokeStyle = e.color; ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 30); ctx.lineWidth = 2; ctx.setLineDash([14, 10]); // where the minute hand lands next
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(nx) * ML, y + Math.sin(nx) * ML); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
         if (H.big) { ctx.beginPath(); ctx.arc(x, y, 900, 0, TAU); ctx.strokeStyle = rgbaC(e.color, 0.12); ctx.lineWidth = 2; ctx.stroke(); } // the hour hand's reach
-        for (const [a, L, w] of this.handList(H, e.phase >= 2)) {
+        for (const [a, L0, w] of this.handList(H, e.phase >= 2)) {
+          const L = rayCover(x, y, a, L0);
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L);
           if (!on) { ctx.strokeStyle = e.color; ctx.globalAlpha = 0.3 + 0.3 * Math.sin(t * 40); ctx.lineWidth = 2; ctx.setLineDash([18, 12]); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
           else {
@@ -2972,14 +3031,18 @@ function teleportBoss(e) {
   if (dist(e.tpx, e.tpy, player.x, player.y) < 300) { const a = angTo(player.x, player.y, e.tpx, e.tpy); e.tpx = clamp(player.x + Math.cos(a) * 340, 220, ARENA_W - 220); e.tpy = clamp(player.y + Math.sin(a) * 340, 220, ARENA_H - 220); }
   explosion(e.x, e.y, e.color, 1.5); SFX.zap();
 }
+function newBossEntity(kind, x, y, hp, cycle = 0) { // shared by spawnBoss and the daily chimera's forms
+  const d = BOSS_DEFS[kind];
+  return { id: G.nextId++, type: 'boss', kind, def: d, boss: true, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: d.r, rot: 0, t: 0, seed: 0,
+    hp, maxHp: hp, speed: 60, color: d.color, color2: d.color2, xp: 0, score: 5000 * (cycle + 1), dmg: d.dmg * 1.2, elite: false, flash: 0, slow: 0, bladeCd: 0, dead: false,
+    phase: 1, atk: null, atkT: 0, seqI: 0, ultN: 0, wait: 1, intro: 2.4, cycle, mul: 1.08 + cycle * 0.12, fade: 0, spawnT: 0 };
+}
 function spawnBoss(kind, cycle) {
   // Boss HP follows the same curve as regular enemies (G.hpMul), so late bosses keep pace with the player's build.
   const d = BOSS_DEFS[kind], base = cycle ? Math.max(d.hp, BOSS_CYCLE_BASE) : d.hp;
   const hp = base * BOSS_HP_K * G.hpMul * (1 + cycle * BOSS_CYCLE_HP) * (BOSS_HP_ADJ[kind] ? BOSS_HP_ADJ[kind][Math.min(cycle, 1)] : 1) * (kind === 'prism' && cycle === 0 ? 0.6 : 1); // first Prism is a shorter intro boss
   const x = player.x < ARENA_W / 2 ? ARENA_W * 0.72 : ARENA_W * 0.28, y = ARENA_H / 2;
-  const e = { id: G.nextId++, type: 'boss', kind, def: d, boss: true, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: d.r, rot: 0, t: 0, seed: 0,
-    hp, maxHp: hp, speed: 60, color: d.color, color2: d.color2, xp: 0, score: 5000 * (cycle + 1), dmg: d.dmg * 1.2, elite: false, flash: 0, slow: 0, bladeCd: 0, dead: false,
-    phase: 1, atk: null, atkT: 0, seqI: 0, ultN: 0, wait: 1, intro: 2.4, cycle, mul: 1.08 + cycle * 0.12, fade: 0, spawnT: 0 };
+  const e = newBossEntity(kind, x, y, hp, cycle);
   G.enemies.push(e); G.boss = e;
   if (d.onSpawn) d.onSpawn(e);
   Grid.thue = d.hue; SFX.roar(); addShake(10); Cam.tzoom = 0.88;
@@ -2989,12 +3052,13 @@ function spawnBoss(kind, cycle) {
 }
 function updateBoss(e, dt) {
   const d = e.def;
+  if (e.chimera && chimeraCheck(e)) return; // daily chimera: a broken form hands over to a fresh body
   if (e.intro > 0) { e.intro -= dt; e.rot += dt * 2; steer(e, 0, 0, dt, 3); if (Math.random() < 0.5) Grid.force(e.x, e.y, -60, 400); return; }
   if (e.fade > 0) {
     e.fade -= dt;
     if (e.fade <= 0) { e.x = e.px = e.tpx; e.y = e.py = e.tpy; e.vx = e.vy = 0; explosion(e.x, e.y, e.color, 1.5); ringOfBullets(e.x, e.y, 16, 200 * e.mul, rand(TAU), { color: d.tpColor || '#ff3bd4' }); }
   }
-  if (e.phase === 1 && e.hp < e.maxHp * 0.5) {
+  if (!e.chimera && e.phase === 1 && e.hp < e.maxHp * 0.5) { // (a chimera's phase is set per form instead)
     e.phase = 2; e.wait = 1.3; resetAttackState(e);
     SFX.roar(); addShake(16); G.whiteFlash = 0.7; hitstop(0.12);
     for (let i = 0; i < 3; i++) ringFx(e.x, e.y, i ? e.color : '#ffffff', e.r, e.r + 200 + i * 150, 0.7, 8);
@@ -3002,7 +3066,7 @@ function updateBoss(e, dt) {
     G.banner = { text: 'PHASE II', sub: d.name.toLowerCase() + ' is enraged', t: 0, dur: 1.8, color: '#ff3b6b', boss: true };
     if (d.onPhase2) d.onPhase2(e);
   }
-  if (e.phase === 2 && e.hp < e.maxHp * 0.25) { // FINAL FORM: faster, deadlier, and a signature ultimate
+  if (!e.chimera && e.phase === 2 && e.hp < e.maxHp * 0.25) { // FINAL FORM: faster, deadlier, and a signature ultimate
     e.phase = 3; e.wait = 1.6; e.mul *= 1.12; e.ultN = 0; resetAttackState(e);
     SFX.roar(); SFX.boom(1.4); addShake(24); G.whiteFlash = 1; hitstop(0.25); G.slowmo = Math.max(G.slowmo, 0.8); Cam.tzoom = 0.84;
     for (let i = 0; i < 4; i++) ringFx(e.x, e.y, i % 2 ? e.color : '#ffffff', e.r, e.r + 300 + i * 220, 0.9 + i * 0.15, 10);
@@ -3015,20 +3079,23 @@ function updateBoss(e, dt) {
     lightning(e.x + Math.cos(a) * r0, e.y + Math.sin(a) * r0, e.x + Math.cos(a + rand(-0.5, 0.5)) * r1, e.y + Math.sin(a + rand(-0.5, 0.5)) * r1, pick(['#ffffff', e.color]));
   }
   d.update(e, dt);
+  if (e.atk === 'omen' || e.atk === 'release') { e.vx = e.vy = 0; } // the chimera holds still while OMEN charges (so its shadows stay put) and while it releases
   if (!e.atk) {
     e.wait -= dt;
     if (e.wait <= 0) { // phase III opens with the ultimate, then repeats it every third attack
-      e.atk = e.phase === 3 && e.ultN++ % 3 === 0 ? 'ultimate' : d.seq[e.seqI++ % d.seq.length]; e.atkT = 0; e.cd = 0;
+      e.atk = e.chimera && omenDue(e) ? 'omen' : e.chimera && releaseDue(e) ? 'release' : e.phase === 3 && e.ultN++ % 3 === 0 ? 'ultimate' : d.seq[e.seqI++ % d.seq.length]; e.atkT = 0; e.cd = 0;
       if (e.atk === 'ultimate') G.banner = { text: d.ult, sub: 'final form', t: 0, dur: 1.5, color: d.color === '#ffffff' ? '#3ff6ff' : d.color, small: true };
     }
   } else {
     e.atkT += dt;
-    if (d.attacks[e.atk](e, dt, e.atkT)) { e.atk = null; e.wait = e.phase === 3 ? 0.35 : e.phase === 2 ? 0.45 : 0.8; }
+    if (e.atk === 'omen' ? omenAttack(e, dt, e.atkT) : e.atk === 'release' ? releaseAttack(e, dt, e.atkT) : d.attacks[e.atk](e, dt, e.atkT)) {
+      e.atk = null; e.wait = (e.phase === 3 ? 0.35 : e.phase === 2 ? 0.45 : 0.8) * (e.chimera ? CHIMERA_WAIT : 1);
+    }
   }
 }
 // Per-attack scratch state shared by several bosses; cleared whenever a boss changes phase mid-attack.
 function resetAttackState(e) {
-  e.atk = null; e.beam = e.ch = e.lat = e.nd = e.ult = null;
+  e.atk = null; e.beam = e.ch = e.lat = e.nd = e.ult = e.om = null; e.rel = false;
   e.shots = e.tp = e.sm = e.webs = e.jn = e.hb = e.cd = 0;
 }
 // ---------- DIRECTOR: waves, spawn budget, telegraphed spawns ----------
@@ -3049,14 +3116,24 @@ const SIPHON_CAP = 0.25; // Siphon heals at most this share of max HP per wave
 const heartCap = n => n < 30 ? 4 : n < 60 ? 3 : 2; // random heart drops per wave (boss hearts don't count), so healing doesn't scale with kill count
 const Director = {
   phase: 'idle', budget: 0, spent: 0, cd: 0, betweenT: 0, trickle: 0, debut: [], live: 0,
-  startWave(n) {
-    G.wave = n; Meta.onWave(n);
+  scaling(n) { // enemy toughness, speed and damage for wave n
     const w = n - 1;
     G.hpMul = (1 + w * 0.14 + 0.005 * w * w) * (1 + Math.max(0, w - 30) * 0.02); // past wave 30 enemies toughen faster, keeping pace with late builds
     // Speeds keep creeping up after their early ramp so the late game never flattens out (docs/balance-report.md).
     G.spdMul = 1 + Math.min(0.3, w * 0.012) + clamp((w - 25) * 0.004, 0, 0.2);
     G.bspd = 1 + Math.min(0.35, w * 0.015) + clamp((w - 24) * 0.004, 0, 0.25);
     G.dmgMul = dmgMulFor(n); G.heartsWave = G.siphonWave = 0;
+  },
+  startDaily(D) { // the daily stage: no waves, just the chimera after a short count-in
+    G.wave = DAILY_WAVE; this.scaling(DAILY_WAVE); G.dmgMul = DAILY_DMG_MUL;
+    this.phase = 'daily'; this.boss = true; this.bossT = 2.8; this.budget = this.spent = this.live = 0; this.debut = [];
+    G.banner = { text: 'DAILY CHALLENGE', sub: D.key + '  ·  ' + D.name.toLowerCase(), t: 0, dur: 2.6, color: D.color, subColor: D.color };
+    Grid.thue = D.hue;
+  },
+  startWave(n) {
+    G.wave = n; Meta.onWave(n);
+    const w = n - 1;
+    this.scaling(n);
     this.spent = 0; this.cd = isEarly(n) ? EARLY.startCd : 1.2; this.phase = 'spawning'; this.trickle = 4; this.linger = 0;
     if (n % 5 === 0) {
       this.boss = true; this.budget = 0; this.debut = [];
@@ -3132,6 +3209,10 @@ const Director = {
     } else if (this.phase === 'between') {
       this.betweenT -= dt;
       if (this.betweenT <= 0) this.startWave(G.wave + 1);
+    } else if (this.phase === 'daily') {
+      let live = 0; for (const e of G.enemies) if (!e.def.summon && !e.boss) live++;
+      this.live = live;
+      if (this.bossT > 0 && (this.bossT -= dt) <= 0) spawnChimera(G.daily);
     }
   },
   clear() {
@@ -3158,6 +3239,356 @@ function updateSpawns(dt) {
     }
   }
 }
+// ---------- DAILY: one seeded boss stage a day — chimera boss, cover terrain, seeded loadout and drafts ----------
+// Everything about a day (the boss's four forms, its name, the mutator, the loadout, the arena) comes from makeDaily(date),
+// a pure function of the date, so every attempt that day faces the same stage. Dev flags: ?daily=YYYY-MM-DD, ?forms=a,b,c,d.
+const DAILY_WAVE = 15;                 // nominal wave: sets the toughness of anything the boss summons
+const DAILY_DMG_MUL = 1.1;             // every hit in the daily lands 10% harder than a normal wave-15 hit
+const CHIMERA_HP = 4500;               // per-form HP before the form step and the donor factor
+const CHIMERA_FORM_K = [1, 1.1, 1.2, 1.35];
+const CHIMERA_DONOR_K = { prism: 1.15, hive: 0.85, eclipse: 0.9, weaver: 0.95, binary: 0.62, seraph: 0.9, leviathan: 0.7, chronarch: 0.9, mirage: 0.7 }; // slow-to-hit forms get less HP
+const CHIMERA_P1_K = { seraph: 0.6 };     // extra HP factor for a donor fought at phase 1 (form I)
+const CHIMERA_P1_SPLIT = { seraph: 0.9 };  // ...and the form-HP fraction at which it moves on to its phase 2: Seraph's halo stops most shots, so it shatters early
+const CHIMERA_MUL = [1.12, 1.2, 1.32, 1.45]; // attack tempo per form: the SHELL eases you in, the CORE is the real test (a normal first-cycle boss: 1.08, ×1.12 in its final phase)
+const CHIMERA_PHASE = [1, 2, 2, 3];          // the donor phase each form fights at: form IV gets the ultimates
+const CHIMERA_WAIT = 0.7, CHIMERA_CONTACT = 1; // shorter breathers between attacks; body contact as hard as a normal boss's (cover makes it easy to get cornered)
+// A broken form scatters repair cells to collect (not on No Mercy); the SHELL break also drops a Hull Core (+max HP).
+const CELL_N = 3, CELL_HEAL = 0.12, CELL_LIFE = 15, CORE_HP = 20;
+// Kills (not the boss) can drop a repair cell too: the chance grows with the enemy's spawn cost (Swarmling ~2%, Linker ~20%),
+// elites ×2.5, at most KILL_CELL_CAP per form. Replaces the normal mode's kill hearts in the daily.
+const KILL_CELL_K = 0.05, KILL_CELL_MAX = 0.35, KILL_CELL_ELITE = 2.5, KILL_CELL_CAP = 3;
+// Each form brings its own escort, two of the regular enemy types themed to its donor. RELEASE (every 3rd attack, while
+// fewer than ESCORT_CAP are alive; every 4th attack) calls ESCORT_N of them in: form I only the first type, form II alternates, the CORE mixes
+// both and adds one elite per release.
+const CHIMERA_ESCORT = { prism: ['orbiter', 'splitter'], hive: ['fuse', 'carrier'], eclipse: ['pulsar', 'sniper'], weaver: ['linker', 'sniper'],
+  binary: ['linker', 'lancer'], seraph: ['warden', 'seeker'], leviathan: ['mine', 'fuse'], chronarch: ['lancer', 'sniper'], mirage: ['phantom', 'splitter'] };
+const ESCORT_N = [2, 3, 3, 4], ESCORT_CAP = [4, 5, 6, 7], RELEASE_EVERY = 4, RELEASE_T = 1.2;
+const OMEN_T = 2.2, OMEN_DMG = 35;           // OMEN: a telegraphed arena-wide pulse that only cover (or a dash) stops
+const OMEN_EVERY = 5, OMEN_EVERY_SUN = 3;     // ...every 5th attack (every 3rd on Second Sun)
+const DAILY_PAR = 210, DAILY_TIME_CAP = 360; // grade S needs a clear under par; the time bonus runs out at the cap
+const DAILY_EXCLUDE = new Set(['magnet', 'siphon']); // no XP and few kills in the daily: these would be dead cards
+const ROMAN = ['I', 'II', 'III', 'IV'];
+const D_START = { x: ARENA_W / 2, y: 1270 }, D_BOSS = { x: ARENA_W / 2, y: 420 };
+const DAILY_KEY = (() => { const v = QS.get('daily'); return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; })();
+const FORCE_FORMS = (QS.get('forms') || '').split(',').filter(k => BOSS_DEFS[k]);
+
+const dailyKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const todayKey = () => DAILY_KEY || dailyKey();
+const shiftKey = (key, days) => { const d = new Date(key + 'T12:00:00'); d.setDate(d.getDate() + days); return dailyKey(d); };
+function cyrb53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+function hslHex(h, s, l) {
+  s /= 100; l /= 100; const a = s * Math.min(l, 1 - l), k = n => (n + h / 30) % 12;
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+  return '#' + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, '0')).join('');
+}
+const DN_A = ['HOLLOW', 'NULL', 'CRIMSON', 'GILDED', 'SILENT', 'RADIANT', 'FERAL', 'ASTRAL', 'SHATTERED', 'ENDLESS', 'PALE', 'BURNING', 'SUNKEN', 'ELECTRIC'];
+const DN_B = ['SOVEREIGN', 'CHIMERA', 'HERALD', 'ARCHON', 'CHOIR', 'MONARCH', 'COLOSSUS', 'ENGINE', 'ORACLE', 'TYRANT', 'SAINT', 'MATRIARCH', 'PARAGON'];
+const DN_SUB = ['it wears what it killed', 'four hearts, one hunger', 'stitched from fallen stars', 'every shape it ever took', 'a mask over a mask',
+  'it remembers every fight', 'one name, four bodies', 'what the dark learned from you'];
+const MUTATORS = [
+  { id: 'overclock', name: 'Overclock', desc: 'The chimera attacks <b>15% faster</b>', mult: 1.2 },
+  { id: 'glass', name: 'Glass Day', desc: '<b>+30%</b> damage, <b>&minus;20%</b> max HP', mult: 1.15 },
+  { id: 'fortified', name: 'Fortified', desc: 'Cover has <b>double</b> HP', mult: 0.9 },
+  { id: 'quick', name: 'Quicksilver', desc: 'Dash cooldown <b>&minus;40%</b>', mult: 0.9 },
+  { id: 'sun', name: 'Second Sun', desc: '<b>OMEN</b> comes far more often', mult: 1.2 },
+  { id: 'nomercy', name: 'No Mercy', desc: '<b>No repair cells</b> when a form breaks', mult: 1.15 },
+];
+// Seeded loadout: two offence picks, one weapon, one defence, then six rarity-weighted picks from the daily pool.
+const DL_OFF = ['dmg', 'rate', 'multi', 'heavy', 'crit', 'critm', 'pierce'];
+const DL_WPN = ['missile', 'drone', 'arc', 'overcharge', 'blade', 'explode', 'ric', 'freeze', 'nova'];
+const DL_DEF = ['hp', 'regen', 'thorns', 'dashcd', 'speed'];
+function dailyLoadout(R) {
+  const n = {}, out = [];
+  const add = id => { const u = UP_BY_ID[id]; if ((n[id] || 0) >= u.max) return false; n[id] = (n[id] || 0) + 1; out.push(id); return true; };
+  const from = ids => { for (let k = 0; k < 30; k++) if (add(ids[Math.floor(R() * ids.length)])) return; };
+  from(DL_OFF); from(DL_OFF); from(DL_WPN); from(DL_DEF);
+  const pool = UPGRADES.filter(u => !u.req && !DAILY_EXCLUDE.has(u.id));
+  const ws = pool.map(u => RARITY[u.rar].w * (u.rar === 'epic' ? 1.6 : u.rar === 'rare' ? 1.25 : 1)), tot = ws.reduce((a, b) => a + b, 0);
+  for (let k = 0; out.length < 10 && k < 200; k++) {
+    let r = R() * tot, i = 0;
+    for (; i < pool.length - 1; i++) { r -= ws[i]; if (r <= 0) break; }
+    add(pool[i].id);
+  }
+  return out;
+}
+// Seeded arena: mirror-symmetric cover, kept clear of the start and the boss's spawn, with gaps wide enough for any boss.
+const ARENAS = [
+  { name: 'Monoliths', mix: [0.75, 0.1] }, { name: 'Bulwarks', mix: [0.15, 0.65] },
+  { name: 'Ruins', mix: [0.35, 0.3] }, { name: 'Crossroads', mix: [0.15, 0.35] }, // [pylon, wall] shares; the rest are blocks
+];
+const COVER_HP = { circ: 60, wall: 80, block: 90 };
+const coverBox = p => p.shape === 'circ' ? [p.r, p.r] : [p.hw, p.hh];
+function boxGap(a, b) {
+  const [aw, ah] = coverBox(a), [bw, bh] = coverBox(b);
+  return Math.hypot(Math.max(0, Math.abs(a.x - b.x) - aw - bw), Math.max(0, Math.abs(a.y - b.y) - ah - bh));
+}
+function pointGap(p, x, y) { const [w, h] = coverBox(p); return Math.hypot(Math.max(0, Math.abs(x - p.x) - w), Math.max(0, Math.abs(y - p.y) - h)); }
+function dailyTerrain(R) {
+  const A = ARENAS[Math.floor(R() * ARENAS.length)], pieces = [], want = 4 + Math.floor(R() * 3); // 4–6 mirrored pairs
+  const ok = p => {
+    const [w, h] = coverBox(p);
+    return p.x - w >= 150 && p.x + w <= ARENA_W - 150 && p.y - h >= 150 && p.y + h <= ARENA_H - 150
+      && pointGap(p, D_START.x, D_START.y) >= 240 && pointGap(p, D_BOSS.x, D_BOSS.y) >= 240 && pieces.every(q => boxGap(p, q) >= 170);
+  };
+  const make = () => {
+    const r = R();
+    if (r < A.mix[0]) return { shape: 'circ', kind: 'circ', r: Math.round(40 + R() * 12) };
+    if (r < A.mix[0] + A.mix[1]) { const L = Math.round(100 + R() * 32); return R() < 0.5 ? { shape: 'rect', kind: 'wall', hw: L, hh: 18 } : { shape: 'rect', kind: 'wall', hw: 18, hh: L }; }
+    const s = Math.round(42 + R() * 10); return { shape: 'rect', kind: 'block', hw: s, hh: s };
+  };
+  for (let tries = 0; pieces.length < want * 2 && tries < 600; tries++) {
+    const p = make(); p.x = Math.round(160 + R() * (ARENA_W / 2 - 160)); p.y = Math.round(160 + R() * (ARENA_H - 320));
+    const q = Object.assign({}, p, { x: ARENA_W - p.x });
+    if (ok(p) && ok(q) && boxGap(p, q) >= 170) pieces.push(p, q);
+  }
+  for (let tries = 0; tries < 40; tries++) { // a centrepiece on the mirror line, if one fits
+    const p = make(); p.x = ARENA_W / 2; p.y = Math.round(560 + R() * 480);
+    if (ok(p)) { pieces.push(p); break; }
+  }
+  for (const p of pieces) p.maxHp = COVER_HP[p.kind];
+  return { name: A.name, pieces };
+}
+function makeDaily(key) {
+  const seed = cyrb53('prismfall:' + key) >>> 0, R = mulberry32(seed), rp = a => a[Math.floor(R() * a.length)];
+  const order = BOSS_ORDER.slice();
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const hue = Math.floor(R() * 360);
+  const D = { key, seed, forms: FORCE_FORMS.length === 4 ? FORCE_FORMS.slice() : order.slice(0, 4), name: rp(DN_A) + ' ' + rp(DN_B), sub: rp(DN_SUB),
+    hue, color: hslHex(hue, 100, 64), mutator: rp(MUTATORS) };
+  D.loadout = dailyLoadout(R);
+  D.arena = dailyTerrain(R);
+  return D;
+}
+
+function startDaily() {
+  const D = G.daily = makeDaily(todayKey()), p = player, M = D.mutator.id;
+  G.seed = D.seed; RNG = mulberry32(D.seed);
+  p.x = p.px = D_START.x; p.y = p.py = D_START.y;
+  for (const id of D.loadout) { const u = UP_BY_ID[id]; if (stacks(id) < u.max) applyUpgrade(u); }
+  if (M === 'glass') { p.s.dmg *= 1.3; p.maxHp = Math.round(p.maxHp * 0.8); }
+  if (M === 'quick') p.s.dashCd *= 0.6;
+  p.hp = p.maxHp;
+  G.terrain = D.arena.pieces.map(q => makeCover(q, M === 'fortified' ? 2 : 1));
+  G.rerolls = 1; FX.clear();
+  Director.startDaily(D);
+  DailyStore.begin(D.key);
+}
+// Drafts: offer k (and each of its rerolls) comes from the day's seed, so it's the same on every attempt.
+function draftRng() {
+  if (G.mode !== 'daily' || !G.daily) return Math.random;
+  return mulberry32((G.daily.seed ^ Math.imul(G.draftN + 1, 0x9E3779B1) ^ Math.imul(G.draftRerolls + 1, 0x85EBCA6B)) >>> 0);
+}
+function draftTaken() { if (G.mode === 'daily') { G.draftN++; G.draftRerolls = 0; } }
+
+// The chimera: four donor bosses, one after another. SHELL (bar 1) holds forms I–II, CORE (bar 2) holds forms III–IV.
+// Each form is a fresh entity, so no donor's state leaks into the next; it keeps the id, so it stays one fight.
+function spawnChimera(D) {
+  const C = G.chimera = { D, form: 0, bar: 0, color: D.color, atkN: 0, t0: G.time, formT: [], killCells: 0, killCellsTotal: 0,
+    hpF: D.forms.map((k, i) => Math.round(CHIMERA_HP * CHIMERA_FORM_K[i] * (CHIMERA_DONOR_K[k] || 1) * (CHIMERA_PHASE[i] === 1 && CHIMERA_P1_K[k] || 1))) };
+  const e = chimeraBody(null, 0, D_BOSS.x, D_BOSS.y);
+  SFX.roar(); addShake(10); Cam.tzoom = 0.88;
+  G.banner = { text: D.name, sub: 'form I  ·  ' + BOSS_DEFS[D.forms[0]].name.toLowerCase() + ' aspect', t: 0, dur: 3, color: D.color, boss: true };
+  for (let i = 0; i < 3; i++) ringFx(e.x, e.y, D.color, 10, 300 + i * 120, 0.8 + i * 0.2, 6);
+  return e;
+}
+function chimeraBody(old, f, x, y) {
+  const C = G.chimera, kind = C.D.forms[f], d = BOSS_DEFS[kind], bar = f < 2 ? 0 : 1, maxHp = bar ? C.hpF[2] + C.hpF[3] : C.hpF[0] + C.hpF[1];
+  const e = newBossEntity(kind, x, y, f % 2 ? C.hpF[f] : maxHp); // the second form of a bar starts at its notch (overflow is lost)
+  if (old) { e.id = old.id; e.px = old.px; e.py = old.py; }
+  e.maxHp = maxHp; e.chimera = C; C.form = f; C.bar = bar; C.formT.push(G.time);
+  e.phase = CHIMERA_PHASE[f]; e.mul = CHIMERA_MUL[f] * (C.D.mutator.id === 'overclock' ? 1.15 : 1);
+  e.dmg = d.dmg * 1.2 * CHIMERA_CONTACT; e.score = 0;
+  G.enemies.push(e); G.boss = e;
+  const n0 = FX.texts.length; // donors caption their own phase changes; the chimera's banners replace them
+  if (d.onSpawn) d.onSpawn(e);
+  if (e.phase >= 2 && d.onPhase2) d.onPhase2(e);
+  if (e.phase >= 3 && d.onPhase3) d.onPhase3(e);
+  FX.texts.splice(n0);
+  Grid.thue = d.hue;
+  return e;
+}
+function chimeraCheck(e) {
+  if (e.intro > 0 || e.dead) return false;
+  const C = e.chimera, f = C.form;
+  if ((f === 0 && e.hp <= C.hpF[1]) || (f === 1 && e.hp <= 0) || (f === 2 && e.hp <= C.hpF[3])) { chimeraShift(e, f + 1); return true; }
+  const split = f === 0 && e.phase === 1 && CHIMERA_P1_SPLIT[e.kind];
+  if (split && e.hp - C.hpF[1] < C.hpF[0] * split) { // a donor whose phase 1 can't carry a whole form moves on to its phase 2 inside form I
+    const d = e.def; e.phase = 2; e.wait = 1.3; resetAttackState(e);
+    SFX.roar(); addShake(12); G.whiteFlash = 0.5; hitstop(0.1); Grid.force(e.x, e.y, 900, 600);
+    for (let i = 0; i < 3; i++) ringFx(e.x, e.y, i ? e.color : '#ffffff', e.r, e.r + 200 + i * 150, 0.7, 8);
+    for (const b of G.eBullets) b.life = Math.min(b.life, 0.05);
+    if (d.onPhase2) d.onPhase2(e);
+  }
+  return false;
+}
+function chimeraShed(e) { // everything the old form left in the world goes with it
+  resetAttackState(e);
+  if (e.twin && !e.twin.dead) { const T = e.twin; T.dead = true; explosion(T.x, T.y, T.color, 1.6); shatter(T.x, T.y, T.r, 8, e.rot, T.color, 0, 0, 1.6); }
+  if (e.parts) e.parts.forEach((T, i) => { if (T.dead) return; T.dead = true; after(0.03 + i * 0.04, () => { explosion(T.x, T.y, T.color || e.color, 0.9); SFX.pop(T.x, 1.2); }); });
+  for (const o of G.enemies) if (o.puppet && (o.link === e || o.link0 === e)) o.dead = true;
+  G.cage = null;
+  if (G.tstop > 0) { G.tstop = 0; Sound.muffle(false); }
+}
+function chimeraShift(old, f) {
+  const C = G.chimera, D = C.D, x = old.x, y = old.y, big = f === 2;
+  chimeraShed(old); old.dead = true;
+  shatter(x, y, old.r * 1.6, 10, old.rot, old.color, 0, 0, 2.2); explosion(x, y, old.color, 3); explosion(x, y, '#ffffff', 1.6);
+  for (let i = 0; i < 4; i++) ringFx(x, y, i % 2 ? C.color : '#ffffff', old.r, old.r + 260 + i * 200, 0.8 + i * 0.12, 9);
+  Grid.force(x, y, 1500, 1000); addShake(big ? 28 : 20); G.whiteFlash = big ? 1 : 0.7; hitstop(0.18); G.slowmo = Math.max(G.slowmo, 0.6);
+  SFX.roar(); SFX.boom(big ? 1.6 : 1.2);
+  for (const b of G.eBullets) sparks(b.x, b.y, C.color, 1, 90, 1.5, 0.3);
+  G.eBullets.length = 0;
+  for (const m of G.enemies) if (!m.boss && !m.dead) { m.dead = true; explosion(m.x, m.y, m.color, 0.7); } // the shockwave clears the brood
+  G.spawns.length = 0; // and escorts still on their way in
+  G.chimera.killCells = 0; // a fresh allowance of kill-dropped repair cells for the new form
+  chimeraBody(old, f, x, y);
+  const nm = BOSS_DEFS[D.forms[f]].name.toLowerCase() + ' aspect';
+  G.banner = big ? { text: 'SHELL SHATTERED', sub: 'form III  ·  ' + nm, t: 0, dur: 2.6, color: C.color, boss: true }
+    : f === 3 ? { text: 'FINAL FORM', sub: 'form IV  ·  ' + nm, t: 0, dur: 2.6, color: '#ffffff', boss: true }
+      : { text: 'FORM ' + ROMAN[f], sub: nm, t: 0, dur: 2.2, color: C.color, boss: true };
+  dropRepairs(x, y, f);
+  Cam.tzoom = f === 3 ? 0.84 : 0.88;
+  after(1.8, () => { if (G.mode === 'daily' && player.alive) G.levelQueue++; }); // a draft, once the break and its banner have landed
+}
+function chimeraDeath(e) {
+  const C = e.chimera; G.dailyWinT = G.time; player.inv = 99;
+  for (const m of G.enemies) if (!m.boss && !m.dead) { m.dead = true; explosion(m.x, m.y, m.color, 0.8); }
+  G.spawns.length = 0;
+  G.banner = { text: 'CHALLENGE CLEARED', sub: C.D.name.toLowerCase() + ' destroyed', t: 0, dur: 3.2, color: C.color, boss: true };
+  Grid.thue = C.D.hue;
+  after(3.4, () => { if (G.mode !== 'daily' || G.state === 'dead') return; G.dailyResult = dailyResult(true); setState('dead'); });
+}
+function dropRepairs(x, y, f) { // a broken form spills repair cells (fling them toward the player so they're reachable) and, at the SHELL break, its Hull Core
+  const C = G.chimera, toP = angTo(x, y, player.x, player.y);
+  if (C.D.mutator.id !== 'nomercy') for (let i = 0; i < CELL_N; i++) {
+    const a = toP + (i - (CELL_N - 1) / 2) * 0.75 + rand(-0.2, 0.2), s = rand(1500, 2400), q = spawnPickup('cell', x, y, 0);
+    q.vx = Math.cos(a) * s; q.vy = Math.sin(a) * s;
+  }
+  if (f === 2) { const a = toP + rand(-0.4, 0.4), q = spawnPickup('core', x, y, 0); q.vx = Math.cos(a) * 700; q.vy = Math.sin(a) * 700; }
+}
+function dailyKillDrop(e) { // a slain escort may leave a repair cell: likelier the tougher it was
+  const C = G.chimera, d = e.def;
+  if (!C || e.boss || e.puppet || d.summon || C.killCells >= KILL_CELL_CAP) return;
+  const p = Math.min(KILL_CELL_MAX, KILL_CELL_K * (d.cost || 0)) * (e.elite ? KILL_CELL_ELITE : 1);
+  if (!chance(Math.min(0.75, p))) return;
+  C.killCells++; C.killCellsTotal++;
+  spawnPickup('cell', e.x, e.y, 0).fromKill = true;
+}
+function releaseDue(e) { const C = e.chimera; return C.atkN % RELEASE_EVERY === 2 && Director.live < ESCORT_CAP[C.form]; }
+function releaseAttack(e, dt, t) { // RELEASE: the chimera calls in its form's escort
+  const C = e.chimera;
+  if (!e.rel) {
+    e.rel = true;
+    const [A, B] = CHIMERA_ESCORT[e.kind] || ['drifter', 'drifter'], n = ESCORT_N[C.form], a0 = rand(TAU);
+    for (let i = 0; i < n; i++) {
+      const type = C.form === 0 ? A : C.form === 1 ? (i % 2 ? B : A) : chance(0.5) ? A : B;
+      let x = 0, y = 0;
+      for (let k = 0; k < 8; k++) { // a clear spot around the body, off the walls and out of cover
+        const a = a0 + i * TAU / n + rand(-0.3, 0.3), r = rand(160, 260) + e.r * 0.5;
+        x = clamp(e.x + Math.cos(a) * r, 60, ARENA_W - 60); y = clamp(e.y + Math.sin(a) * r, 60, ARENA_H - 60);
+        if (!coverAt(x, y, ENEMY_DEFS[type].r + 8)) break;
+      }
+      queueSpawn(type, x, y, 0.9 + i * 0.08, { elite: C.form >= 2 && i === 0 });
+    }
+    for (let i = 0; i < 3; i++) ringFx(e.x, e.y, i ? C.color : '#ffffff', e.r, e.r + 120 + i * 90, 0.5 + i * 0.1, 5);
+    Grid.force(e.x, e.y, 700, 500); SFX.spawn(e.x); addShake(5);
+    floatText(e.x, e.y - e.r - 40, 'RELEASE', C.color, 18, 1.1);
+  }
+  if (t > RELEASE_T) { e.rel = false; return true; }
+  return false;
+}
+function omenDue(e) { const C = e.chimera; return ++C.atkN % (C.D.mutator.id === 'sun' ? OMEN_EVERY_SUN : OMEN_EVERY) === 0; }
+function omenAttack(e, dt, t) { // OMEN: a ring closes on the chimera, then a pulse hits everything it can see
+  const C = e.chimera;
+  if (!e.om) {
+    e.om = { fired: false }; SFX.charge(OMEN_T); SFX.roar();
+    G.banner = { text: 'TAKE COVER', sub: 'omen', t: 0, dur: OMEN_T, color: C.color, warn: true, small: true };
+  }
+  if (!e.om.fired) {
+    if (Math.random() < 0.5) Grid.force(e.x + rand(-900, 900), e.y + rand(-700, 700), -140, 260);
+    if (t >= OMEN_T) {
+      e.om.fired = true;
+      hurtPlayer(OMEN_DMG, e.x, e.y); // line of sight: cover blocks it, and a dash phases through it
+      for (const p of G.terrain) if (p.down <= 0) damageCover(p, p.maxHp * 0.35);
+      ringFx(e.x, e.y, C.color, e.r, 2600, 0.9, 16); ringFx(e.x, e.y, '#ffffff', e.r, 2000, 0.7, 6);
+      Grid.force(e.x, e.y, 1800, 2600); addShake(18); G.whiteFlash = Math.max(G.whiteFlash, 0.45); SFX.boom(1.3); SFX.blast(e.x);
+    }
+  }
+  if (t > OMEN_T + 0.7) { e.om = null; return true; } // cleared so the next OMEN charges afresh
+  return false;
+}
+function drawChimera(e, x, y) { // the chimera's own marks over the donor's body: four form arcs, the shift chrysalis, the OMEN ring
+  const C = e.chimera, t = G.time, col = C.color, R = Math.max(e.r * 1.5, 56) + 14;
+  for (let i = 0; i < 4; i++) {
+    const a0 = t * 0.5 + i * TAU / 4 + 0.14, a1 = a0 + TAU / 4 - 0.28;
+    ctx.beginPath(); ctx.arc(x, y, R, a0, a1);
+    if (i < C.form) { ctx.strokeStyle = rgbaC(col, 0.18); ctx.lineWidth = 1.5; ctx.setLineDash([4, 8]); ctx.stroke(); ctx.setLineDash([]); }
+    else if (i === C.form) neonStroke(col, 2.6);
+    else { ctx.strokeStyle = rgbaC(col, 0.5); ctx.lineWidth = 2; ctx.stroke(); }
+    const pa = a0 - 0.14; polyPath(x + Math.cos(pa) * R, y + Math.sin(pa) * R, i === C.form ? 7 : 4.5, 4, pa);
+    ctx.fillStyle = i < C.form ? rgbaC(col, 0.2) : i === C.form ? '#ffffff' : col; ctx.fill();
+  }
+  ctx.globalAlpha = 0.4; ctx.lineWidth = 1.5; // chromatic ghosts of the ring
+  ctx.beginPath(); ctx.arc(x + 3, y, R + 7, -t * 0.7, -t * 0.7 + 2.2); ctx.strokeStyle = '#ff3b6b'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x - 3, y, R + 7, -t * 0.7 + Math.PI, -t * 0.7 + Math.PI + 2.2); ctx.strokeStyle = '#3bd8ff'; ctx.stroke(); ctx.globalAlpha = 1;
+  if (e.intro > 0) { // chrysalis: rings close in while the new form takes shape
+    const k = clamp(e.intro / 2.4, 0, 1);
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(x, y, R + 30 + k * 280 * (1 - i * 0.25), 0, TAU); ctx.strokeStyle = rgbaC(i % 2 ? '#ffffff' : col, 0.55 * k); ctx.lineWidth = 3 - i * 0.7; ctx.stroke(); }
+    drawGlow(x, y, R * 2.4, col, 0.5 * k);
+  }
+  if (e.om && !e.om.fired) {
+    const k = clamp(e.atkT / OMEN_T, 0, 1), r = lerp(1500, R, easeOut(k));
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.strokeStyle = col; ctx.globalAlpha = 0.35 + 0.5 * k; ctx.lineWidth = 3 + 7 * k; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, (r + R) / 2, 0, TAU); ctx.setLineDash([12, 12]); ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.4 * k; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = 1; drawGlow(x, y, R * (1.5 + 2 * k), col, 0.3 + 0.5 * k, true);
+  }
+}
+
+// Results and the per-day record (kept for 30 days) with a streak of consecutive cleared days.
+const DAILY_RANK = 'SABCDF', GRADE_COL = { S: '#ffe94a', A: '#3ff6ff', B: '#7dff5a', C: '#ffb13b', D: '#ff7a59', F: '#ff3b6b' };
+const DailyStore = {
+  load() { const d = Store.get('daily', null); return d && d.days ? d : { days: {}, streak: 0, lastClear: null }; },
+  rec(S, key) { return S.days[key] || (S.days[key] = { attempts: 0, best: 0, grade: null, time: null, cleared: false }); },
+  tracking() { return !AUTOTEST && !BENCH && !G.god && !FORCE_FORMS.length; },
+  save(S) { const keys = Object.keys(S.days).sort(); while (keys.length > 30) delete S.days[keys.shift()]; Store.set('daily', S); },
+  streakOf(S, key) { return S.lastClear === key || S.lastClear === shiftKey(key, -1) ? S.streak : 0; },
+  begin(key) { if (!this.tracking()) return; const S = this.load(); this.rec(S, key).attempts++; this.save(S); },
+  finish(key, R) {
+    const S = this.load(), r = this.rec(S, key), out = { newBest: R.score > r.best && R.score > 0 };
+    if (this.tracking()) {
+      if (R.score > r.best) r.best = R.score;
+      if (!r.grade || DAILY_RANK.indexOf(R.grade) < DAILY_RANK.indexOf(r.grade)) r.grade = R.grade;
+      if (R.win && (!r.time || R.time < r.time)) r.time = R.time;
+      if (R.win && !r.cleared) { r.cleared = true; S.streak = S.lastClear === shiftKey(key, -1) ? S.streak + 1 : S.lastClear === key ? S.streak : 1; S.lastClear = key; }
+      this.save(S);
+    }
+    return Object.assign(out, { rec: r, streak: this.streakOf(S, key) });
+  },
+};
+function chimeraProg() { // share of the chimera's total HP (all four forms) removed so far
+  const C = G.chimera, b = G.boss; if (!C) return 0;
+  const total = C.hpF.reduce((a, x) => a + x, 0), bar0 = C.hpF[0] + C.hpF[1], hp = b && b.chimera ? Math.max(0, b.hp) : 0;
+  return clamp((C.bar === 0 ? bar0 - hp : total - hp) / total, 0, 1);
+}
+function dailyResult(win) {
+  const D = G.daily, C = G.chimera;
+  const prog = win ? 1 : chimeraProg(), time = C ? (G.dailyWinT || G.time) - C.t0 : 0, dmgK = G.dmgTaken / player.maxHp;
+  let score, grade;
+  if (win) {
+    score = 100000 + Math.max(0, DAILY_TIME_CAP - time) * 200 + (G.hits === 0 ? 25000 : 0) - Math.min(1.5, dmgK) * 20000;
+    grade = dmgK < 0.35 && time < DAILY_PAR ? 'S' : dmgK < 1 ? 'A' : 'B';
+  } else { score = 50000 * prog; grade = !C ? 'F' : C.form >= 3 ? 'C' : C.form >= 2 ? 'D' : 'F'; }
+  score = Math.max(0, Math.round(score * D.mutator.mult));
+  const R = { win, score, grade, time, prog, form: C ? C.form : -1, dmgK, hits: G.hits };
+  return Object.assign(R, DailyStore.finish(D.key, R));
+}
+
 // ---------- COMBAT: damage, kills, drops, XP, combo ----------
 G.timers = [];
 const after = (t, fn) => G.timers.push({ t, fn });
@@ -3197,7 +3628,7 @@ function damageEnemy(e, dmg, crit, sx, sy, o = {}) {
     if (e.slow <= 0) { SFX.freeze(); sparks(e.x, e.y, COL.freeze, 6, 160, 1.6, 0.4); }
     e.slow = 1.7;
   }
-  if (e.hp <= 0) killEnemy(e, sx, sy);
+  if (e.hp <= 0) { if (e.chimera && e.chimera.form < 3) e.hp = 0; else killEnemy(e, sx, sy); } // only the chimera's last form can die
 }
 function onBulletHit(b, e) {
   const P = player.s;
@@ -3236,13 +3667,14 @@ function killEnemy(e, sx, sy) {
   shatter(e.x, e.y, e.r, SHATTER_SIDES[e.type] || 5, e.rot, e.color, e.vx, e.vy, e.elite ? 1.5 : 1);
   SFX.pop(e.x, sz); addShake(e.elite ? 5 : 1.2);
   // drops
-  let xp = e.xp;
+  let xp = G.mode === 'daily' ? 0 : e.xp; // the daily has no levels: drafts between forms replace them
   while (xp > 0) {
     const v = xp >= 25 ? 25 : xp >= 5 ? 5 : 1; xp -= v;
     spawnPickup('xp', e.x + rand(-e.r, e.r) * 0.5, e.y + rand(-e.r, e.r) * 0.5, v);
   }
-  if (!e.boss && G.heartsWave < heartCap(G.wave) && (e.elite ? chance(0.4) : chance(0.012))) { G.heartsWave++; spawnPickup('heart', e.x, e.y, 0); }
-  if (!e.boss && chance(0.005)) spawnPickup('magnet', e.x, e.y, 0);
+  if (G.mode === 'daily') dailyKillDrop(e);
+  else if (!e.boss && G.heartsWave < heartCap(G.wave) && (e.elite ? chance(0.4) : chance(0.012))) { G.heartsWave++; spawnPickup('heart', e.x, e.y, 0); }
+  if (!e.boss && G.mode !== 'daily' && chance(0.005)) spawnPickup('magnet', e.x, e.y, 0);
   if (player.s.siphon > 0 && G.siphonWave < player.maxHp * SIPHON_CAP && chance(0.25)) G.siphonWave += healPlayer(player.s.siphon); // capped per wave so late kill counts don't out-heal everything
   if (e.def.onDeath) e.def.onDeath(e);
   if (e.boss) bossDeath(e);
@@ -3260,6 +3692,7 @@ function bossDeath(e) {
   for (let i = 0; i < 9; i++) after(0.08 + i * 0.11, () => { const a = rand(TAU), r = rand(20, 110); explosion(e.x + Math.cos(a) * r, e.y + Math.sin(a) * r, pick([e.color, '#ffffff', '#ff3bd4', '#3ff6ff']), 2); SFX.pop(e.x, 2); });
   after(1.1, () => { for (let i = 0; i < 4; i++) ringFx(e.x, e.y, i % 2 ? e.color : '#fff', 20, 900 + i * 200, 1.2, 10); Grid.force(e.x, e.y, 1400, 1100); SFX.boom(1.2); });
   for (const b of G.eBullets) { sparks(b.x, b.y, COL.crit, 1, 90, 1.5, 0.4); G.score += 5; b.life = 0; }
+  if (e.chimera) return chimeraDeath(e);
   const shards = 26 + G.wave;
   for (let i = 0; i < shards; i++) { const p = spawnPickup('xp', e.x, e.y, i % 6 === 0 ? 5 : 1); const a = rand(TAU), s = rand(150, 650); p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s; }
   spawnPickup('xp', e.x, e.y, 25); spawnPickup('heart', e.x + 30, e.y, 0); spawnPickup('heart', e.x - 30, e.y, 0);
@@ -3268,11 +3701,12 @@ function bossDeath(e) {
 }
 
 // Pickups
+const COL_CELL = '#5dffb0', COL_CORE = '#ffd34a'; // daily stage: repair cell, Hull Core
 function spawnPickup(kind, x, y, val) {
   const a = rand(TAU), s = rand(40, 140);
   const p = { kind, x, y, px: x, py: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, val, t: 0, vacuum: false, pull: 0,
-    r: kind === 'xp' ? (val >= 25 ? 9 : val >= 5 ? 7 : 5) : 11,
-    color: kind === 'xp' ? (val >= 25 ? COL.xp3 : val >= 5 ? COL.xp2 : COL.xp) : kind === 'heart' ? COL.heart : COL.magnet };
+    r: kind === 'xp' ? (val >= 25 ? 9 : val >= 5 ? 7 : 5) : kind === 'core' ? 18 : kind === 'cell' ? 14 : 11,
+    color: kind === 'xp' ? (val >= 25 ? COL.xp3 : val >= 5 ? COL.xp2 : COL.xp) : kind === 'heart' ? COL.heart : kind === 'cell' ? COL_CELL : kind === 'core' ? COL_CORE : COL.magnet };
   G.pickups.push(p);
   if (G.pickups.length > 420) { const old = G.pickups.findIndex(q => q.kind === 'xp'); if (old >= 0) { gainXp(G.pickups[old].val); G.pickups.splice(old, 1); } }
   return p;
@@ -3295,6 +3729,12 @@ function collectPickup(q) {
   } else if (q.kind === 'heart') {
     const h = healPlayer(p.maxHp * 0.22); SFX.heal(); floatText(p.x, p.y - 30, '+' + Math.round(h) + ' HP', COL.heart, 18);
     ringFx(p.x, p.y, COL.heart, 10, 80, 0.4, 4);
+  } else if (q.kind === 'cell') {
+    const h = healPlayer(p.maxHp * CELL_HEAL); SFX.heal(); floatText(p.x, p.y - 30, '+' + Math.round(h) + ' HP', COL_CELL, 18);
+    ringFx(p.x, p.y, COL_CELL, 10, 90, 0.4, 4);
+  } else if (q.kind === 'core') {
+    p.maxHp += CORE_HP; p.hp += CORE_HP; SFX.levelUp(); floatText(p.x, p.y - 34, '+' + CORE_HP + ' MAX HULL', COL_CORE, 24, 1.6);
+    ringFx(p.x, p.y, COL_CORE, 10, 320, 0.7, 8); ringFx(p.x, p.y, '#ffffff', 10, 200, 0.5, 3); Grid.force(p.x, p.y, 700, 380);
   } else if (q.kind === 'magnet') {
     for (const o of G.pickups) if (o.kind === 'xp') o.vacuum = true;
     SFX.levelUp(); floatText(p.x, p.y - 30, 'MAGNET', COL.magnet, 20); ringFx(p.x, p.y, COL.magnet, 10, 400, 0.6, 6);
@@ -3311,9 +3751,11 @@ function updateEnemies(dt) {
     if (!e.puppet) { e.px = e.x; e.py = e.y; } // puppets are positioned (and interpolated) by their primary
     e.t += dt; e.flash -= dt; e.slow -= dt; e.bladeCd -= dt;
     if (e.puppet) { } else if (e.boss) updateBoss(e, dt); else e.def.update(e, dt);
+    if (e.dead) continue; // a chimera form that just broke
     const sf = e.slow > 0 ? 0.4 : 1;
     e.x += (e.vx * sf + e.kx) * dt; e.y += (e.vy * sf + e.ky) * dt; e.kx *= kd; e.ky *= kd;
     e.x = clamp(e.x, e.r, ARENA_W - e.r); e.y = clamp(e.y, e.r, ARENA_H - e.r);
+    if (G.terrain.length && !e.puppet && !(e.fade > 0)) coverCollide(e, dt);
     // soft separation so crowds spread into readable shapes
     if (!e.boss) {
       egrid.query(e.x, e.y, e.r * 2, QBUF);
@@ -3414,6 +3856,13 @@ function updateEnemyBullets(dt) {
     const b = B[i];
     b.px = b.x; b.py = b.y;
     if (!frozen) moveEnemyBullet(b, dt, p);
+    if (G.terrain.length && !(b.kind === 3 && !b.released)) { // daily stage: cover soaks enemy fire (and slowly breaks)
+      const c = coverAt(b.x, b.y, b.r);
+      if (c) {
+        damageCover(c, b.kind === 2 ? 3 : b.kind === 1 ? 4 : 1); if (Math.random() < 0.5) sparks(b.x, b.y, b.color, 3, 160, 1.4, 0.2);
+        B[i] = B[B.length - 1]; B.pop(); continue;
+      }
+    }
     let dead = false;
     if (b.kind === 1) { // mine
       const armed = b.t > b.arm;
@@ -3477,20 +3926,23 @@ function updatePickups(dt) {
   for (let i = Q.length - 1; i >= 0; i--) {
     const q = Q[i]; q.px = q.x; q.py = q.y; q.t += dt;
     const d = dist(q.x, q.y, p.x, p.y);
-    if (p.alive && (q.vacuum || d < mag || (q.kind !== 'xp' && d < 60))) {
+    const keep = q.kind === 'cell' && p.hp >= p.maxHp; // a repair cell waits on the ground until you need it
+    if (p.alive && !keep && (q.vacuum || d < mag || (q.kind !== 'xp' && d < 60))) {
       q.pull += dt;
       const a = angTo(q.x, q.y, p.x, p.y), s = 260 + q.pull * 1400;
       q.vx += (Math.cos(a) * s - q.vx) * Math.min(1, dt * 9); q.vy += (Math.sin(a) * s - q.vy) * Math.min(1, dt * 9);
     } else { q.vx *= 0.9; q.vy *= 0.9; }
     q.x = clamp(q.x + q.vx * dt, 10, ARENA_W - 10); q.y = clamp(q.y + q.vy * dt, 10, ARENA_H - 10);
-    if (p.alive && d < p.r + q.r + 6 && q.t > 0.15) { collectPickup(q); Q.splice(i, 1); }
-    else if (q.kind === 'heart' && q.t > 25) Q.splice(i, 1);
+    if (G.terrain.length) terrainPush(q, q.r);
+    if (p.alive && !keep && d < p.r + q.r + 6 && q.t > 0.15) { collectPickup(q); Q.splice(i, 1); }
+    else if ((q.kind === 'heart' && q.t > 25) || (q.kind === 'cell' && q.t > CELL_LIFE)) Q.splice(i, 1);
   }
 }
 
 function updateCombat(dt) {
   for (let i = G.timers.length - 1; i >= 0; i--) { const t = G.timers[i]; t.t -= dt; if (t.t <= 0) { G.timers.splice(i, 1); t.fn(); } }
   updateSpawns(dt);
+  if (G.terrain.length) updateTerrain(dt);
   updateEnemies(dt);
   updateBlades(dt);
   updateHiveLink(dt);
@@ -3499,6 +3951,184 @@ function updateCombat(dt) {
   updatePickups(dt);
   if (G.comboTimer > 0) { G.comboTimer -= dt; if (G.comboTimer <= 0) G.combo = 0; }
 }
+// ---------- TERRAIN: destructible cover (daily stage only — G.terrain is empty otherwise, so every hook is a no-op) ----------
+// Pieces are circles (pylons) or axis-aligned boxes (walls, blocks). They're solid to ships, soak enemy bullets, and block
+// any boss hazard whose source can't see you (hurtPlayer's line-of-sight check). Broken pieces regrow once nothing sits on them.
+const COVER_COL = '#7cc8ff', COVER_REGROW = 9, COVER_BEAM = 14, COVER_GRIND = 20;
+function makeCover(q, k = 1) {
+  const p = Object.assign({}, q, { maxHp: q.maxHp * k, hp: q.maxHp * k, down: 0, flash: 0, regrowT: COVER_REGROW, lastBlock: -9, rot: rand(TAU) });
+  p.cracks = Array.from({ length: 6 }, () => crackLine(p));
+  return p;
+}
+function crackLine(p) { // a jagged line from the rim toward the middle, in piece-local coordinates
+  const [w, h] = coverBox(p), a = rand(TAU), s = Math.min(w, h);
+  let x = Math.cos(a) * w * 0.96, y = Math.sin(a) * h * 0.96;
+  if (p.shape === 'rect') { const k = 0.96 * Math.min(w / Math.max(1e-3, Math.abs(Math.cos(a))), h / Math.max(1e-3, Math.abs(Math.sin(a)))); x = Math.cos(a) * k; y = Math.sin(a) * k; }
+  const pts = [[x, y]];
+  for (let i = 0; i < 3; i++) {
+    const d = Math.atan2(-y, -x) + rand(-0.8, 0.8), l = s * rand(0.28, 0.5) + 5;
+    x = clamp(x + Math.cos(d) * l, -w, w); y = clamp(y + Math.sin(d) * l, -h, h); pts.push([x, y]);
+  }
+  return pts;
+}
+function coverOverlaps(p, x, y, r) {
+  if (p.shape === 'circ') return dist2(x, y, p.x, p.y) < (p.r + r) ** 2;
+  const cx = clamp(x, p.x - p.hw, p.x + p.hw), cy = clamp(y, p.y - p.hh, p.y + p.hh);
+  return dist2(x, y, cx, cy) < r * r;
+}
+function coverAt(x, y, r) { for (const p of G.terrain) if (p.down <= 0 && coverOverlaps(p, x, y, r)) return p; return null; }
+function terrainPush(o, r) { // push a circle out of every solid piece
+  for (const p of G.terrain) {
+    if (p.down > 0) continue;
+    if (p.shape === 'circ') {
+      const dx = o.x - p.x, dy = o.y - p.y, rr = p.r + r, d2 = dx * dx + dy * dy;
+      if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2); if (d < 1e-3) { o.y = p.y + rr; continue; }
+      o.x = p.x + dx / d * rr; o.y = p.y + dy / d * rr;
+    } else {
+      const cx = clamp(o.x, p.x - p.hw, p.x + p.hw), cy = clamp(o.y, p.y - p.hh, p.y + p.hh), dx = o.x - cx, dy = o.y - cy, d2 = dx * dx + dy * dy;
+      if (d2 >= r * r) continue;
+      if (d2 > 1e-6) { const d = Math.sqrt(d2); o.x = cx + dx / d * r; o.y = cy + dy / d * r; }
+      else { // the centre is inside the box: leave by the nearest face
+        const l = o.x - (p.x - p.hw), rt = p.x + p.hw - o.x, t = o.y - (p.y - p.hh), b = p.y + p.hh - o.y, m = Math.min(l, rt, t, b);
+        if (m === l) o.x = p.x - p.hw - r; else if (m === rt) o.x = p.x + p.hw + r; else if (m === t) o.y = p.y - p.hh - r; else o.y = p.y + p.hh + r;
+      }
+    }
+  }
+  o.x = clamp(o.x, r, ARENA_W - r); o.y = clamp(o.y, r, ARENA_H - r);
+}
+let rayPiece = null; // the piece the last ray query stopped at (null if none)
+function rayDist(x, y, dx, dy, L) { // distance along a unit ray to the first solid piece, or L; pieces containing the origin don't count
+  let best = L; rayPiece = null;
+  for (const p of G.terrain) {
+    if (p.down > 0) continue;
+    let t;
+    if (p.shape === 'circ') {
+      const ox = x - p.x, oy = y - p.y, b = ox * dx + oy * dy, c = ox * ox + oy * oy - p.r * p.r;
+      if (c <= 0) continue;
+      const disc = b * b - c; if (disc < 0) continue;
+      t = -b - Math.sqrt(disc);
+    } else {
+      let t0 = -Infinity, t1 = Infinity;
+      for (const [o, d, lo, hi] of [[x, dx, p.x - p.hw, p.x + p.hw], [y, dy, p.y - p.hh, p.y + p.hh]]) {
+        if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { t0 = Infinity; break; } continue; }
+        const ta = (lo - o) / d, tb = (hi - o) / d; t0 = Math.max(t0, Math.min(ta, tb)); t1 = Math.min(t1, Math.max(ta, tb));
+      }
+      if (t0 > t1 || t0 < 0) continue;
+      t = t0;
+    }
+    if (t >= 0 && t < best) { best = t; rayPiece = p; }
+  }
+  return best;
+}
+function rayCover(x, y, a, L) { if (!G.terrain.length) { rayPiece = null; return L; } return rayDist(x, y, Math.cos(a), Math.sin(a), L); }
+function coverBetween(x0, y0, x1, y1) {
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+  if (L < 1 || x0 === undefined) return null;
+  return rayDist(x0, y0, dx / L, dy / L, L) < L ? rayPiece : null;
+}
+function damageCover(p, amt) {
+  if (p.down > 0 || !(amt > 0)) return;
+  p.hp -= amt; p.flash = 0.06;
+  if (p.hp <= 0) breakCover(p);
+}
+function breakCover(p) {
+  const [w, h] = coverBox(p), R = Math.max(w, h);
+  p.hp = 0; p.down = p.regrowT;
+  shatter(p.x, p.y, R, p.shape === 'circ' ? 8 : 4, p.rot, COVER_COL, 0, 0, 1.5); explosion(p.x, p.y, COVER_COL, 1.1);
+  sparks(p.x, p.y, '#ffffff', 10, 320, 2, 0.4); SFX.blast(p.x); addShake(3); Grid.force(p.x, p.y, 420, 260);
+}
+function coverBlocked(c, sx, sy) { // a hit stopped by cover: chips it and throws sparks where it struck
+  if (G.time - c.lastBlock < 0.2) return;
+  c.lastBlock = G.time; damageCover(c, 3);
+  const a = angTo(sx, sy, player.x, player.y), t = rayDist(sx, sy, Math.cos(a), Math.sin(a), 5000);
+  sparks(sx + Math.cos(a) * t, sy + Math.sin(a) * t, COVER_COL, 6, 240, 1.8, 0.3, a + Math.PI, 1.6); SFX.deflect();
+}
+function coverCollide(e, dt) { // a boss doesn't stop for cover: a charge smashes straight through it, and leaning on it grinds it down
+  if (e.boss) {
+    const fast = e.intro > 0 || Math.hypot(e.vx, e.vy) > 600;
+    for (const p of G.terrain) if (p.down <= 0 && coverOverlaps(p, e.x, e.y, e.r)) { if (fast) { breakCover(p); addShake(6); } else damageCover(p, COVER_GRIND * dt); }
+  }
+  terrainPush(e, e.r);
+}
+function updateTerrain(dt) {
+  for (const p of G.terrain) {
+    p.flash -= dt;
+    if (p.down > 0 && (p.down -= dt) <= 0) {
+      let busy = player.alive && coverOverlaps(p, player.x, player.y, player.r + 6);
+      for (const e of G.enemies) if (!busy && !e.dead && !e.puppet && coverOverlaps(p, e.x, e.y, e.r + 6)) busy = true;
+      if (busy) { p.down = 0.25; continue; } // something sits where it would regrow: try again shortly
+      const [w, h] = coverBox(p);
+      p.down = 0; p.hp = p.maxHp; p.flash = 0.3; p.cracks = Array.from({ length: 6 }, () => crackLine(p));
+      ringFx(p.x, p.y, COVER_COL, Math.max(w, h) * 1.8, Math.max(w, h), 0.35, 3); Grid.force(p.x, p.y, -220, 240); SFX.spawn(p.x);
+    }
+  }
+}
+const SHADOW_L = 3000;
+function shadowPath(p, bx, by) { // the region behind a piece, seen from (bx, by): exactly where it blocks line of sight
+  if (p.shape === 'circ') {
+    const dx = p.x - bx, dy = p.y - by, d = Math.hypot(dx, dy); if (d <= p.r + 2) return false;
+    const th = Math.atan2(dy, dx), al = Math.asin(p.r / d), tl = Math.sqrt(d * d - p.r * p.r), a1 = th - al, a2 = th + al;
+    ctx.moveTo(bx + Math.cos(a1) * tl, by + Math.sin(a1) * tl); ctx.lineTo(bx + Math.cos(a1) * (tl + SHADOW_L), by + Math.sin(a1) * (tl + SHADOW_L));
+    ctx.lineTo(bx + Math.cos(a2) * (tl + SHADOW_L), by + Math.sin(a2) * (tl + SHADOW_L)); ctx.lineTo(bx + Math.cos(a2) * tl, by + Math.sin(a2) * tl); ctx.closePath();
+    return true;
+  }
+  if (Math.abs(bx - p.x) <= p.hw && Math.abs(by - p.y) <= p.hh) return false;
+  const th = Math.atan2(p.y - by, p.x - bx); let lo = 0, hi = 0, cl = null, ch = null;
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const cx = p.x + sx * p.hw, cy = p.y + sy * p.hh, a = angDiff(th, Math.atan2(cy - by, cx - bx));
+    if (!cl || a < lo) { lo = a; cl = [cx, cy]; }
+    if (!ch || a > hi) { hi = a; ch = [cx, cy]; }
+  }
+  const e1 = th + lo, e2 = th + hi;
+  ctx.moveTo(cl[0], cl[1]); ctx.lineTo(cl[0] + Math.cos(e1) * SHADOW_L, cl[1] + Math.sin(e1) * SHADOW_L);
+  ctx.lineTo(ch[0] + Math.cos(e2) * SHADOW_L, ch[1] + Math.sin(e2) * SHADOW_L); ctx.lineTo(ch[0], ch[1]); ctx.closePath();
+  return true;
+}
+function drawCoverShadows() { // darken the grid behind each piece, as seen from the boss; during OMEN the safe zones light up
+  const b = G.boss; if (!b || b.dead || !G.terrain.length) return;
+  const bx = IX(b), by = IY(b);
+  ctx.beginPath(); let any = false;
+  for (const p of G.terrain) if (p.down <= 0 && shadowPath(p, bx, by)) any = true;
+  if (!any) return;
+  ctx.globalCompositeOperation = 'source-over';
+  const g = ctx.createRadialGradient(bx, by, 80, bx, by, 2400); g.addColorStop(0, 'rgba(1,1,8,0.62)'); g.addColorStop(1, 'rgba(1,1,8,0.3)');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.globalCompositeOperation = 'lighter';
+  if (b.om && !b.om.fired) { const k = clamp(b.atkT / OMEN_T, 0, 1); ctx.fillStyle = rgbaC(b.chimera.color, (0.05 + 0.12 * k) * (0.65 + 0.35 * Math.sin(G.time * 16))); ctx.fill(); }
+}
+function coverPath(p, k = 1, inset = 0) {
+  ctx.beginPath();
+  if (p.shape === 'circ') ctx.arc(p.x, p.y, Math.max(1, p.r * k - inset), 0, TAU);
+  else { const w = Math.max(1, p.hw * k - inset), h = Math.max(1, p.hh * k - inset); ctx.rect(p.x - w, p.y - h, w * 2, h * 2); }
+}
+function drawTerrain(vb) {
+  if (!G.terrain.length) return;
+  const t = G.time;
+  for (const p of G.terrain) {
+    const [w, h] = coverBox(p);
+    if (p.x + w < vb.x0 || p.x - w > vb.x1 || p.y + h < vb.y0 || p.y - h > vb.y1) continue;
+    if (p.down > 0) { // shattered: a dashed ghost slowly fills back in
+      const g = clamp(1 - p.down / p.regrowT, 0, 1);
+      coverPath(p); ctx.setLineDash([8, 10]); ctx.strokeStyle = rgbaC(COVER_COL, 0.12 + 0.3 * g); ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+      if (g > 0.02) { coverPath(p, g); ctx.fillStyle = rgbaC(COVER_COL, 0.04 + 0.1 * g); ctx.fill(); }
+      continue;
+    }
+    const k = clamp(p.hp / p.maxHp, 0, 1), weak = k < 0.3 ? 0.5 + 0.5 * Math.sin(t * 14) : 1, c = p.flash > 0 ? '#ffffff' : COVER_COL;
+    ctx.globalCompositeOperation = 'source-over'; coverPath(p); ctx.fillStyle = '#07111f'; ctx.fill();
+    ctx.globalCompositeOperation = 'lighter';
+    coverPath(p, 1, 7); ctx.strokeStyle = rgbaC(COVER_COL, 0.18 * k + 0.05); ctx.lineWidth = 1; ctx.stroke(); // inner facet
+    if (p.shape === 'circ') { polyPath(p.x, p.y, p.r * 0.34, 3, p.rot + t * 0.4); ctx.strokeStyle = rgbaC(COVER_COL, 0.3 * k + 0.08); ctx.stroke(); }
+    coverPath(p); ctx.globalAlpha = weak; neonStroke(c, 1.2 + 1.8 * k, 0.05 + 0.07 * k); ctx.globalAlpha = 1;
+    const n = Math.min(p.cracks.length, Math.ceil((1 - k) * p.cracks.length - 0.2));
+    if (n > 0) {
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) p.cracks[i].forEach(([cx, cy], j) => j ? ctx.lineTo(p.x + cx, p.y + cy) : ctx.moveTo(p.x + cx, p.y + cy));
+      ctx.strokeStyle = rgbaC('#e8f6ff', 0.65); ctx.lineWidth = 1.4; ctx.stroke();
+    }
+  }
+}
+
 // ---------- DRAW: world ----------
 let ALPHA = 1;
 const IX = o => o.px + (o.x - o.px) * ALPHA, IY = o => o.py + (o.y - o.py) * ALPHA;
@@ -3541,10 +4171,21 @@ function drawPickups(vb) {
       drawGlow(x, y, q.r * 2.8, q.color, 0.9, true);
       if (q.val >= 5) { polyPath(x, y, q.r * 1.3, 4, t * 3 + q.px * 0.01); ctx.strokeStyle = q.color; ctx.lineWidth = 1.5; ctx.stroke(); }
     } else {
-      const pz = 1 + 0.15 * Math.sin(t * 6), blink = q.kind === 'heart' && q.t > 20 && Math.floor(t * 8) % 2;
+      const pz = 1 + 0.15 * Math.sin(t * 6), blink = ((q.kind === 'heart' && q.t > 20) || (q.kind === 'cell' && q.t > CELL_LIFE - 4)) && Math.floor(t * 8) % 2;
       if (blink) continue;
-      drawGlow(x, y, 34 * pz, q.color, 0.8);
-      if (q.kind === 'heart') {
+      drawGlow(x, y, (q.kind === 'core' ? 76 : q.kind === 'cell' ? 46 : 34) * pz, q.color, q.kind === 'core' ? 1 : 0.8);
+      if (q.kind === 'cell') { // repair cell: a capsule with a plus
+        const s = 10 * pz, a = Math.sin(t * 2 + q.px * 0.01) * 0.3;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+        ctx.beginPath(); ctx.moveTo(-s, -s * 0.5); ctx.arc(0, -s * 0.5, s, Math.PI, 0); ctx.lineTo(s, s * 0.5); ctx.arc(0, s * 0.5, s, 0, Math.PI); ctx.closePath();
+        neonStroke(q.color, 2, 0.3);
+        ctx.beginPath(); ctx.moveTo(-s * 0.5, 0); ctx.lineTo(s * 0.5, 0); ctx.moveTo(0, -s * 0.5); ctx.lineTo(0, s * 0.5); neonStroke('#ffffff', 2);
+        ctx.restore();
+      } else if (q.kind === 'core') { // Hull Core: a turning gold hexagon with a plus, a ring breathing around it
+        polyPath(x, y, 20 * pz, 6, t * 0.8); neonStroke(q.color, 3, 0.35);
+        ctx.beginPath(); ctx.moveTo(x - 8, y); ctx.lineTo(x + 8, y); ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8); neonStroke('#ffffff', 3);
+        ctx.globalAlpha = 0.5 * (1 - (t * 0.8 % 1)); ctx.beginPath(); ctx.arc(x, y, 24 + (t * 0.8 % 1) * 36, 0, TAU); ctx.strokeStyle = q.color; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (q.kind === 'heart') {
         ctx.beginPath(); const s = 9 * pz;
         ctx.moveTo(x, y + s); ctx.bezierCurveTo(x - s * 1.8, y - s * 0.2, x - s * 0.8, y - s * 1.6, x, y - s * 0.5);
         ctx.bezierCurveTo(x + s * 0.8, y - s * 1.6, x + s * 1.8, y - s * 0.2, x, y + s);
@@ -3556,6 +4197,7 @@ function drawPickups(vb) {
 
 function drawEnemies(vb) {
   for (const e of G.enemies) {
+    if (e.dead) continue;
     const x = IX(e), y = IY(e);
     if (!e.boss && !e.def.wide && (x < vb.x0 - 200 || x > vb.x1 + 200 || y < vb.y0 - 200 || y > vb.y1 + 200)) continue; // bosses (and `wide` types) draw arena-wide telegraphs
     if (e.puppet) continue; // drawn by its primary
@@ -3569,6 +4211,7 @@ function drawEnemies(vb) {
       const k = e.intro > 0 ? clamp(1 - e.intro / 2.4, 0, 1) : 1;
       ctx.save(); ctx.translate(x, y); ctx.scale(easeOutBack(k), easeOutBack(k)); ctx.translate(-x, -y);
       e.def.draw(e, x, y); ctx.restore();
+      if (e.chimera) drawChimera(e, x, y);
       continue;
     }
     drawGlow(x, y, e.r * (e.elite ? 3.4 : 2.6), e.color, (e.elite ? 0.55 : 0.32) * (e.ghost ? 0.25 : 1));
@@ -3732,7 +4375,9 @@ function render() {
   const vb = viewBounds(40);
   ctx.globalCompositeOperation = 'lighter';
   Grid.draw();
+  drawCoverShadows();
   drawArena(vb);
+  drawTerrain(vb);
   drawSpawns();
   drawPickups(vb);
   drawEnemies(vb);
@@ -3804,9 +4449,14 @@ function drawHUD() {
   hudText('DASH', m, m + (p.lives > 0 ? 68 : 52), 11, dk >= 1 ? '#3ff6ff' : '#567', 'left', 800, MONO);
   bar(m + 42, m + (p.lives > 0 ? 60 : 44), 70, 6, dk, '#3ff6ff', '#ffffff');
   // Score + combo (top right)
-  hudText(fmtNum(G.score), W - m, m + 26, small ? 22 : 30, '#fff', 'right', 800, MONO);
-  hudText('SCORE', W - m, m + 42, 10, '#7ab', 'right', 800, MONO);
-  if (G.combo > 1) {
+  if (G.mode === 'daily') { // the daily is scored at the end: show how much of the chimera is gone instead
+    hudText(Math.floor(chimeraProg() * 100) + '%', W - m, m + 26, small ? 22 : 30, '#fff', 'right', 800, MONO);
+    hudText('CHIMERA DOWN', W - m, m + 42, 10, '#7ab', 'right', 800, MONO);
+  } else {
+    hudText(fmtNum(G.score), W - m, m + 26, small ? 22 : 30, '#fff', 'right', 800, MONO);
+    hudText('SCORE', W - m, m + 42, 10, '#7ab', 'right', 800, MONO);
+  }
+  if (G.combo > 1 && G.mode !== 'daily') { // the daily is scored on time and damage taken, not combos
     const cm = comboMult(), pulse = 1 + Math.max(0, G.comboTimer - 2.2) * 2;
     hudText(`x${cm.toFixed(2)}`, W - m, m + 74, Math.round(22 * pulse), cm >= 3 ? COL.crit : cm >= 2 ? '#ff3bd4' : '#3ff6ff', 'right', 900, MONO);
     hudText(`${G.combo} COMBO`, W - m, m + 90, 11, '#9bd', 'right', 800, MONO);
@@ -3814,7 +4464,11 @@ function drawHUD() {
   }
   // Wave / time (top centre) or boss bar
   const b = G.boss;
-  if (b && b.intro <= 1.2) {
+  if (b && b.chimera) drawChimeraBars(b, m);
+  else if (G.mode === 'daily') {
+    hudText('DAILY CHALLENGE', W / 2, m + 22, small ? 18 : 22, '#fff', 'center', 900);
+    hudText((G.daily ? G.daily.key + '  ·  ' : '') + fmtTime(G.time), W / 2, m + 40, 11, '#9bd', 'center', 700, MONO);
+  } else if (b && b.intro <= 1.2) {
     const bw = Math.min(620, W * 0.56), bx = (W - bw) / 2, by = m + 18;
     const fin = b.phase === 3;
     hudText(b.def.name + (fin ? '  ·  FINAL FORM' : ''), W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
@@ -3827,11 +4481,11 @@ function drawHUD() {
   }
   // XP bar (bottom)
   const xh = 7, xy = H - xh - (Input.usingTouch ? 4 : 0);
-  bar(0, xy, W, xh, p.xp / p.xpNext, '#7dff5a', '#3ff6ff');
-  hudText(`LV ${p.level}`, m, xy - 10, 14, COL.xp, 'left', 900, MONO);
+  if (G.mode === 'daily') hudText(`DRAFTS ${G.draftN}/3`, m, xy - 10, 12, COL.xp, 'left', 900, MONO); // no XP in the daily: drafts come from form breaks
+  else { bar(0, xy, W, xh, p.xp / p.xpNext, '#7dff5a', '#3ff6ff'); hudText(`LV ${p.level}`, m, xy - 10, 14, COL.xp, 'left', 900, MONO); }
   // Upgrade icons
   if (!small || !Input.usingTouch) {
-    let ix = m + 54; ctx.textAlign = 'center';
+    let ix = m + (G.mode === 'daily' ? 96 : 54); ctx.textAlign = 'center';
     for (const id of Object.keys(p.ups)) {
       const u = UP_BY_ID[id]; if (u.rar === 'util') continue;
       const c = RARITY[u.rar].color;
@@ -3905,6 +4559,32 @@ function drawHUD() {
     ctx.globalAlpha = 1;
   }
 }
+function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then CORE (forms III–IV), each with its form notch
+  const C = b.chimera, D = C.D, bw = Math.min(620, W * 0.56), bx = (W - bw) / 2, by = m + 18, fin = C.form === 3;
+  const s0 = C.hpF[0] + C.hpF[1], s1 = C.hpF[2] + C.hpF[3], cy = by + 18;
+  hudText(`${D.name}  ·  FORM ${ROMAN[C.form]}  ·  ${BOSS_DEFS[D.forms[C.form]].name}`, W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
+  bar(bx, by, bw, 12, C.bar === 0 ? b.hp / b.maxHp : 0, C.form === 1 ? '#ff2d55' : '#ff3bd4', C.form === 1 ? '#ffb13b' : D.color);
+  ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * C.hpF[1] / s0 - 1, by - 3, 2, 18);
+  if (C.bar === 1) { // the broken shell
+    ctx.beginPath(); for (let x = bx + 14, i = 0; x < bx + bw - 6; x += 26, i++) { ctx.moveTo(x, by + 1); ctx.lineTo(x + 7, by + 6 + (i % 2) * 3); ctx.lineTo(x + 2, by + 11); }
+    ctx.strokeStyle = rgbaC(D.color, 0.45); ctx.lineWidth = 1.2; ctx.stroke();
+  }
+  const sealed = C.bar === 0;
+  bar(bx, cy, bw, 8, sealed ? 1 : b.hp / b.maxHp, sealed ? '#2a2640' : fin ? '#ff2d55' : '#a46bff', sealed ? '#3a3456' : fin ? '#ffffff' : D.color);
+  if (sealed) { // hatched until the shell breaks
+    ctx.save(); ctx.beginPath(); ctx.rect(bx, cy, bw, 8); ctx.clip(); ctx.beginPath();
+    for (let x = bx - 10; x < bx + bw + 10; x += 9) { ctx.moveTo(x, cy + 8); ctx.lineTo(x + 8, cy); }
+    ctx.strokeStyle = 'rgba(160,150,220,0.35)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+  }
+  ctx.fillStyle = sealed ? 'rgba(255,255,255,0.4)' : '#fff'; ctx.fillRect(bx + bw * C.hpF[3] / s1 - 1, cy - 2, 2, 12);
+  hudText('SHELL', bx - 8, by + 10, 10, sealed ? '#dff' : '#567', 'right', 800, MONO);
+  hudText('CORE', bx - 8, cy + 8, 10, sealed ? '#567' : '#dff', 'right', 800, MONO);
+  for (let i = 0; i < 4; i++) {
+    polyPath(W / 2 - 27 + i * 18, cy + 21, i === C.form ? 6 : 4.5, 4, 0);
+    ctx.fillStyle = i < C.form ? 'rgba(255,255,255,0.18)' : i === C.form ? D.color : 'rgba(255,255,255,0.55)'; ctx.fill();
+  }
+  hudText(`DAILY ${D.key.slice(5)}  ·  ${fmtTime(G.time)}`, W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
+}
 function drawDebug(fps) {
   if (!DEBUG) return;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -3912,7 +4592,7 @@ function drawDebug(fps) {
 }
 // ---------- UI: DOM screens, cards, settings, keyboard/pad menu control ----------
 const $ = id => document.getElementById(id);
-const SCREENS = ['title', 'levelup', 'pause', 'dead', 'howto', 'settings', 'hangar'];
+const SCREENS = ['title', 'levelup', 'pause', 'dead', 'howto', 'settings', 'hangar', 'daily'];
 function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('show', s === id); }
 let subReturn = 'title', choices = [], levelOpenedAt = 0, cardFocus = -1, deadAt = 0;
 let toastTimer = 0;
@@ -3930,6 +4610,7 @@ function setState(s) {
     case 'dying': showScreen(null); break;
     case 'dead': showScreen('dead'); renderDeath(); break;
     case 'hangar': hangarFrom = prev === 'dead' ? 'dead' : 'title'; openHangar(); break;
+    case 'daily': openDaily(); break;
     case 'howto': case 'settings': subReturn = prev === 'paused' ? 'paused' : 'title'; if (s === 'settings') buildSettings(); showScreen(s); break;
   }
 }
@@ -3938,7 +4619,53 @@ function refreshBest() {
   const b = Store.get('best', null), ship = SHIP_BY_ID[Meta.shipId()], n = SHIPS.filter(x => Meta.isUnlocked(x.id)).length;
   $('bestLine').textContent = (b ? `BEST  ${fmtNum(b.score)}  ·  WAVE ${b.wave}  ·  ` : '') + `SHIP  ${ship.name.toUpperCase()}  (${n}/${SHIPS.length})`;
   $('hangarBtn').innerHTML = 'Hangar' + (Meta.d.fresh.length ? '<span class="dot">NEW</span>' : '');
+  const dr = DailyStore.load().days[todayKey()];
+  $('dailyBtn').innerHTML = 'Daily Challenge' + (dr && dr.grade ? `<span class="dot" style="background:${GRADE_COL[dr.grade]};box-shadow:0 0 10px ${GRADE_COL[dr.grade]}">${dr.grade}</span>` : dr ? '' : '<span class="dot">NEW</span>');
 }
+
+// Daily briefing: today's boss, forms, mutator, loadout and arena, plus your record for the day.
+function openDaily() {
+  const D = makeDaily(todayKey()), S = DailyStore.load(), r = S.days[D.key], ship = SHIP_BY_ID[Meta.shipId()];
+  $('daily').style.setProperty('--ac', D.color);
+  $('dailyName').textContent = D.name;
+  $('dailySub').textContent = D.sub + '  ·  ' + D.key;
+  $('dailyForms').innerHTML = D.forms.map((k, i) => `<span class="chip" style="--rc:${BOSS_DEFS[k].color}">${ROMAN[i]} &middot; ${BOSS_DEFS[k].name} <span style="color:#68a">${i < 2 ? 'SHELL' : 'CORE'}</span>` +
+    `<small class="esc">+ ${(CHIMERA_ESCORT[k] || []).map(t => `<b style="color:${ENEMY_DEFS[t].color}">${ENEMY_DEFS[t].name}</b>`).join(' &middot; ')}</small></span>`).join('');
+  $('dailyMut').innerHTML = `<span class="chip" style="--rc:var(--yellow);margin-right:8px">${D.mutator.name}</span>${D.mutator.desc} &nbsp;<span style="font:700 11px var(--mono);color:#7ab">SCORE &times;${D.mutator.mult}</span>`;
+  const cnt = {}; for (const id of D.loadout) cnt[id] = (cnt[id] || 0) + 1;
+  $('dailyLoad').innerHTML = Object.keys(cnt).map(id => { const u = UP_BY_ID[id]; return `<span class="chip" style="--rc:${RARITY[u.rar].color}">${u.icon} ${u.name}${cnt[id] > 1 ? ' &times;' + cnt[id] : ''}</span>`; }).join('');
+  $('dailyArena').textContent = 'Arena · ' + D.arena.name;
+  $('dailyRec').innerHTML = [`SHIP <b>${ship.name.toUpperCase()}</b> <span style="color:#567">(change in the Hangar)</span>`,
+    r ? `TODAY <b style="color:${GRADE_COL[r.grade] || '#fff'}">${r.grade || '–'}</b> &middot; BEST <b>${fmtNum(r.best)}</b>` : 'TODAY <b>NOT YET ATTEMPTED</b>',
+    r ? `ATTEMPTS <b>${r.attempts}</b>${r.time ? ` &middot; CLEAR <b>${fmtTime(r.time)}</b>` : ''}` : '',
+    `STREAK <b>${DailyStore.streakOf(S, D.key)}</b> day${DailyStore.streakOf(S, D.key) === 1 ? '' : 's'}`].filter(Boolean).join('<br>');
+  updateDailyReset(); showScreen('daily'); drawDailyMap(D);
+}
+function updateDailyReset() {
+  const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((next - now) / 1000));
+  $('dailyReset').textContent = (DAILY_KEY ? 'date override  ·  ' : '') + `next challenge in ${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`;
+}
+setInterval(() => { if (G.state === 'daily') updateDailyReset(); }, 1000);
+function drawDailyMap(D) { // the arena at a glance: cover, your start (cyan) and the boss's arrival (accent)
+  const cv = $('dailyMap'), w = 262, h = 175, k = DPR, g = cv.getContext('2d');
+  cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+  const s = Math.min(w / ARENA_W, h / ARENA_H) * 0.92, ox = (w - ARENA_W * s) / 2, oy = (h - ARENA_H * s) / 2;
+  g.setTransform(k * s, 0, 0, k * s, k * ox, k * oy); g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(42,107,255,0.25)'; g.lineWidth = 1 / s; g.beginPath();
+  for (let x = 200; x < ARENA_W; x += 200) { g.moveTo(x, 0); g.lineTo(x, ARENA_H); }
+  for (let y = 200; y < ARENA_H; y += 200) { g.moveTo(0, y); g.lineTo(ARENA_W, y); }
+  g.stroke();
+  g.strokeStyle = 'rgba(120,240,255,0.7)'; g.lineWidth = 1.5 / s; g.strokeRect(0, 0, ARENA_W, ARENA_H);
+  for (const p of D.arena.pieces) {
+    g.beginPath(); if (p.shape === 'circ') g.arc(p.x, p.y, p.r, 0, TAU); else g.rect(p.x - p.hw, p.y - p.hh, p.hw * 2, p.hh * 2);
+    g.fillStyle = 'rgba(124,200,255,0.28)'; g.fill(); g.strokeStyle = COVER_COL; g.lineWidth = 1.5 / s; g.stroke();
+  }
+  g.beginPath(); g.moveTo(D_BOSS.x, D_BOSS.y - 70); g.lineTo(D_BOSS.x + 55, D_BOSS.y); g.lineTo(D_BOSS.x, D_BOSS.y + 70); g.lineTo(D_BOSS.x - 55, D_BOSS.y); g.closePath();
+  g.fillStyle = D.color; g.fill();
+  g.beginPath(); g.moveTo(D_START.x, D_START.y - 55); g.lineTo(D_START.x + 40, D_START.y + 35); g.lineTo(D_START.x - 40, D_START.y + 35); g.closePath();
+  g.fillStyle = '#3ff6ff'; g.fill();
+}
+function dailyBack() { G.state = 'title'; showScreen('title'); refreshBest(); }
 
 // Hangar: pick a ship between runs. Locked ships show their milestone and progress.
 let hangarFrom = 'title', hangarFocus = 0, hangarFresh = [];
@@ -3995,8 +4722,8 @@ function hangarBack() {
 
 // Level-up cards
 function openLevelUp() {
-  choices = rollChoices(player.cards); cardFocus = -1; renderCards();
-  $('lvTitle').textContent = 'LEVEL ' + (player.level - G.levelQueue + 1);
+  choices = rollChoices(player.cards, draftRng()); cardFocus = -1; renderCards();
+  $('lvTitle').textContent = G.mode === 'daily' ? `DRAFT ${G.draftN + 1} / 3` : 'LEVEL ' + (player.level - G.levelQueue + 1);
   levelOpenedAt = performance.now(); Input.mdown = false;
   setState('levelup');
 }
@@ -4013,13 +4740,13 @@ function renderCards() {
 }
 function chooseCard(i) {
   if (G.state !== 'levelup' || !choices[i] || performance.now() - levelOpenedAt < 320) return;
-  applyUpgrade(choices[i]); SFX.select();
+  applyUpgrade(choices[i]); SFX.select(); draftTaken();
   G.levelQueue--;
   if (G.levelQueue > 0) openLevelUp(); else setState('playing');
 }
 function reroll() {
   if (G.state !== 'levelup' || G.rerolls <= 0) return;
-  G.rerolls--; choices = rollChoices(player.cards); renderCards(); SFX.select();
+  G.rerolls--; G.draftRerolls++; choices = rollChoices(player.cards, draftRng()); renderCards(); SFX.select();
 }
 function renderBuild(el) {
   const ids = Object.keys(player ? player.ups : {}).filter(id => UP_BY_ID[id].rar !== 'util');
@@ -4028,6 +4755,11 @@ function renderBuild(el) {
 }
 function renderDeath() {
   deadAt = performance.now();
+  const daily = G.mode === 'daily', again = $('againBtn');
+  again.dataset.act = daily ? 'daily' : 'play'; again.textContent = daily ? 'Retry daily' : 'Run again';
+  $('dailyGrade').style.display = daily ? '' : 'none';
+  $('deadTitle').classList.add('bad');
+  if (daily) return renderDailyDeath();
   const best = Store.get('best', null), isBest = !best || G.score > best.score;
   if (isBest && !G.attract && !AUTOTEST) Store.set('best', { score: G.score, wave: G.wave });
   $('newBest').style.display = isBest ? 'block' : 'none';
@@ -4040,6 +4772,20 @@ function renderDeath() {
     ['Best combo', G.bestCombo], ['Damage dealt', fmtNum(G.dmgDealt)], ['Bosses', G.bossesKilled], ['DPS', fmtNum(G.dmgDealt / Math.max(1, G.time))]];
   $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderBuild($('deadBuild'));
+}
+function renderDailyDeath() {
+  const R = G.dailyResult || (G.dailyResult = dailyResult(false)), D = G.daily, C = G.chimera;
+  $('deadTitle').textContent = R.win ? 'CHALLENGE CLEARED' : pick(['CHALLENGE FAILED', 'SIGNAL LOST', 'CONSUMED']);
+  $('deadTitle').classList.toggle('bad', !R.win);
+  $('newBest').style.display = R.newBest ? 'block' : 'none';
+  $('newShip').style.display = 'none';
+  const gc = GRADE_COL[R.grade], reached = R.form < 0 ? 'never met it' : R.win ? 'all four forms broken' : `died in form ${ROMAN[R.form]}  ·  took ${Math.round(R.prog * 100)}% of its HP`;
+  $('dailyGrade').innerHTML = `<span class="g" style="--gc:${gc}">${R.grade}</span><small>${D.name}<br>${D.key}  ·  ${D.mutator.name}<br>${reached}</small>`;
+  const st = [['Score', fmtNum(R.score)], ['Time', R.form < 0 ? '–' : fmtTime(R.time)], ['Hits taken', R.hits], ['Damage taken', fmtNum(G.dmgTaken)],
+    ['Damage dealt', fmtNum(G.dmgDealt)], ['DPS', fmtNum(G.dmgDealt / Math.max(1, R.time))], ['Today’s best', fmtNum(R.rec.best)], ['Attempts', R.rec.attempts || '–'], ['Streak', R.streak]];
+  $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  renderBuild($('deadBuild'));
+  if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}</span>`).join('') + '<div style="flex-basis:100%;height:0"></div>');
 }
 
 // Settings
@@ -4078,6 +4824,9 @@ document.addEventListener('click', e => {
   const act = a.dataset.act;
   if (act !== 'reroll') SFX.select();
   if (act === 'play') { if (G.state === 'dead' && performance.now() - deadAt < 600) return; startRun(false); }
+  else if (act === 'daily') { if (G.state !== 'dead') setState('daily'); else if (performance.now() - deadAt >= 600) startRun(false, 'daily'); } // title: briefing; results: straight back in
+  else if (act === 'dailyGo') startRun(false, 'daily');
+  else if (act === 'dailyBack') dailyBack();
   else if (act === 'howto') setState('howto');
   else if (act === 'settings') setState('settings');
   else if (act === 'hangar') setState('hangar');
@@ -4117,7 +4866,8 @@ function handleKey(code) {
     if (code === 'ArrowRight' || code === 'KeyD') moveCardFocus(1);
     if ((code === 'Enter' || code === 'Space') && cardFocus >= 0) chooseCard(cardFocus);
   } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); if (code === 'KeyH') setState('hangar'); }
-  else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false); if (code === 'Escape') setState('title'); if (code === 'KeyH') setState('hangar'); }
+  else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false, G.mode); if (code === 'Escape') setState('title'); if (code === 'KeyH') setState('hangar'); }
+  else if (s === 'daily') { if (code === 'Enter' || code === 'Space') startRun(false, 'daily'); if (code === 'Escape') dailyBack(); }
   else if (s === 'hangar') {
     const d = /^(Digit|Numpad)([1-9])$/.exec(code); if (d) pickShip(+d[2] - 1);
     if (code === 'ArrowLeft' || code === 'KeyA') moveHangarFocus(-1);
@@ -4130,7 +4880,8 @@ function handleKey(code) {
 let padNavCd = 0;
 function handlePadMenus() {
   const s = G.state;
-  if (padHit(9)) { if (s === 'playing') return setState('paused'); if (s === 'paused') return setState('playing'); if (s === 'title' || s === 'hangar') return startRun(false); }
+  if (padHit(9)) { if (s === 'playing') return setState('paused'); if (s === 'paused') return setState('playing'); if (s === 'title' || s === 'hangar') return startRun(false); if (s === 'daily') return startRun(false, 'daily'); }
+  if (s === 'daily') { if (padHit(0)) startRun(false, 'daily'); else if (padHit(1)) dailyBack(); return; }
   if (s === 'levelup') {
     const ax = Input.pad.axes[0] || 0;
     padNavCd -= 1 / 60;
@@ -4146,15 +4897,17 @@ function handlePadMenus() {
     if (padHit(0)) { if (SHIPS[hangarFocus].id === Meta.shipId()) startRun(false); else pickShip(hangarFocus); }
     if (padHit(1)) hangarBack();
   } else if ((s === 'title' || s === 'dead') && padHit(3)) setState('hangar');
-  else if ((s === 'title' || s === 'dead') && padHit(0)) { if (s === 'title' || performance.now() - deadAt > 700) startRun(false); }
+  else if ((s === 'title' || s === 'dead') && padHit(0)) { if (s === 'title' || performance.now() - deadAt > 700) startRun(false, s === 'dead' ? G.mode : 'normal'); }
   else if (s === 'paused' && padHit(1)) setState('playing');
   else if ((s === 'howto' || s === 'settings') && padHit(1)) back();
 }
 // ---------- MAIN: run setup, demo bot, fixed-step loop, autotest ----------
-function startRun(attract) {
-  G.attract = attract;
+function startRun(attract, mode = 'normal') {
+  G.attract = attract; G.mode = attract ? 'normal' : mode;
+  if (G.tstop > 0) Sound.muffle(false);
   Object.assign(G, { time: 0, wave: 0, score: 0, kills: 0, combo: 0, comboTimer: 0, bestCombo: 0, boss: null, hitstop: 0, slowmo: 0, shake: 0,
-    hurtFlash: 0, whiteFlash: 0, tstop: 0, cage: null, levelQueue: 0, rerolls: 1, newShips: [], dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1 });
+    hurtFlash: 0, whiteFlash: 0, tstop: 0, cage: null, levelQueue: 0, rerolls: 1, newShips: [], dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1,
+    hits: 0, terrain: [], daily: null, chimera: null, dailyResult: null, dailyWinT: 0, draftN: 0, draftRerolls: 0 });
   G.god = attract || AUTOTEST || QS.has('god');
   while (G.pBullets.length) BPool.push(G.pBullets.pop());
   G.enemies.length = 0; G.eBullets.length = 0; G.pickups.length = 0; G.spawns.length = 0; G.timers.length = 0;
@@ -4163,7 +4916,8 @@ function startRun(attract) {
   player = newPlayer(); player.ship.mods(player);
   if (attract) for (const id of ['multi', 'multi', 'blade', 'blade', 'drone', 'missile', 'rate', 'rate', 'arc', 'nova', 'dmg', 'dmg']) applyUpgrade(UP_BY_ID[id]);
   FX.clear();
-  Director.phase = 'idle'; Director.startWave(attract ? 6 : START_WAVE);
+  if (G.mode === 'daily') startDaily();
+  else { Director.phase = 'idle'; Director.startWave(attract ? 6 : START_WAVE); }
   if (attract) G.banner = null;
   Cam.x = Cam.px = player.x; Cam.y = Cam.py = player.y; Cam.zoom = Cam.tzoom = 1;
   Input.dashQueued = false;
@@ -4205,7 +4959,7 @@ function botInput(dt) {
     if (e.waves) for (const w of e.waves) { const d = dist(w.cx, w.cy, p.x, p.y); if (d > w.r && d - w.r < 45 && Math.abs(angDiff(w.gap, angTo(w.cx, w.cy, p.x, p.y))) > PULSE_GAP) Input.dashQueued = true; }
     if (e.lead && e.state === 'live' && e.mate && !e.mate.dead && segDist(p.x, p.y, e.x, e.y, e.mate.x, e.mate.y) < 60) Input.dashQueued = true;
   }
-  while (G.levelQueue > 0) { G.levelQueue--; const c = rollChoices(player.cards); applyUpgrade(pick(c)); }
+  while (G.levelQueue > 0) { G.levelQueue--; const c = rollChoices(player.cards, draftRng()); applyUpgrade(pick(c)); draftTaken(); }
 }
 
 function step(dt) {
@@ -4243,7 +4997,7 @@ function frameBody(now) {
   if (fpsAvg < 48) FX.perf = Math.max(0.35, FX.perf - real * 0.25); else if (fpsAvg > 57) FX.perf = Math.min(1, FX.perf + real * 0.1);
   pollInput();
   if (G.attract) { Input.dashQueued = false; }
-  const sim = G.state === 'playing' || G.state === 'dying' || (G.attract && (G.state === 'title' || G.state === 'howto' || G.state === 'settings' || G.state === 'hangar'));
+  const sim = G.state === 'playing' || G.state === 'dying' || (G.attract && (G.state === 'title' || G.state === 'howto' || G.state === 'settings' || G.state === 'hangar' || G.state === 'daily'));
   if (sim) {
     let scale = 1;
     if (G.hitstop > 0) { G.hitstop -= real; scale = 0.06; }
@@ -4271,11 +5025,14 @@ function runAutotest() {
       `maxE=${stats.maxE} maxPB=${stats.maxPB} maxEB=${stats.maxEB} maxFX=${stats.maxFX} ups=${player.upOrder.length} real=${((performance.now() - T0) / 1000).toFixed(1)}s` +
       ` stalls=[${(stats.stalls || []).join(' ; ')}] render=${(stats.renderMs / Math.max(1, stats.renders)).toFixed(2)}ms ${audio}` +
       ` dmgTaken=${Math.round(G.dmgTaken)} bossT=[${(stats.bossT || []).join(',')}] waveStarts=[${(stats.waveT || []).join(',')}] build=${player.upOrder.join(',')}` +
+      (daily && G.daily ? ` daily=${G.daily.key} forms=${G.daily.forms.join('/')} mut=${G.daily.mutator.id} formT=[${(stats.formT || []).join(',')}] hits=${G.hits} drafts=${G.draftN} releases=${stats.releases || 0} cellsDropped=${stats.cells || 0} killCells=${G.chimera ? G.chimera.killCellsTotal : 0} maxHp=${player.maxHp}` +
+        (G.dailyResult ? ` result=${G.dailyResult.grade}/${G.dailyResult.score}/${G.dailyResult.time.toFixed(0)}s` : '') : '') +
       (stats.errors.length ? ' ERR=' + stats.errors.join(' | ') : '');
     out.textContent = msg; document.title = msg; console.log(msg);
   };
   window.addEventListener('error', e => { stats.errors.push((e.message || 'error') + ' @' + (e.lineno || '?')); if (!done) report('FAIL'); });
-  startRun(false); G.god = true;
+  const daily = QS.has('daily') || FORCE_FORMS.length > 0; // ?autotest&daily[=YYYY-MM-DD][&forms=a,b,c,d]: play the daily stage until the chimera dies
+  startRun(false, daily ? 'daily' : 'normal'); G.god = true;
   let audio = '';
   if (QS.has('audio')) { // drive every SFX + every music layer once, to surface WebAudio errors
     Sound.unlock();
@@ -4306,7 +5063,22 @@ function runAutotest() {
         }
         stats.maxE = Math.max(stats.maxE, G.enemies.length); stats.maxPB = Math.max(stats.maxPB, G.pBullets.length);
         stats.maxEB = Math.max(stats.maxEB, G.eBullets.length); stats.maxFX = Math.max(stats.maxFX, FX.list.length);
+        if (daily) { const on = !!(G.boss && G.boss.rel); if (on && !stats.relOn) stats.releases = (stats.releases || 0) + 1; stats.relOn = on; }
+        if (daily && G.chimera && G.chimera.form !== stats.lastForm) { // after each shift, nothing of the old form may linger
+          stats.lastForm = G.chimera.form; (stats.formT = stats.formT || []).push(G.time.toFixed(0));
+          const orphans = G.enemies.filter(x => !x.dead && x.puppet && (x.link || x.link0) && (x.link || x.link0) !== G.boss).length;
+          const escorts = G.enemies.filter(x => !x.dead && !x.boss && !x.puppet).length; // the break's shockwave clears the escort
+          if (orphans || escorts || G.spawns.length || G.cage || G.tstop > 0 || G.eBullets.length) stats.errors.push(`shift to ${G.chimera.form}: orphans=${orphans} escorts=${escorts} queued=${G.spawns.length} cage=${!!G.cage} tstop=${G.tstop} bullets=${G.eBullets.length}`);
+          if (G.chimera.form > 0) stats.cells = (stats.cells || 0) + G.pickups.filter(q => q.kind === 'cell').length;
+        }
+        if (daily && (G.dailyResult || G.state === 'dead')) break;
         if (stopAt && G.wave >= stopAt) { stopT += STEP; if (stopT > (G.boss ? 6 : 3)) break; }
+      }
+      if (daily) {
+        if (G.dailyResult || G.state === 'dead') { ALPHA = 1; render(); return report(stats.errors.length ? 'FAIL' : G.dailyResult && G.dailyResult.win ? 'PASS' : 'FAIL(no-clear)'); }
+        if (G.time > 900) return report('FAIL(timeout)');
+        ALPHA = 1; render(); out.textContent = `autotest daily · form ${G.chimera ? G.chimera.form + 1 : 0}/4 · t ${G.time.toFixed(0)}s`;
+        setTimeout(tick, 0); return;
       }
       ALPHA = 1; const r0 = performance.now(); render(); stats.renderMs += performance.now() - r0; stats.renders++; drawDebug(60);
       out.textContent = `autotest wave ${G.wave} · t ${G.time.toFixed(0)}s · enemies ${G.enemies.length} · lvl ${player.level}`;

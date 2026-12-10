@@ -36,6 +36,19 @@ Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships
 | **Aurora** | Defeat Seraph | **Prism Core:** level-ups offer 4 augments, +1 reroll, +10% damage, rainbow rounds |
 | **Reflex** | Defeat Mirage | **Mirror Shield:** a glass arc on the nose sends up to 5 enemy bullets back at the nearest enemy (+50% damage). It recharges over time and dashing restores it. Light hull |
 
+## Daily Challenge
+
+A one-boss stage that changes every day, under **Daily Challenge** on the title screen. Everything about it comes from the date, so every attempt that day (and every player) faces the same fight. A briefing shows the day's boss, mutator, loadout and arena before you launch.
+
+- **The chimera.** Four of the nine bosses, drawn and ordered by the day, stitched into one buffed boss with **two health bars**. Forms I and II are its **SHELL** and forms III and IV its **CORE**; a notch on each bar marks the next form. Each form fights with its donor boss's attacks, faster than the original, with shorter breaks between attacks. Form IV uses the donor's final-form ultimate. When a form breaks, its leftovers and escorts vanish and the next form rises.
+- **Escorts.** Each form brings two regular enemy types themed to its donor, such as Linkers and Snipers for the Weaver, Mine-layers and Fuses for the Leviathan, or Wardens and Seekers for the Seraph. Every few attacks the chimera stops to **RELEASE** them: 2 in form I, up to 4 in form IV, and from form III one is an elite. It stops releasing while enough of them are alive. The briefing lists each form's escort.
+- **Repairs.** Every broken form spills three **repair cells** (12% hull each) toward you. They blink out after 15 s, so go and get them. Shattering the SHELL also leaves a gold **Hull Core** that adds 20 max HP for the rest of the fight. Escorts sometimes drop a repair cell when you kill them, tougher ones and elites more often (up to 3 per form, even on No Mercy).
+- **OMEN.** The chimera's own attack. Every few attacks it charges for two seconds ("TAKE COVER") and then pulses across the whole arena. Only cover or a dash saves you.
+- **Cover.** The arena (one of four seeded layouts) is dotted with glass pylons, walls and blocks. They stop enemy bullets, beams and blasts, but not your shots, and a shadow behind each piece shows where the boss can't reach you. Cover cracks as it takes hits, shatters, and grows back about 9 s later. Charging bosses smash straight through it.
+- **Skills.** You fly your Hangar ship with a seeded loadout of 10 augments. There's no XP: instead, each time a form breaks you draft 1 of 3 seeded augments (3 drafts, 1 reroll).
+- **Mutator.** One rule change a day, such as *Overclock* (the chimera attacks 15% faster), *Glass Day*, *Fortified* cover, *Quicksilver* dashes, *Second Sun* (OMEN every 3rd attack instead of every 5th) or *No Mercy* (no repair cells; the Hull Core still drops). The harder ones raise your score and the helpful ones lower it.
+- **Grades.** A clear is graded **S**, **A** or **B** on damage taken and time; a failed run is **C**, **D** or **F** by how far you got. Your best score and grade per day, your attempts, and your streak of consecutive days cleared are saved in the browser. Attempts are unlimited, and daily runs don't count toward ship unlocks.
+
 ## What's inside
 
 - **16 enemy types.** The first eight appear over the opening waves:
@@ -91,7 +104,9 @@ Add these to the URL as query parameters. Runs that use `?debug`, `?god`, `?wave
 | `?god` | Invulnerable run |
 | `?ship=<id>` | Fly a specific ship (`vanguard`, `wasp`, `bulwark`, `tempest`, `hydra`, `aurora`, `reflex`) |
 | `?unlockall` | Every ship selectable for this visit (not saved) |
-| `?autotest` | A bot plays itself through the waves headlessly and prints `AUTOTEST PASS/FAIL` with stats. Extra options: `&target=N` (wave to reach), `&stop=N` (freeze at wave N for screenshots), `&cards`, `&audio`, `&build=all` |
+| `?autotest` | A bot plays itself through the waves headlessly and prints `AUTOTEST PASS/FAIL` with stats. Extra options: `&target=N` (wave to reach), `&stop=N` (freeze at wave N for screenshots), `&cards`, `&audio`, `&build=all`, `&daily` (play the daily stage until the chimera dies, checking that nothing from a broken form lingers) |
+| `?daily=YYYY-MM-DD` | Play another day's Daily Challenge |
+| `?forms=a,b,c,d` | Force the chimera's four forms (boss ids: `prism`, `hive`, `eclipse`, `weaver`, `binary`, `seraph`, `leviathan`, `chronarch`, `mirage`). Not saved to your daily records |
 | `?bench` | Real-time bot play that records per-frame CPU cost in `window.__bench` |
 
 ## License
