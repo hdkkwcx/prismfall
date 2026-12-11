@@ -3338,16 +3338,17 @@ function updateBoss(e, dt) {
     e.fade -= dt;
     if (e.fade <= 0) { e.x = e.px = e.tpx; e.y = e.py = e.tpy; e.vx = e.vy = 0; explosion(e.x, e.y, e.color, 1.5); ringOfBullets(e.x, e.y, 16, 200 * e.mul, rand(TAU), { color: d.tpColor || '#ff3bd4' }); }
   }
+  if (e.ward > 0) e.ward -= dt;
   if (!e.chimera && e.phase === 1 && e.hp < e.maxHp * 0.5) { // (a chimera's phase is set per form instead)
-    e.phase = 2; e.wait = 1.3; resetAttackState(e);
+    e.phase = 2; e.wait = 1.3; resetAttackState(e); bossPhaseBreak(e, 1.3);
     SFX.roar(); addShake(16); G.whiteFlash = 0.7; hitstop(0.12);
     for (let i = 0; i < 3; i++) ringFx(e.x, e.y, i ? e.color : '#ffffff', e.r, e.r + 200 + i * 150, 0.7, 8);
     Grid.force(e.x, e.y, 900, 600); for (const b of G.eBullets) b.life = Math.min(b.life, 0.05);
     G.banner = { text: 'PHASE II', sub: d.name.toLowerCase() + ' is enraged', t: 0, dur: 1.8, color: '#ff3b6b', boss: true };
     if (d.onPhase2) d.onPhase2(e);
   }
-  if (!e.chimera && e.phase === 2 && e.hp < e.maxHp * 0.25) { // FINAL FORM: faster, deadlier, and a signature ultimate
-    e.phase = 3; e.wait = 1.6; e.mul *= 1.12; e.ultN = 0; resetAttackState(e);
+  if (!e.chimera && e.phase === 2 && e.hp < e.maxHp * 0.25 && !(e.ward > 0)) { // FINAL FORM: faster, deadlier, and a signature ultimate (never while phase II is still arriving)
+    e.phase = 3; e.wait = 1.6; e.mul *= 1.12; e.ultN = 0; resetAttackState(e); bossPhaseBreak(e, 1.6);
     SFX.roar(); SFX.boom(1.4); addShake(24); G.whiteFlash = 1; hitstop(0.25); G.slowmo = Math.max(G.slowmo, 0.8); Cam.tzoom = 0.84;
     for (let i = 0; i < 4; i++) ringFx(e.x, e.y, i % 2 ? e.color : '#ffffff', e.r, e.r + 300 + i * 220, 0.9 + i * 0.15, 10);
     Grid.force(e.x, e.y, 1400, 900); for (const b of G.eBullets) b.life = Math.min(b.life, 0.05);
@@ -3378,6 +3379,18 @@ function updateBoss(e, dt) {
 function resetAttackState(e) {
   e.atk = null; e.beam = e.ch = e.lat = e.nd = e.ult = e.om = e.fo = e.pj = e.hy = null; e.rel = false;
   e.shots = e.tp = e.sm = e.webs = e.jn = e.hb = e.cd = 0;
+}
+// A boss changing phase is shielded until it attacks again (damageEnemy ignores it while `ward` runs),
+// and the shockwave kills the small fry: escorts, brood, summons and anything still on its way in. Its own parts stay.
+// In normal mode they're real kills that drop their shards; the daily clears them without reward, as its form breaks do
+// (no XP there, and kill cells and bounty kills belong to the fight).
+function bossPhaseBreak(e, ward) {
+  e.ward = e.wardMax = ward; // first: a dying Fuse's blast then can't hurt the boss
+  G.spawns.length = 0;
+  const real = G.mode !== 'daily';
+  for (const m of G.enemies) if (!m.boss && !m.puppet && !m.dead) { // for..of also reaches a Splitter's fresh children
+    if (real) killEnemy(m, e.x, e.y); else { m.dead = true; explosion(m.x, m.y, m.color, 0.7); }
+  }
 }
 // ---------- DIRECTOR: waves, spawn budget, telegraphed spawns ----------
 // A boss arrives every BOSS_EVERY waves. The waves before the first one are a quick warm-up: delivered much faster,
@@ -3758,7 +3771,7 @@ function chimeraCheck(e) {
   }
   const split = f === 0 && e.phase === 1 && CHIMERA_P1_SPLIT[e.kind];
   if (split && e.hp - C.hpF[1] < C.hpF[0] * split) { // a donor whose phase 1 can't carry a whole form moves on to its phase 2 inside form I
-    const d = e.def; e.phase = 2; e.wait = 1.3; resetAttackState(e);
+    const d = e.def; e.phase = 2; e.wait = 1.3; resetAttackState(e); bossPhaseBreak(e, 1.3);
     SFX.roar(); addShake(12); G.whiteFlash = 0.5; hitstop(0.1); Grid.force(e.x, e.y, 900, 600);
     for (let i = 0; i < 3; i++) ringFx(e.x, e.y, i ? e.color : '#ffffff', e.r, e.r + 200 + i * 150, 0.7, 8);
     for (const b of G.eBullets) b.life = Math.min(b.life, 0.05);
@@ -4006,7 +4019,7 @@ function damageEnemy(e, dmg, crit, sx, sy, o = {}) {
   if (e.dead) return;
   const hit = e; // the body that was struck (a linked twin forwards damage to its primary)
   if (e.link) { e.flash = 0.07; dmg *= e.linkMul ?? 1; e = e.link; if (e.dead) return; } // armoured parts forward only part of the damage
-  if (e.boss && (e.intro > 0 || e.fade > 0.15)) { sparks(hit.x, hit.y, '#ffffff', 2, 150, 1.5, 0.2); return; }
+  if (e.boss && (e.intro > 0 || e.fade > 0.15 || e.ward > 0)) { sparks(hit.x, hit.y, '#ffffff', 2, 150, 1.5, 0.2); return; }
   if (e.bubble > 0) { // a Bastion's bubble soaks the whole hit, however big
     e.bubble--; e.bubbleHit = G.time; sparks(hit.x, hit.y, COL.bastion, 3, 200, 1.5, 0.2); SFX.deflect();
     if (e.bubble <= 0) { popBubble(e); SFX.blast(e.x); }
@@ -4607,6 +4620,13 @@ function drawEnemies(vb) {
       ctx.save(); ctx.translate(x, y); ctx.scale(easeOutBack(k), easeOutBack(k)); ctx.translate(-x, -y);
       e.def.draw(e, x, y); ctx.restore();
       if (e.chimera) drawChimera(e, x, y);
+      if (e.ward > 0) { // phase-change shield: fades out as the new phase is about to attack
+        const k = clamp(e.ward / (e.wardMax || 1), 0, 1), t = G.time, R = e.r * 1.55 + Math.sin(t * 14) * 3;
+        drawGlow(x, y, R * 1.6, '#ffffff', 0.18 * k);
+        polyPath(x, y, R, 6, t * 0.9); ctx.fillStyle = rgbaC('#ffffff', 0.05 * k); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.25 + 0.6 * k; ctx.lineWidth = 1.5 + 2.5 * k; ctx.stroke();
+        polyPath(x, y, R * 1.12, 6, -t * 0.6); ctx.strokeStyle = e.color; ctx.globalAlpha = 0.2 + 0.4 * k; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1;
+      }
       continue;
     }
     drawGlow(x, y, e.r * (e.elite ? 3.4 : 2.6), e.color, (e.elite ? 0.55 : 0.32) * (e.ghost ? 0.25 : 1));
@@ -4868,7 +4888,8 @@ function drawHUD() {
     const bw = Math.min(620, W * 0.56), bx = (W - bw) / 2, by = m + 18;
     const fin = b.phase === 3;
     hudText(b.def.name + (fin ? '  ·  FINAL FORM' : ''), W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
-    bar(bx, by, bw, 12, b.hp / b.maxHp, fin ? '#ff2d55' : b.phase >= 2 ? '#ff2d55' : '#ff3bd4', fin ? '#ffffff' : b.phase >= 2 ? '#ffb13b' : '#a46bff');
+    if (b.ward > 0) bar(bx, by, bw, 12, b.hp / b.maxHp, '#ffffff', Math.floor(G.time * 12) % 2 ? '#ffffff' : '#bfe9ff'); // shielded while it changes phase
+    else bar(bx, by, bw, 12, b.hp / b.maxHp, fin ? '#ff2d55' : b.phase >= 2 ? '#ff2d55' : '#ff3bd4', fin ? '#ffffff' : b.phase >= 2 ? '#ffb13b' : '#a46bff');
     ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * 0.5 - 1, by - 3, 2, 18); ctx.fillRect(bx + bw * 0.25 - 1, by - 3, 2, 18);
     hudText(`WAVE ${G.wave}  ·  ${fmtTime(G.time)}`, W / 2, by + 30, 11, '#9bd', 'center', 700, MONO);
   } else {
