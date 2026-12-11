@@ -73,5 +73,5 @@ Use the `prismfall-verify` skill. The levels:
 Candidates offered to the user on 2026-12-10, not yet built. Remove an entry when it ships. Balance numbers are bot-pilot numbers.
 
 Balance gaps:
-- **Normal-mode late game.** Skilled and average runs end well past the waves 30–80 target. Raise the late slope of `dmgMulFor`. Re-measure with `specs/deep.json`, which wasn't run after the change to a boss every 4th wave.
+- **Normal-mode late game (skilled pilot).** Target: runs end at waves 50–90. Since 2026-12-11 (`dmgMulFor` +10% a wave past 40), average bot runs that survive wave 40 end at 72–89. Skilled bot runs still end at about 108: they take no damage from second-rotation bosses, so neither `dmgMulFor` nor `BOSS_CYCLE_MUL` reaches them (see docs/balance-report.md). The untried knob is `BOSS_CYCLE_HP` (longer second-rotation fights). Measure with 2 uncapped runs per ship per tier.
 - **Every-4th-wave leftovers.** Skilled Weaver fights run about 8 s slow. (Eclipse got `BOSS_HP_ADJ.eclipse` [0.9, 1] on 2026-12-10.)

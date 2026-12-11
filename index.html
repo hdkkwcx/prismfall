@@ -3386,8 +3386,9 @@ const EARLY = { cd: 0.3, startCd: 0.4, gap: 1.0, strag: 4, linger: 3, spawnMin: 
 const BOSS_EVERY = 4;
 const isEarly = n => n < BOSS_EVERY;
 // Difficulty curves (tuned with tools/balance, see docs/balance-report.md).
-// Enemy damage eases in over the opening waves, holds, then keeps climbing past wave 25.
-const dmgMulFor = n => n <= 11 ? 0.75 + 0.025 * (n - 1) : 1 + Math.max(0, n - 25) * 0.03 + Math.max(0, n - 40) * 0.02;
+// Enemy damage eases in over the opening waves, holds, then keeps climbing past wave 25 (+3% a wave), and steeply past
+// wave 40 (+10% a wave, was +5% until 2026-12-11), so a run that gets hit now and then ends around waves 70–90.
+const dmgMulFor = n => n <= 11 ? 0.75 + 0.025 * (n - 1) : 1 + Math.max(0, n - 25) * 0.03 + Math.max(0, n - 40) * 0.07;
 // Spawn budget: grows quickly early, then only linearly past wave 50 so late waves don't stretch into minutes.
 const budgetFor = n => n <= 50 ? 7 + n * 5 + Math.pow(n, 1.4) : 7 + 250 + Math.pow(50, 1.4) + (n - 50) * 2;
 const HIVE_LOCK = 0.25; // Hive Mother stops tracking for the last 0.25 s of a charge telegraph

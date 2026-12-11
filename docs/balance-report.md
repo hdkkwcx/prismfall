@@ -176,3 +176,9 @@ Alive after wave 10, beginner and novice, per ship (before → after): Bulwark 5
   - **Every late death came on a boss wave**, spread across six different bosses.
   - Before the fixes, almost no damage landed after wave 40, so these runs had no end.
   - To end good runs sooner, raise the late slope in `dmgMulFor`.
+- **Late game, 2026-12-11.** The target was runs ending at waves 50–90. Uncapped runs (14 skilled and 14 average, 2 per ship) after the boss-every-4th-wave change and the Tesseract:
+  - **Baseline:** skilled runs died at waves 108–152 (median 112), and average runs that survived wave 40 died at 52–112 (median 100). The third-rotation Chronarch at wave 112 ended 7 skilled runs.
+  - **Fix:** `dmgMulFor` now climbs +10% a wave past wave 40 (was +5%). Waves 1–40 are unchanged.
+  - **Average runs** that survive wave 40 now die at waves 72–89 (median 84). All six are inside the target.
+  - **Skilled runs barely moved** (median 108). The skilled pilot takes no damage from the second-rotation bosses, so hit strength doesn't reach it. A faster boss tempo per rotation (`BOSS_CYCLE_MUL` 0.133 → 0.25) didn't move it either, and was reverted.
+  - Skilled runs end when third-rotation fights stretch to about 100 s. That reflects the scripted pilot's near-perfect dodging, so it isn't a reason to make the game harder. The remaining knob is `BOSS_CYCLE_HP`, which would make second-rotation fights longer.
