@@ -8,9 +8,17 @@
 :root{
   --cyan:#3ff6ff; --pink:#ff3bd4; --yellow:#ffe94a; --lime:#7dff5a; --violet:#a46bff;
   --bg:#05040b; --panel:rgba(10,8,24,.72); --line:rgba(120,240,255,.35);
-  --font:"Avenir Next","Futura","Segoe UI",system-ui,-apple-system,sans-serif;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --cjk:system-ui;
+  --font:"Avenir Next","Futura","Segoe UI",var(--cjk),system-ui,-apple-system,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,var(--cjk),monospace;
 }
+/* Han characters need the font of their own region: setLang() sets <html lang> and these pick it (LANG_FONTS for canvas) */
+:root:lang(ja){--cjk:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans CJK JP","Noto Sans JP"}
+:root:lang(zh-Hans){--cjk:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC"}
+:root:lang(zh-Hant){--cjk:"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC"}
+:root:lang(ko){--cjk:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","Noto Sans KR"}
+html.cjk body *:not(.logo){letter-spacing:.04em!important} /* wide tracking suits capitals, not CJK */
+html.cjk .tagline{letter-spacing:.3em!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);overflow:hidden;color:#dff;font-family:var(--font);user-select:none;-webkit-user-select:none;touch-action:none}
 canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:crosshair}
@@ -40,6 +48,9 @@ body.playing canvas#game{cursor:none}
 .btn.primary:hover{box-shadow:0 0 28px rgba(255,59,212,.55),inset 0 0 18px rgba(255,59,212,.3);border-color:#ff8be8}
 .best{font-family:var(--mono);font-size:14px;color:#8ad;letter-spacing:.15em;min-height:18px}
 .foot{position:absolute;bottom:16px;font-size:12px;letter-spacing:.2em;color:#68a;text-transform:uppercase;opacity:.7}
+.langchip{position:absolute;top:16px;right:18px;font:700 13px var(--font);letter-spacing:.08em;color:#9bd;background:rgba(20,30,60,.35);
+  border:1px solid var(--line);border-radius:3px;padding:6px 12px;cursor:pointer}
+.langchip:hover{color:#fff;border-color:var(--cyan);box-shadow:0 0 14px rgba(63,246,255,.3)}
 h2{margin:0;font-size:clamp(30px,5vw,56px);font-weight:900;font-style:italic;letter-spacing:.1em;color:#fff;
   text-shadow:0 0 12px var(--cyan),0 0 34px rgba(63,246,255,.5)}
 h2.bad{text-shadow:0 0 12px #ff3b5c,0 0 40px rgba(255,59,92,.6)}
@@ -179,41 +190,42 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 
 <div id="title" class="overlay show">
   <div class="logo" data-text="PRISMFALL">PRISMFALL</div>
-  <div class="tagline">neon survival roguelite</div>
+  <div class="tagline" data-i18n>neon survival roguelite</div>
   <div class="menu">
-    <button class="btn primary" data-act="play">Play</button>
+    <button class="btn primary" data-act="play" data-i18n>Play</button>
     <button class="btn" data-act="daily" id="dailyBtn">Daily Challenge</button>
     <button class="btn" data-act="hangar" id="hangarBtn">Hangar</button>
     <button class="btn" data-act="codex" id="codexBtn">Codex</button>
     <button class="btn" data-act="records" id="recordsBtn">Records</button>
-    <button class="btn" data-act="howto">How to play</button>
-    <button class="btn" data-act="settings">Settings</button>
+    <button class="btn" data-act="howto" data-i18n>How to play</button>
+    <button class="btn" data-act="settings" data-i18n>Settings</button>
   </div>
   <div class="best" id="bestLine"></div>
-  <div class="foot">Every pixel &amp; every sound generated in code &middot; zero assets</div>
+  <div class="foot" data-i18n>Every pixel &amp; every sound generated in code &middot; zero assets</div>
+  <button class="langchip" data-act="settings" id="langBtn" title="Language"></button>
 </div>
 
 <div id="levelup" class="overlay">
   <h2 id="lvTitle">LEVEL UP</h2>
-  <div class="sub">Choose an augment &nbsp;<span id="lvKeys"></span></div>
+  <div class="sub"><span data-i18n>Choose an augment</span> &nbsp;<span id="lvKeys"></span></div>
   <div class="cards" id="cards"></div>
   <button class="btn" id="rerollBtn" data-act="reroll">Reroll (R)</button>
 </div>
 
 <div id="pause" class="overlay">
-  <h2>PAUSED</h2>
+  <h2 data-i18n>PAUSED</h2>
   <div class="build" id="pauseBuild"></div>
   <div class="menu">
-    <button class="btn primary" data-act="resume">Resume</button>
-    <button class="btn" data-act="settings">Settings</button>
-    <button class="btn" data-act="howto">How to play</button>
-    <button class="btn" data-act="quit">Quit run</button>
+    <button class="btn primary" data-act="resume" data-i18n>Resume</button>
+    <button class="btn" data-act="settings" data-i18n>Settings</button>
+    <button class="btn" data-act="howto" data-i18n>How to play</button>
+    <button class="btn" data-act="quit" data-i18n>Quit run</button>
   </div>
 </div>
 
 <div id="dead" class="overlay">
   <h2 class="bad" id="deadTitle">SIGNAL LOST</h2>
-  <div id="newBest" class="newbest" style="display:none">NEW BEST</div>
+  <div id="newBest" class="newbest" style="display:none" data-i18n>NEW BEST</div>
   <div id="newShip" class="newship" style="display:none"></div>
   <div id="newAch" class="newach" style="display:none"></div>
   <div id="dailyGrade" class="grade" style="display:none"></div>
@@ -223,55 +235,55 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   </div>
   <div class="row">
     <button class="btn primary" data-act="play" id="againBtn">Run again</button>
-    <button class="btn" data-act="share" id="shareBtn" style="display:none">Copy result (C)</button>
-    <button class="btn" data-act="hangar">Hangar</button>
-    <button class="btn" data-act="toTitle">Title</button>
+    <button class="btn" data-act="share" id="shareBtn" style="display:none" data-i18n>Copy result (C)</button>
+    <button class="btn" data-act="hangar" data-i18n>Hangar</button>
+    <button class="btn" data-act="toTitle" data-i18n>Title</button>
   </div>
 </div>
 
 <div id="hangar" class="overlay">
-  <h2>HANGAR</h2>
-  <div class="sub">Choose your ship &nbsp;<span class="kbd">1</span>&ndash;<span class="kbd">7</span> &nbsp;&middot;&nbsp; unlock more by reaching milestones</div>
+  <h2 data-i18n>HANGAR</h2>
+  <div class="sub" data-i18n>Choose your ship &nbsp;<span class="kbd">1</span>&ndash;<span class="kbd">7</span> &nbsp;&middot;&nbsp; unlock more by reaching milestones</div>
   <div class="ships" id="ships"></div>
   <div class="row">
-    <button class="btn primary" data-act="play">Launch</button>
-    <button class="btn" data-act="hangarBack">Back</button>
+    <button class="btn primary" data-act="play" data-i18n>Launch</button>
+    <button class="btn" data-act="hangarBack" data-i18n>Back</button>
   </div>
 </div>
 
 <div id="codex" class="overlay">
-  <h2>CODEX</h2>
+  <h2 data-i18n>CODEX</h2>
   <div class="sub" id="codexSum"></div>
-  <div class="cxh">Enemies</div>
+  <div class="cxh" data-i18n>Enemies</div>
   <div class="cxgrid" id="codexEnemies"></div>
-  <div class="cxh">Bosses</div>
+  <div class="cxh" data-i18n>Bosses</div>
   <div class="cxgrid" id="codexBosses"></div>
-  <div class="row"><button class="btn" data-act="codexBack">Back</button></div>
+  <div class="row"><button class="btn" data-act="codexBack" data-i18n>Back</button></div>
 </div>
 
 <div id="records" class="overlay">
-  <h2>RECORDS</h2>
+  <h2 data-i18n>RECORDS</h2>
   <div class="sub" id="recSum"></div>
   <div class="panel"><div class="stats" id="recStats"></div></div>
   <div class="build" id="recFleet"></div>
   <div id="recAch"></div>
-  <div class="row"><button class="btn" data-act="recordsBack">Back</button></div>
+  <div class="row"><button class="btn" data-act="recordsBack" data-i18n>Back</button></div>
 </div>
 <div id="achPop"></div>
 
 <div id="daily" class="overlay">
-  <h2>DAILY CHALLENGE</h2>
+  <h2 data-i18n>DAILY CHALLENGE</h2>
   <div class="dreset" id="dailyReset"></div>
-  <div class="dnav"><button data-act="dailyPrev" id="dailyPrev" title="Earlier day (←)">&#9664;</button><span id="dailyDay"></span><button data-act="dailyNext" id="dailyNext" title="Later day (→)">&#9654;</button></div>
+  <div class="dnav"><button data-act="dailyPrev" id="dailyPrev" title="Earlier day (←)" data-i18n-title>&#9664;</button><span id="dailyDay"></span><button data-act="dailyNext" id="dailyNext" title="Later day (→)" data-i18n-title>&#9654;</button></div>
   <div class="panel dpanel">
     <div>
       <div class="dname" id="dailyName"></div>
       <div class="dsub" id="dailySub"></div>
-      <div class="dk">Five forms &middot; three health bars &middot; <span style="color:#9bd">pick a start (1&ndash;5)</span></div>
+      <div class="dk" data-i18n>Five forms &middot; three health bars &middot; <span style="color:#9bd">pick a start (1&ndash;5)</span></div>
       <div class="dforms" id="dailyForms"></div>
-      <div class="dk">Mutator</div>
+      <div class="dk" data-i18n>Mutator</div>
       <div class="dmut" id="dailyMut"></div>
-      <div class="dk">Seeded loadout &middot; 3 drafts each time a form breaks</div>
+      <div class="dk" data-i18n>Seeded loadout &middot; 3 drafts each time a form breaks</div>
       <div class="build" id="dailyLoad"></div>
       <div class="dk" id="dailyBountyK">Bounties &middot; a star each</div>
       <div class="dbty" id="dailyBounty"></div>
@@ -284,38 +296,38 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   </div>
   <div class="row">
     <button class="btn primary" data-act="dailyGo" id="dailyGoBtn">Launch</button>
-    <button class="btn" data-act="dailyBack">Back</button>
+    <button class="btn" data-act="dailyBack" data-i18n>Back</button>
   </div>
 </div>
 
 <div id="howto" class="overlay">
-  <h2>HOW TO PLAY</h2>
+  <h2 data-i18n>HOW TO PLAY</h2>
   <div class="panel">
     <div class="howgrid">
-      <div><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span></div><div>Move (or arrow keys)</div>
-      <div><span class="kbd">Mouse</span></div><div>Aim &mdash; hold <b>left click</b> to fire. <span class="kbd">F</span> toggles auto-fire</div>
-      <div><span class="kbd">Space</span> / <span class="kbd">Shift</span></div><div>Dash &mdash; brief invulnerability, phase through bullets</div>
-      <div><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> <span class="kbd">R</span></div><div>Pick an augment on level-up / reroll</div>
-      <div><span class="kbd">Esc</span> / <span class="kbd">P</span> &nbsp;<span class="kbd">M</span></div><div>Pause &nbsp;/&nbsp; mute</div>
-      <div><span class="kbd">Gamepad</span></div><div>Left stick move, right stick aim &amp; fire, A / bumpers dash, Start pause</div>
-      <div><span class="kbd">Touch</span></div><div>Left thumb moves, right thumb aims &amp; fires, button dashes</div>
+      <div><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span></div><div data-i18n>Move (or arrow keys)</div>
+      <div><span class="kbd">Mouse</span></div><div data-i18n>Aim &mdash; hold <b>left click</b> to fire. <span class="kbd">F</span> toggles auto-fire</div>
+      <div><span class="kbd">Space</span> / <span class="kbd">Shift</span></div><div data-i18n>Dash &mdash; brief invulnerability, phase through bullets</div>
+      <div><span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> <span class="kbd">R</span></div><div data-i18n>Pick an augment on level-up / reroll</div>
+      <div><span class="kbd">Esc</span> / <span class="kbd">P</span> &nbsp;<span class="kbd">M</span></div><div data-i18n>Pause &nbsp;/&nbsp; mute</div>
+      <div><span class="kbd">Gamepad</span></div><div data-i18n>Left stick move, right stick aim &amp; fire, A / bumpers dash, Start pause</div>
+      <div><span class="kbd">Touch</span></div><div data-i18n>Left thumb moves, right thumb aims &amp; fires, button dashes</div>
     </div>
-    <p style="color:#9bd;font-size:14px;line-height:1.6;max-width:560px;margin:18px auto 0">
+    <p style="color:#9bd;font-size:14px;line-height:1.6;max-width:560px;margin:18px auto 0" data-i18n>
       Destroy enemies, collect <b style="color:#7dff5a">shards</b> to level up and stack augments into a build.
       Every <b style="color:#ffe94a">4th wave</b> a boss arrives. Glowing lines and pulsing markers are warnings &mdash; dash through danger.
       Gold <b style="color:#ffd34a">synergy</b> augments unlock when you own the right combination.
       Reach milestones to unlock new <b style="color:#3ff6ff">ships</b> in the Hangar, each with its own stats and passive.
       The <b style="color:#ffe94a">Daily Challenge</b> is one boss a day: a chimera with four borrowed forms and a true form, three health bars in all, a seeded loadout, and cover that blocks its fire &mdash; until it breaks. Every borrowed form calls in its own escort, and escorts sometimes drop repair cells; every broken form spills more, and the shattered SHELL leaves a Hull Core.</p>
   </div>
-  <button class="btn primary" data-act="back">Back</button>
+  <button class="btn primary" data-act="back" data-i18n>Back</button>
 </div>
 
 <div id="settings" class="overlay">
-  <h2>SETTINGS</h2>
+  <h2 data-i18n>SETTINGS</h2>
   <div class="panel">
     <div class="settings" id="settingsGrid"></div>
   </div>
-  <button class="btn primary" data-act="back">Back</button>
+  <button class="btn primary" data-act="back" data-i18n>Back</button>
 </div>
 
 <div id="toast"></div>
@@ -386,9 +398,19 @@ const COL = {
 
 // ---------- Settings (persisted) ----------
 const Settings = Object.assign({
-  master: 0.8, music: 0.55, sfx: 0.75, shake: 1, quality: 2, dmgNums: true, autoFire: false, grid: true,
+  master: 0.8, music: 0.55, sfx: 0.75, shake: 1, quality: 2, dmgNums: true, autoFire: false, grid: true, lang: 'auto',
 }, (() => { try { return JSON.parse(localStorage.getItem('prismfall.settings') || '{}'); } catch (e) { return {}; } })());
 function saveSettings() { try { localStorage.setItem('prismfall.settings', JSON.stringify(Settings)); } catch (e) { } }
+// Translation: every player-facing string is keyed by its English text (the dictionaries are in the I18N section).
+// T('WAVE {n}', { n }) looks the key up in the current language, falls back to English, then fills the {placeholders}.
+let LANG = 'en', TRL = null, CJK = false; // the language code, its Map of English → translation (null for English), and whether it's CJK
+// Careful: a few functions have a local named T (Input.touch, a boss's twin); T() can't be called inside those scopes.
+const i18nMiss = new Set(); // keys asked for in a non-English language that have no translation (checked by the autotest)
+function T(s, v) {
+  let o = s;
+  if (TRL && s) { const t = TRL.get(s); if (t) o = t; else i18nMiss.add(s); }
+  return v ? o.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : o;
+}
 const Store = {
   get(k, d) { try { const v = localStorage.getItem('prismfall.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('prismfall.' + k, JSON.stringify(v)); } catch (e) { } },
@@ -581,7 +603,7 @@ const Sound = {
     this.sfxBus.gain.setTargetAtTime(Settings.sfx, t, 0.05);
     this.musicBus.gain.setTargetAtTime(Settings.music * 0.7, t, 0.05);
   },
-  toggleMute() { this.muted = !this.muted; Store.set('muted', this.muted); this.applyVolumes(); toast(this.muted ? 'SOUND OFF' : 'SOUND ON'); },
+  toggleMute() { this.muted = !this.muted; Store.set('muted', this.muted); this.applyVolumes(); toast(T(this.muted ? 'SOUND OFF' : 'SOUND ON')); },
   muffle(on) { if (this.ctx) this.musicFilter.frequency.setTargetAtTime(on ? 700 : 18000, this.ctx.currentTime, 0.12); },
   can(name, ms) {
     if (!this.ctx || this.muted) return false;
@@ -1045,13 +1067,13 @@ const SHIPS = [
     hull: [[1.8, 0], [0.2, 0.3], [-0.6, 1.1], [-0.9, 0.35], [-0.7, 0], [-0.9, -0.35], [-0.6, -1.1], [0.2, -0.3]],
     marks: [[[0.9, 0], [-0.4, 0]]],
     perk: '<b>Hit &amp; Run:</b> +60% fire rate for 1.2s after every dash. Fast, nimble, small hitbox, fragile hull.',
-    unlock: { text: 'Reach wave 10', prog: M => `best wave ${M.maxWave}`, check: M => M.maxWave >= 10 },
+    unlock: { text: 'Reach wave 10', prog: M => T('best wave {n}', { n: M.maxWave }), check: M => M.maxWave >= 10 },
     mods(p) { p.s.speed *= 1.25; p.maxHp = p.hp = 75; p.s.dashCd *= 0.7; p.s.dmg *= 0.9; p.hasteOnDash = 1.2; } },
   { id: 'bulwark', name: 'Bulwark', color: '#4f8bff', bcolor: '#6fa4ff', r: 15, rating: [5, 1, 3, 2],
     hull: [[1.25, 0], [0.7, 0.95], [-0.6, 1.1], [-1.05, 0.5], [-1.05, -0.5], [-0.6, -1.1], [0.7, -0.95]],
     marks: [[[0.5, 0], [0.25, 0.43], [-0.25, 0.43], [-0.5, 0], [-0.25, -0.43], [0.25, -0.43], [0.5, 0]]],
     perk: '<b>Plating:</b> takes 20% less damage. Starts with a <b>Halo Blade</b>. Slow and heavy.',
-    unlock: { text: 'Defeat Hive Mother', prog: M => M.bossKills.hive ? 'defeated' : 'boss of wave ' + bossWaveOf('hive'), check: M => (M.bossKills.hive || 0) > 0 },
+    unlock: { text: 'Defeat Hive Mother', boss: 'hive', prog: M => M.bossKills.hive ? T('defeated') : T('boss of wave {n}', { n: bossWaveOf('hive') }), check: M => (M.bossKills.hive || 0) > 0 },
     mods(p) { p.maxHp = p.hp = 160; p.s.speed *= 0.88; p.s.rate *= 0.9; p.armor = 0.8; applyUpgrade(UP_BY_ID.blade); } },
   { id: 'tempest', name: 'Tempest', color: '#a46bff', bcolor: '#b88cff', r: 13, rating: [3, 3, 4, 3],
     hull: [[1.6, 0], [0.3, 0.4], [0.1, 1.15], [-0.5, 0.55], [-1, 0.85], [-0.75, 0], [-1, -0.85], [-0.5, -0.55], [0.1, -1.15], [0.3, -0.4]],
@@ -1063,19 +1085,19 @@ const SHIPS = [
     hull: [[1.2, 0], [0.5, 0.25], [1.1, 0.65], [0.2, 0.75], [-0.9, 1], [-0.5, 0], [-0.9, -1], [0.2, -0.75], [1.1, -0.65], [0.5, -0.25]],
     marks: [[[0.2, 0.75], [0.1, 0]], [[0.2, -0.75], [0.1, 0]]],
     perk: '<b>Scattergun:</b> fires <b>3</b> heavy pellets in a tight cone; Split Shot packs it denser. Short range.',
-    unlock: { text: 'Reach wave 20', prog: M => `best wave ${M.maxWave}`, check: M => M.maxWave >= 20 },
+    unlock: { text: 'Reach wave 20', prog: M => T('best wave {n}', { n: M.maxWave }), check: M => M.maxWave >= 20 },
     mods(p) { Object.assign(p.s, { multi: 3, range: p.s.range * 0.7, dmg: p.s.dmg * 0.8, rate: p.s.rate * 0.8, bsize: p.s.bsize * 1.2 }); p.cone = 0.45; } },
   { id: 'aurora', name: 'Aurora', color: '#ffd34a', bcolor: '#fff3b0', r: 13, rating: [3, 3, 4, 4],
     hull: [[1.6, 0], [0.25, 0.45], [-0.2, 1.2], [-0.5, 0.35], [-1.1, 0], [-0.5, -0.35], [-0.2, -1.2], [0.25, -0.45]],
     marks: [[[0.55, 0], [0, 0.22], [-0.45, 0], [0, -0.22], [0.55, 0]]], rainbow: true,
     perk: '<b>Prism Core:</b> level-ups offer <b>4</b> augments, +1 reroll, +10% damage. Rainbow rounds.',
-    unlock: { text: 'Defeat Seraph', prog: M => M.bossKills.seraph ? 'defeated' : 'boss of wave ' + bossWaveOf('seraph'), check: M => (M.bossKills.seraph || 0) > 0 },
+    unlock: { text: 'Defeat Seraph', boss: 'seraph', prog: M => M.bossKills.seraph ? T('defeated') : T('boss of wave {n}', { n: bossWaveOf('seraph') }), check: M => (M.bossKills.seraph || 0) > 0 },
     mods(p) { p.s.dmg *= 1.1; p.cards = 4; p.rainbow = true; G.rerolls++; } },
   { id: 'reflex', name: 'Reflex', color: '#ff6bf2', bcolor: '#ffc2f8', r: 13, rating: [2, 4, 3, 3], chroma: true,
     hull: [[1.6, 0], [0.45, 0.42], [0.05, 1.15], [-0.3, 0.45], [-1.05, 0.6], [-0.7, 0], [-1.05, -0.6], [-0.3, -0.45], [0.05, -1.15], [0.45, -0.42]],
     marks: [[[0.75, 0.3], [1.0, 0], [0.75, -0.3]], [[-0.3, 0.45], [0.2, 0], [-0.3, -0.45]]],
     perk: '<b>Mirror Shield:</b> a glass arc on your nose sends up to <b>5</b> enemy bullets back (+50% damage). Recharges; dashing restores it.',
-    unlock: { text: 'Defeat Mirage', prog: M => M.bossKills.mirage ? 'defeated' : 'boss of wave ' + bossWaveOf('mirage'), check: M => (M.bossKills.mirage || 0) > 0 },
+    unlock: { text: 'Defeat Mirage', boss: 'mirage', prog: M => M.bossKills.mirage ? T('defeated') : T('boss of wave {n}', { n: bossWaveOf('mirage') }), check: M => (M.bossKills.mirage || 0) > 0 },
     mods(p) { p.maxHp = p.hp = 85; p.s.speed *= 1.06; p.mirror = { ch: 5, max: 5, t: 0, flash: 0 }; } },
 ];
 const SHIP_BY_ID = Object.fromEntries(SHIPS.map(s => [s.id, s]));
@@ -1103,8 +1125,8 @@ const Meta = {
       this.d.unlocked.push(s.id); this.d.fresh.push(s.id);
       if (silent) continue;
       G.newShips.push(s.id);
-      toast('NEW SHIP UNLOCKED · ' + s.name.toUpperCase(), 2800); SFX.levelUp();
-      if (player) floatText(player.x, player.y - 56, 'NEW SHIP: ' + s.name.toUpperCase(), s.color, 22, 2.2);
+      toast(T('NEW SHIP UNLOCKED · {ship}', { ship: s.name.toUpperCase() }), 2800); SFX.levelUp();
+      if (player) floatText(player.x, player.y - 56, T('NEW SHIP: {ship}', { ship: s.name.toUpperCase() }), s.color, 22, 2.2);
     }
     this.save();
   },
@@ -1273,7 +1295,7 @@ function hurtPlayer(dmg, sx, sy, o) {
   if (p.hp <= 0) {
     if (p.lives > 0) {
       p.lives--; p.hp = p.maxHp * 0.6; p.inv = 2.5;
-      floatText(p.x, p.y - 40, 'SECOND WIND', COL.crit, 26, 1.6); SFX.revive();
+      floatText(p.x, p.y - 40, T('SECOND WIND'), COL.crit, 26, 1.6); SFX.revive();
       ringFx(p.x, p.y, COL.crit, 10, 600, 0.8, 12); Grid.force(p.x, p.y, 900, 600);
       for (const b of G.eBullets) b.life = 0;
       for (const e of G.enemies) { const k = angTo(p.x, p.y, e.x, e.y); if (!e.boss) { e.kx = Math.cos(k) * 700; e.ky = Math.sin(k) * 700; } }
@@ -1341,7 +1363,7 @@ const UPGRADES = [
   { id: 'explode', name: 'Volatile Payload', icon: '✹', rar: 'rare', max: 4, desc: l => l ? 'Explosion radius <b>+25%</b>' : 'Hits <b>explode</b> for 40% damage in an area', apply: p => p.s.explode++ },
   { id: 'freeze', name: 'Cryo Coating', icon: '❅', rar: 'rare', max: 4, desc: () => '<b>+15%</b> chance to freeze enemies (slow 60%)', apply: p => p.s.freeze += 0.15 },
   { id: 'thorns', name: 'Reactive Plating', icon: '⬡', rar: 'rare', max: 3, desc: () => 'Getting hit releases a <b>damaging blast</b>; longer invulnerability', apply: p => p.s.thorns++ },
-  { id: 'overcharge', name: 'Overcharge', icon: '◉', rar: 'epic', max: 4, desc: l => `Every <b>${Math.max(3, 9 - (l + 1))}th</b> volley fires a massive piercing bolt`, apply: p => p.s.overcharge++ },
+  { id: 'overcharge', name: 'Overcharge', icon: '◉', rar: 'epic', max: 4, descT: true, desc: l => T('Every <b>{n}th</b> volley fires a massive piercing bolt', { n: Math.max(3, 9 - (l + 1)) }), apply: p => p.s.overcharge++ },
   { id: 'glass', name: 'Glass Cannon', icon: '◇', rar: 'epic', max: 2, desc: () => 'Damage <b>+45%</b>, max HP <b>-20%</b>', apply: p => { p.s.dmg *= 1.45; p.maxHp = Math.round(p.maxHp * 0.8); p.hp = Math.min(p.hp, p.maxHp); } },
   { id: 'wind', name: 'Second Wind', icon: '∞', rar: 'epic', max: 1, desc: () => 'Revive <b>once</b> at 60% HP with a cleansing blast', apply: p => p.lives++ },
   // Synergies: only offered when the prerequisites are owned
@@ -1353,7 +1375,7 @@ const UPGRADES = [
 ];
 const UTIL_UPGRADES = [
   { id: 'patch', name: 'Field Patch', icon: '✚', rar: 'util', max: 99, desc: () => 'Repair <b>40%</b> of max HP', apply: p => healPlayer(p.maxHp * 0.4) },
-  { id: 'bounty', name: 'Bounty', icon: '$', rar: 'util', max: 99, desc: () => `Gain <b>${fmtNum(400 * Math.max(1, G.wave))}</b> score`, apply: () => G.score += 400 * Math.max(1, G.wave) },
+  { id: 'bounty', name: 'Bounty', icon: '$', rar: 'util', max: 99, descT: true, desc: () => T('Gain <b>{n}</b> score', { n: fmtNum(400 * Math.max(1, G.wave)) }), apply: () => G.score += 400 * Math.max(1, G.wave) },
 ];
 // Overdrive: offered once the augment pool runs dry, so late level-ups still matter. Each stack adds a flat share of
 // the stat it had before Overdrive (linear, not compounding), so a long run can't snowball out of reach of the waves.
@@ -1571,7 +1593,7 @@ const ENEMY_DEFS = {
       if (e.shieldHp <= 0) {
         e.shield = false; e.shieldRegen = 6;
         for (let i = -2; i <= 2; i++) { const a = e.facing + i * 0.5; sparks(e.x + Math.cos(a) * (e.r + 12), e.y + Math.sin(a) * (e.r + 12), '#9cc4ff', 4, 260, 2, 0.4, a, 1); }
-        ringFx(e.x, e.y, '#9cc4ff', e.r + 12, e.r + 60, 0.35, 4); SFX.blast(e.x); floatText(e.x, e.y - e.r - 20, 'SHIELD BROKEN', '#9cc4ff', 13, 0.8);
+        ringFx(e.x, e.y, '#9cc4ff', e.r + 12, e.r + 60, 0.35, 4); SFX.blast(e.x); floatText(e.x, e.y - e.r - 20, T('SHIELD BROKEN'), '#9cc4ff', 13, 0.8);
       }
     },
     draw(e, x, y) {
@@ -2443,11 +2465,11 @@ const BOSS_DEFS = {
       for (const R of e.rings) for (let i = 0; i < 10; i++) { const a = R.rot + i * TAU / 10; shatter(e.x + Math.cos(a) * R.R, e.y + Math.sin(a) * R.R, 14, 3, a, e.color, 0, 0, 2); }
       e.rings = null; e.reach = 0;
       e.shards = Array.from({ length: 6 }, (_, i) => ({ a: i * TAU / 6, x: e.x, y: e.y }));
-      floatText(e.x, e.y - 90, 'HALO SHATTERED', e.color, 22, 1.4);
+      floatText(e.x, e.y - 90, T('HALO SHATTERED'), e.color, 22, 1.4);
     },
     onPhase3(e) { // the blades multiply and their orbit starts to breathe in and out
       e.shards = Array.from({ length: 8 }, (_, i) => ({ a: i * TAU / 8, x: e.x, y: e.y }));
-      floatText(e.x, e.y - 90, 'ASCENDED', '#ffffff', 22, 1.4);
+      floatText(e.x, e.y - 90, T('ASCENDED'), '#ffffff', 22, 1.4);
     },
     blocks(e, b) { // rotating ring shields: only shots through a gap reach the core
       if (!e.rings || b.kind === 1) return false;
@@ -2587,7 +2609,7 @@ const BOSS_DEFS = {
         const L = e.parts[e.parts.length - 1] || e, s = this.segment(e, e.parts.length, L.x, L.y, L.rot || e.hd, 0);
         s.flash = 0.6; ringFx(s.x, s.y, e.color2, 4, 60, 0.4, 3);
       }
-      floatText(e.x, e.y - 70, 'REGROWN', e.color2, 22, 1.4);
+      floatText(e.x, e.y - 70, T('REGROWN'), e.color2, 22, 1.4);
     },
     onPhase2(e) { // sheds the end of its tail; what's left swims faster
       if (e.fade > 0) { e.fade = 0; e.x = e.px = e.tpx; e.y = e.py = e.tpy; this.stack(e); }
@@ -2596,7 +2618,7 @@ const BOSS_DEFS = {
         s.dead = true; const { x, y, r } = s;
         after(0.1 + i * 0.12, () => { explosion(x, y, e.color, 1.3); shatter(x, y, r, 6, rand(TAU), e.color, 0, 0, 1.5); ringOfBullets(x, y, 8, 170 * e.mul, rand(TAU), { color: e.color2, r: 6 }); SFX.blast(x); });
       });
-      floatText(e.x, e.y - 70, 'SKIN SHED', e.color, 22, 1.4);
+      floatText(e.x, e.y - 70, T('SKIN SHED'), e.color, 22, 1.4);
     },
     stack(e) { for (const s of e.parts) { s.x = s.px = e.x; s.y = s.py = e.y; } }, // segments pile into the burrow hole and unspool behind the head
     update(e, dt) {
@@ -2680,7 +2702,7 @@ const BOSS_DEFS = {
           const dir = chance(0.5) ? 1 : -1, ca = e.hd + dir * Math.PI / 2;
           const cx = clamp(e.x + Math.cos(ca) * R, R + 80, ARENA_W - R - 80), cy = clamp(e.y + Math.sin(ca) * R, R + 80, ARENA_H - R - 80);
           e.ult = { cx, cy, ph: angTo(cx, cy, e.x, e.y), dir, w: 0.6, v: 0, cd: 0.5, aim: 1.2, from: [e, ...P].map(s => [s.x, s.y]) };
-          SFX.roar(); SFX.charge(form); floatText(e.x, e.y - 70, 'OUROBOROS', e.color2, 22, 1.2);
+          SFX.roar(); SFX.charge(form); floatText(e.x, e.y - 70, T('OUROBOROS'), e.color2, 22, 1.2);
         }
         const U = e.ult, on = t > form, k = easeOut(Math.min(1, t / form)), D = TAU / n;
         if (on) U.w = Math.min(4, U.w + dt * 3);
@@ -2801,7 +2823,7 @@ const BOSS_DEFS = {
       }
       if (e.rw > 0 && G.tstop <= 0 && (e.rw -= dt) <= 0) { // phase II: a second after time resumes, every bullet runs backwards
         for (const b of G.eBullets) if (b.kind !== 1) { b.vx *= -1; b.vy *= -1; if (b.kind === 4) b.home = 0; }
-        G.banner = { text: 'REWIND', sub: 'it happens again', t: 0, dur: 1.2, color: e.color, small: true };
+        G.banner = { text: T('REWIND'), sub: T('it happens again'), t: 0, dur: 1.2, color: e.color, small: true };
         SFX.timeresume(); addShake(6); Grid.force(player.x, player.y, -500, 700);
       }
     },
@@ -2828,7 +2850,7 @@ const BOSS_DEFS = {
         const freeze = 2.4, rings = e.phase >= 2 ? 4 : 3;
         if (t <= dt) {
           G.tstop = freeze; Sound.muffle(true); SFX.timestop(); G.whiteFlash = 0.25; addShake(5);
-          G.banner = { text: 'TIME STOP', sub: 'find the gap', t: 0, dur: 1.4, color: e.color, small: true };
+          G.banner = { text: T('TIME STOP'), sub: T('find the gap'), t: 0, dur: 1.4, color: e.color, small: true };
           e.cage = 0; e.cd = 0.3; e.cx = player.x; e.cy = player.y; e.gap = rand(TAU);
           ringFx(e.x, e.y, e.color, e.r, 900, 0.8, 6);
         }
@@ -2956,10 +2978,10 @@ const BOSS_DEFS = {
     name: 'MIRAGE', sub: 'a reflection that fights back', hp: 5400, r: 34, color: '#ff6bf2', dmg: 30, hue: 320, ult: 'HALL OF MIRRORS',
     seq: ['mimic', 'split', 'mirror', 'mimic', 'mirror', 'split'],
     onSpawn(e) { Object.assign(e, { face: angTo(e.x, e.y, player.x, player.y), parts: [], reach: 0, mdCd: 0 }); },
-    onPhase2(e) { this.collapse(e, true); e.mm = e.sp = e.mr = null; e.reach = 0; floatText(e.x, e.y - 70, 'THE GLASS CRACKS', e.color, 22, 1.4); },
+    onPhase2(e) { this.collapse(e, true); e.mm = e.sp = e.mr = null; e.reach = 0; floatText(e.x, e.y - 70, T('THE GLASS CRACKS'), e.color, 22, 1.4); },
     onPhase3(e) { this.collapse(e, true); e.mm = e.sp = e.mr = null; e.reach = 0; e.md = null;
-      for (const t of FX.texts) if (t.text === 'THE GLASS CRACKS') t.life = 0; // a fast burst can skip phase II in a blink: don't stack the two captions
-      floatText(e.x, e.y - 70, 'NO MORE FAKES', '#ffffff', 22, 1.4); },
+      for (const t of FX.texts) if (t.text === T('THE GLASS CRACKS')) t.life = 0; // a fast burst can skip phase II in a blink: don't stack the two captions
+      floatText(e.x, e.y - 70, T('NO MORE FAKES'), '#ffffff', 22, 1.4); },
     images(C, e) { // where the real one shows up in each wall of the box
       const iy = clamp(e.y, C.y0 + 30, C.y1 - 30), ix = clamp(e.x, C.x0 + 30, C.x1 - 30);
       return [[C.x0, iy], [C.x1, iy], [ix, C.y0], [ix, C.y1]];
@@ -2973,7 +2995,7 @@ const BOSS_DEFS = {
       const e = d.link0; if (!e) return;
       const i = e.parts.indexOf(d); if (i >= 0) e.parts.splice(i, 1);
       ringOfBullets(d.x, d.y, 8, 210 * e.mul, rand(TAU), { color: '#ffd6fb', r: 6 });
-      floatText(d.x, d.y - 40, 'FAKE', e.color, 18, 0.9);
+      floatText(d.x, d.y - 40, T('FAKE'), e.color, 18, 0.9);
     },
     blocks(e, b) { // the mirror arc throws your shots back at you (overcharge bolts punch through)
       if (e.decoy || !e.mr || e.mr.on < 1 || b.kind === 1) return false;
@@ -3050,14 +3072,14 @@ const BOSS_DEFS = {
           const cx = clamp(player.x, hw + 130, ARENA_W - hw - 130), cy = clamp(player.y, hh + 130, ARENA_H - hh - 130);
           e.ult = { cx, cy, a: angTo(cx, cy, e.x, e.y), cd: 0.6, who: 0, shat: false };
           G.cage = { x0: cx - hw, y0: cy - hh, x1: cx + hw, y1: cy + hh, on: false, trap: false };
-          SFX.charge(warn); floatText(player.x, player.y - 60, 'GET OUT', '#ffd6fb', 20, 0.9);
+          SFX.charge(warn); floatText(player.x, player.y - 60, T('GET OUT'), '#ffd6fb', 20, 0.9);
         }
         const U = e.ult, C = G.cage;
         if (!C) { e.ult = null; return true; }
         if (t > warn && !C.on) { // the glass closes: if you're inside, you're in
           C.on = true; C.trap = player.x > C.x0 && player.x < C.x1 && player.y > C.y0 && player.y < C.y1;
           SFX.zap(); SFX.blast(U.cx); addShake(8); G.whiteFlash = 0.25;
-          if (C.trap) G.banner = { text: 'TRAPPED', sub: 'shoot the real one', t: 0, dur: 1.4, color: e.color, small: true };
+          if (C.trap) G.banner = { text: T('TRAPPED'), sub: T('shoot the real one'), t: 0, dur: 1.4, color: e.color, small: true };
         }
         U.a += dt * 0.6; // circle outside the glass
         const tx = clamp(U.cx + Math.cos(U.a) * (hw + 200), e.r, ARENA_W - e.r), ty = clamp(U.cy + Math.sin(U.a) * (hh + 200), e.r, ARENA_H - e.r), k = Math.min(1, dt * 5);
@@ -3075,7 +3097,7 @@ const BOSS_DEFS = {
       },
       mirror(e, dt, t) { // raises a mirror on the side facing you: shots that hit it come back. Flank it.
         const dur = 4.4;
-        if (!e.mr) { e.mr = { on: 0 }; e.reach = e.r + 40; SFX.charge(0.5); floatText(e.x, e.y - 70, 'MIRROR', '#ffd6fb', 20, 1); }
+        if (!e.mr) { e.mr = { on: 0 }; e.reach = e.r + 40; SFX.charge(0.5); floatText(e.x, e.y - 70, T('MIRROR'), '#ffd6fb', 20, 1); }
         e.mr.on = Math.min(1, t / 0.5);
         if ((e.cd -= dt) <= 0 && t > 0.5 && t < dur) { // glass shards out of the mirror
           e.cd = e.phase >= 2 ? 0.7 : 0.95; const n = e.phase >= 2 ? 7 : 5;
@@ -3136,8 +3158,8 @@ const BOSS_DEFS = {
   tesseract: {
     name: 'TESSERACT', sub: 'the shape beyond shapes', hp: 5800, r: 46, color: '#5c7cff', color2: '#ff4fd8', dmg: 32, hue: 228, tpColor: '#8fa6ff', ult: 'UNFOLD',
     seq: ['fold', 'project', 'hyper', 'fold', 'hyper', 'project'],
-    onPhase2(e) { floatText(e.x, e.y - 70, 'INSIDE OUT', e.color, 22, 1.4); },
-    onPhase3(e) { for (const t of FX.texts) if (t.text === 'INSIDE OUT') t.life = 0; floatText(e.x, e.y - 70, 'BEYOND SHAPE', '#ffffff', 22, 1.4); },
+    onPhase2(e) { floatText(e.x, e.y - 70, T('INSIDE OUT'), e.color, 22, 1.4); },
+    onPhase3(e) { for (const t of FX.texts) if (t.text === T('INSIDE OUT')) t.life = 0; floatText(e.x, e.y - 70, T('BEYOND SHAPE'), '#ffffff', 22, 1.4); },
     update(e, dt) {
       e.rot += dt * (e.phase >= 3 ? 1.5 : e.phase >= 2 ? 1.15 : 0.8);
       if (e.fade > 0) return;
@@ -3170,7 +3192,7 @@ const BOSS_DEFS = {
         if (!e.pj) {
           const par = (Math.floor(player.x / TESS_CW) + Math.floor(player.y / TESS_CH)) % 2;
           e.pj = { fl: ph2 ? [{ par, a: 0, b: 1.0 }, { par: 1 - par, a: 1.0, b: 2.4 }] : [{ par, a: 0, b: 1.1 }], cd: 0.9 };
-          SFX.charge(1.0); floatText(player.x, player.y - 60, 'FIND THE DARK', '#ffffff', 18, 0.9);
+          SFX.charge(1.0); floatText(player.x, player.y - 60, T('FIND THE DARK'), '#ffffff', 18, 0.9);
         }
         const P = e.pj;
         for (const F of P.fl) {
@@ -3210,7 +3232,7 @@ const BOSS_DEFS = {
           const cx = clamp(player.x, TESS_ARM + 60, ARENA_W - TESS_ARM - 60), cy = clamp(player.y, TESS_ARM + 60, ARENA_H - TESS_ARM - 60);
           e.ult = { cx, cy, cells: [], cd: 0.2, who: 0, burst: false, reach: TESS_ARM };
           for (let i = 0; i < 8; i++) { const a = (i % 4) * Math.PI / 2, d = TESS_ARM * (i < 4 ? 0.5 : 1); e.ult.cells.push({ x: e.x, y: e.y, hx: cx + Math.cos(a) * d, hy: cy + Math.sin(a) * d, rot: rand(TAU) }); }
-          SFX.roar(); SFX.charge(A); floatText(player.x, player.y - 60, 'GET OFF THE CROSS', '#ffffff', 20, 1);
+          SFX.roar(); SFX.charge(A); floatText(player.x, player.y - 60, T('GET OFF THE CROSS'), '#ffffff', 20, 1);
         }
         const U = e.ult, fold = clamp((t - B) / (C - B), 0, 1), kf = fold * fold;
         U.reach = TESS_ARM * (1 - kf);
@@ -3344,7 +3366,7 @@ function updateBoss(e, dt) {
     SFX.roar(); addShake(16); G.whiteFlash = 0.7; hitstop(0.12);
     for (let i = 0; i < 3; i++) ringFx(e.x, e.y, i ? e.color : '#ffffff', e.r, e.r + 200 + i * 150, 0.7, 8);
     Grid.force(e.x, e.y, 900, 600); for (const b of G.eBullets) b.life = Math.min(b.life, 0.05);
-    G.banner = { text: 'PHASE II', sub: d.name.toLowerCase() + ' is enraged', t: 0, dur: 1.8, color: '#ff3b6b', boss: true };
+    G.banner = { text: T('PHASE II'), sub: T('{boss} is enraged', { boss: d.name.toLowerCase() }), t: 0, dur: 1.8, color: '#ff3b6b', boss: true };
     if (d.onPhase2) d.onPhase2(e);
   }
   if (!e.chimera && e.phase === 2 && e.hp < e.maxHp * 0.25 && !(e.ward > 0)) { // FINAL FORM: faster, deadlier, and a signature ultimate (never while phase II is still arriving)
@@ -3352,7 +3374,7 @@ function updateBoss(e, dt) {
     SFX.roar(); SFX.boom(1.4); addShake(24); G.whiteFlash = 1; hitstop(0.25); G.slowmo = Math.max(G.slowmo, 0.8); Cam.tzoom = 0.84;
     for (let i = 0; i < 4; i++) ringFx(e.x, e.y, i % 2 ? e.color : '#ffffff', e.r, e.r + 300 + i * 220, 0.9 + i * 0.15, 10);
     Grid.force(e.x, e.y, 1400, 900); for (const b of G.eBullets) b.life = Math.min(b.life, 0.05);
-    G.banner = { text: 'FINAL FORM', sub: d.name.toLowerCase() + ' unleashed', t: 0, dur: 2.4, color: '#ffffff', boss: true };
+    G.banner = { text: T('FINAL FORM'), sub: T('{boss} unleashed', { boss: d.name.toLowerCase() }), t: 0, dur: 2.4, color: '#ffffff', boss: true };
     if (d.onPhase3) d.onPhase3(e);
   }
   if (e.phase === 3 && !(e.fade > 0) && Math.random() < dt * 4) { // final-form crackle
@@ -3365,7 +3387,7 @@ function updateBoss(e, dt) {
     e.wait -= dt;
     if (e.wait <= 0) { // phase III opens with the ultimate, then repeats it every third attack
       e.atk = e.chimera && omenDue(e) ? 'omen' : e.chimera && releaseDue(e) ? 'release' : e.phase === 3 && e.ultN++ % 3 === 0 ? 'ultimate' : d.seq[e.seqI++ % d.seq.length]; e.atkT = 0; e.cd = 0;
-      if (e.atk === 'ultimate') G.banner = { text: d.ult, sub: e.chimera && e.chimera.form === 4 ? 'true form' : 'final form', t: 0, dur: 1.5, color: d.color === '#ffffff' ? '#3ff6ff' : d.color, small: true };
+      if (e.atk === 'ultimate') G.banner = { text: d.ult, sub: T(e.chimera && e.chimera.form === 4 ? 'true form' : 'final form'), t: 0, dur: 1.5, color: d.color === '#ffffff' ? '#3ff6ff' : d.color, small: true };
     }
   } else {
     e.atkT += dt;
@@ -3425,7 +3447,7 @@ const Director = {
   startDaily(D) { // the daily stage: no waves, just the chimera after a short count-in
     G.wave = DAILY_WAVE; this.scaling(DAILY_WAVE); G.dmgMul = DAILY_DMG_MUL;
     this.phase = 'daily'; this.boss = true; this.bossT = 2.8; this.budget = this.spent = this.live = 0; this.debut = [];
-    G.banner = { text: G.dailyPractice ? 'DAILY PRACTICE' : 'DAILY CHALLENGE', sub: D.key + '  ·  ' + (G.dailyStart ? 'from form ' + ROMAN[G.dailyStart] : D.name.toLowerCase()), t: 0, dur: 2.6, color: D.color, subColor: D.color };
+    G.banner = { text: T(G.dailyPractice ? 'DAILY PRACTICE' : 'DAILY CHALLENGE'), sub: D.key + '  ·  ' + (G.dailyStart ? T('from form {f}', { f: ROMAN[G.dailyStart] }) : D.name.toLowerCase()), t: 0, dur: 2.6, color: D.color, subColor: D.color };
     Grid.thue = D.hue;
   },
   startWave(n) {
@@ -3436,7 +3458,7 @@ const Director = {
     if (n % BOSS_EVERY === 0) {
       this.boss = true; this.budget = 0; this.debut = [];
       const idx = n / BOSS_EVERY - 1, kind = BOSS_ORDER[idx % BOSS_ORDER.length], cycle = Math.floor(idx / BOSS_ORDER.length);
-      G.banner = { text: 'WARNING', sub: 'massive signature detected', t: 0, dur: 1.6, color: '#ff3b6b', warn: true };
+      G.banner = { text: T('WARNING'), sub: T('massive signature detected'), t: 0, dur: 1.6, color: '#ff3b6b', warn: true };
       this.bossT = 1.7; this.bossKind = kind; this.bossCycle = cycle;
       SFX.charge(1.5);
     } else {
@@ -3446,7 +3468,7 @@ const Director = {
       const from = (n - 1) % BOSS_EVERY === 0 ? n - 1 : n;
       this.debut = n > 1 ? ENEMY_TYPES.filter(t => { const d = ENEMY_DEFS[t]; return !d.summon && d.minWave >= from && d.minWave <= n; }) : [];
       const D = this.debut.map(t => ENEMY_DEFS[t]);
-      G.banner = D.length ? { text: 'WAVE ' + n, sub: 'new contact: ' + D.map(d => d.name).join(' · '), subColor: D[0].color, t: 0, dur: 2.4, color: '#3ff6ff' }
+      G.banner = D.length ? { text: T('WAVE {n}', { n }), sub: T('new contact: {names}', { names: D.map(d => d.name).join(' · ') }), subColor: D[0].color, t: 0, dur: 2.4, color: '#3ff6ff' }
         : { text: 'WAVE ' + n, sub: n === 1 ? 'survive' : pick(['incoming', 'hold the line', 'they adapt', 'stay mobile', 'signal rising']), t: 0, dur: 1.8, color: '#3ff6ff' };
     }
     Grid.thue = this.boss ? Grid.thue : [222, 200, 260, 190, 285][Math.floor(w / BOSS_EVERY) % 5];
@@ -3520,7 +3542,7 @@ const Director = {
     for (const p of G.pickups) p.vacuum = true;
     const healed = healPlayer(player.maxHp * 0.1);
     if (healed > 1) floatText(player.x, player.y - 30, '+' + Math.round(healed) + ' HP', COL.xp, 16);
-    G.banner = { text: 'WAVE CLEARED', sub: '+' + fmtNum(G.wave * 100) + ' score', t: 0, dur: 1.6, color: COL.xp, small: true };
+    G.banner = { text: T('WAVE CLEARED'), sub: T('+{n} score', { n: fmtNum(G.wave * 100) }), t: 0, dur: 1.6, color: COL.xp, small: true };
     SFX.waveClear(); Grid.thue = 222;
   },
 };
@@ -3579,12 +3601,12 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 // earned only by a clear that kept them. They have their own seed stream, so a day's boss, loadout and arena don't move.
 const BOUNTY_SWIFT = [40, 36, 36, 30, 24], BOUNTY_KILLS = 40, BOUNTY_HULL = 0.5; // SWIFT time per form (s), EXTERMINATOR kills, IRON HULL floor
 const BOUNTIES = {
-  swift: { name: 'SWIFT', feat: true, desc: b => `Break form ${ROMAN[b.f]} in under ${fmtTime(BOUNTY_SWIFT[b.f])}`, hud: b => `FORM ${ROMAN[b.f]} < ${fmtTime(BOUNTY_SWIFT[b.f])}` },
-  clean: { name: 'UNTOUCHED', feat: true, desc: b => `Break form ${ROMAN[b.f]} without taking a hit`, hud: b => `FORM ${ROMAN[b.f]} · NO HITS` },
-  cull: { name: 'EXTERMINATOR', feat: true, desc: () => `Destroy ${BOUNTY_KILLS} enemies`, hud: b => `${Math.min(b.n, BOUNTY_KILLS)} / ${BOUNTY_KILLS}` },
-  shelter: { name: 'SHELTERED', desc: () => 'Clear without taking an OMEN hit', hud: () => 'NO OMEN HITS' },
-  iron: { name: 'IRON HULL', desc: () => 'Clear without dropping below half hull', hud: () => `HULL ≥ ${BOUNTY_HULL * 100}%` },
-  grounded: { name: 'GROUNDED', desc: () => 'Clear without dashing in the true form', hud: () => 'NO DASH IN FORM V' },
+  swift: { name: 'SWIFT', feat: true, desc: b => T('Break form {f} in under {t}', { f: ROMAN[b.f], t: fmtTime(BOUNTY_SWIFT[b.f]) }), hud: b => T('FORM {f}', { f: ROMAN[b.f] }) + ` < ${fmtTime(BOUNTY_SWIFT[b.f])}` },
+  clean: { name: 'UNTOUCHED', feat: true, desc: b => T('Break form {f} without taking a hit', { f: ROMAN[b.f] }), hud: b => T('FORM {f}', { f: ROMAN[b.f] }) + ' · ' + T('NO HITS') },
+  cull: { name: 'EXTERMINATOR', feat: true, desc: () => T('Destroy {n} enemies', { n: BOUNTY_KILLS }), hud: b => `${Math.min(b.n, BOUNTY_KILLS)} / ${BOUNTY_KILLS}` },
+  shelter: { name: 'SHELTERED', desc: () => T('Clear without taking an OMEN hit'), hud: () => T('NO OMEN HITS') },
+  iron: { name: 'IRON HULL', desc: () => T('Clear without dropping below half hull'), hud: () => T('HULL') + ` ≥ ${BOUNTY_HULL * 100}%` },
+  grounded: { name: 'GROUNDED', desc: () => T('Clear without dashing in the true form'), hud: () => T('NO DASH IN FORM V') },
 };
 const D_START = { x: ARENA_W / 2, y: 1270 }, D_BOSS = { x: ARENA_W / 2, y: 420 };
 const DAILY_KEY = (() => { const v = QS.get('daily'); return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; })();
@@ -3684,8 +3706,9 @@ function makeDaily(key) {
   const order = BOSS_ORDER.filter(k => !(DAILY_FROM[k] > key));
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const hue = Math.floor(R() * 360);
-  const D = { key, seed, forms: FORCE_FORMS.length === 4 ? FORCE_FORMS.slice() : order.slice(0, 4), name: rp(DN_A) + ' ' + rp(DN_B), sub: rp(DN_SUB),
-    hue, color: hslHex(hue, 100, 64), mutator: rp(MUTATORS) };
+  const nA = rp(DN_A), nB = rp(DN_B), nS = rp(DN_SUB); // drawn in the order they always were, so no day moves
+  const D = { key, seed, forms: FORCE_FORMS.length === 4 ? FORCE_FORMS.slice() : order.slice(0, 4), hue, color: hslHex(hue, 100, 64), mutator: rp(MUTATORS),
+    get name() { return T('{a} {b}', { a: T(nA), b: T(nB) }); }, get sub() { return T(nS); } }; // shown in the player's language
   D.loadout = dailyLoadout(R);
   D.arena = dailyTerrain(R);
   D.bounties = dailyBounties(key);
@@ -3732,7 +3755,7 @@ function spawnChimera(D) {
     aspect: 0, seqI: [0, 0, 0, 0], hops: 0, unravel: false };
   const f0 = G.dailyStart || 0, e = chimeraBody(null, f0, D_BOSS.x, D_BOSS.y); // practice can start at any form
   SFX.roar(); addShake(10); Cam.tzoom = f0 >= 3 ? 0.84 : 0.88;
-  G.banner = { text: D.name, sub: 'form ' + ROMAN[f0] + '  ·  ' + (f0 === 4 ? 'every aspect in turn' : BOSS_DEFS[D.forms[f0]].name.toLowerCase() + ' aspect'), t: 0, dur: 3, color: D.color, boss: true };
+  G.banner = { text: D.name, sub: T('form {f}', { f: ROMAN[f0] }) + '  ·  ' + (f0 === 4 ? T('every aspect in turn') : T('{boss} aspect', { boss: BOSS_DEFS[D.forms[f0]].name.toLowerCase() })), t: 0, dur: 3, color: D.color, boss: true };
   for (let i = 0; i < 3; i++) ringFx(e.x, e.y, D.color, 10, 300 + i * 120, 0.8 + i * 0.2, 6);
   return e;
 }
@@ -3764,7 +3787,7 @@ function chimeraCheck(e) {
     if (!C.unravel && e.hp < e.maxHp * TRUE_UNRAVEL) { // the true form unravels: the next aspect comes in at phase 3, ultimate first
       C.unravel = true; e.done = TRUE_VISIT;
       SFX.roar(); addShake(14); G.whiteFlash = Math.max(G.whiteFlash, 0.5);
-      G.banner = { text: 'UNRAVELLING', sub: 'every aspect unleashed', t: 0, dur: 2, color: '#ff3b6b', warn: true, small: true };
+      G.banner = { text: T('UNRAVELLING'), sub: T('every aspect unleashed'), t: 0, dur: 2, color: '#ff3b6b', warn: true, small: true };
     }
     if (!e.atk && !(e.fade > 0) && (e.done || 0) >= TRUE_VISIT) { chimeraHop(e); return true; }
     return false;
@@ -3800,10 +3823,10 @@ function chimeraShift(old, f) {
   for (const m of G.enemies) if (!m.boss && !m.dead) { m.dead = true; explosion(m.x, m.y, m.color, 0.7); } // the shockwave clears the brood
   G.spawns.length = 0; // and escorts still on their way in
   G.chimera.killCells = 0; // a fresh allowance of kill-dropped repair cells for the new form
-  const e = chimeraBody(old, f, x, y), nm = BOSS_DEFS[e.kind].name.toLowerCase() + ' aspect';
-  G.banner = big ? { text: 'SHELL SHATTERED', sub: 'form III  ·  ' + nm, t: 0, dur: 2.6, color: C.color, boss: true }
-    : f === 3 ? { text: 'FINAL FORM', sub: 'form IV  ·  ' + nm, t: 0, dur: 2.6, color: '#ffffff', boss: true }
-      : f === 4 ? { text: 'TRUE FORM', sub: 'form V  ·  every aspect in turn', t: 0, dur: 2.8, color: C.color, boss: true }
+  const e = chimeraBody(old, f, x, y), nm = T('{boss} aspect', { boss: BOSS_DEFS[e.kind].name.toLowerCase() });
+  G.banner = big ? { text: T('SHELL SHATTERED'), sub: T('form {f}', { f: 'III' }) + '  ·  ' + nm, t: 0, dur: 2.6, color: C.color, boss: true }
+    : f === 3 ? { text: T('FINAL FORM'), sub: T('form {f}', { f: 'IV' }) + '  ·  ' + nm, t: 0, dur: 2.6, color: '#ffffff', boss: true }
+      : f === 4 ? { text: T('TRUE FORM'), sub: T('form {f}', { f: 'V' }) + '  ·  ' + T('every aspect in turn'), t: 0, dur: 2.8, color: C.color, boss: true }
         : { text: 'FORM ' + ROMAN[f], sub: nm, t: 0, dur: 2.2, color: C.color, boss: true };
   dropRepairs(x, y, f);
   Cam.tzoom = f >= 3 ? 0.84 : 0.88;
@@ -3820,14 +3843,14 @@ function chimeraHop(old) { // form V changes aspect: the next donor's body takes
   ringFx(x + 5, y, '#ff3b6b', e.r, e.r + 220, 0.45, 5); ringFx(x - 5, y, '#3bd8ff', e.r, e.r + 220, 0.45, 5); // a chromatic glitch
   ringFx(x, y, e.color, e.r * 2.2, e.r, 0.4, 7);
   Grid.force(x, y, 700, 500); addShake(6); SFX.zap();
-  floatText(x, y - e.r - 46, BOSS_DEFS[e.kind].name + ' ASPECT', e.color, 16, 1);
+  floatText(x, y - e.r - 46, T('{boss} ASPECT', { boss: BOSS_DEFS[e.kind].name }), e.color, 16, 1);
 }
 function chimeraDeath(e) {
   const C = e.chimera; G.dailyWinT = G.time; player.inv = 99;
   if (G.bounty) { bountyForm(4); for (const b of G.bounty.list) if (!BOUNTIES[b.id].feat) bountyEnd(b, true); } // a clear keeps every unbroken vow
   for (const m of G.enemies) if (!m.boss && !m.dead) { m.dead = true; explosion(m.x, m.y, m.color, 0.8); }
   G.spawns.length = 0;
-  G.banner = { text: 'CHALLENGE CLEARED', sub: C.D.name.toLowerCase() + ' destroyed', t: 0, dur: 3.2, color: C.color, boss: true };
+  G.banner = { text: T('CHALLENGE CLEARED'), sub: T('{name} destroyed', { name: C.D.name.toLowerCase() }), t: 0, dur: 3.2, color: C.color, boss: true };
   Grid.thue = C.D.hue;
   after(3.4, () => { if (G.mode !== 'daily' || G.state === 'dead') return; G.dailyResult = dailyResult(true); setState('dead'); });
 }
@@ -3853,8 +3876,8 @@ function bountyEnd(b, won) {
   if (!b || b.st) return;
   const B = G.bounty, p = player, k = G.time - B.lastT < 0.8 ? ++B.stack : (B.stack = 0); // stack the callouts when several land at once
   b.st = won ? 1 : -1; B.lastT = G.time;
-  if (won) { floatText(p.x, p.y - 70 - k * 26, '★ BOUNTY · ' + BOUNTIES[b.id].name, COL_CORE, 20, 1.8); SFX.select(); }
-  else floatText(p.x, p.y - 70 - k * 26, 'BOUNTY LOST · ' + BOUNTIES[b.id].name, '#ff5b7b', 15, 1.3);
+  if (won) { floatText(p.x, p.y - 70 - k * 26, T('★ BOUNTY · {b}', { b: BOUNTIES[b.id].name }), COL_CORE, 20, 1.8); SFX.select(); }
+  else floatText(p.x, p.y - 70 - k * 26, T('BOUNTY LOST · {b}', { b: BOUNTIES[b.id].name }), '#ff5b7b', 15, 1.3);
 }
 function bountyForm(f) { // form f just broke (a hit in form f would already have closed UNTOUCHED)
   const C = G.chimera, s = bountyOf('swift'), c = bountyOf('clean');
@@ -3887,7 +3910,7 @@ function releaseAttack(e, dt, t) { // RELEASE: the chimera calls in its form's e
     }
     for (let i = 0; i < 3; i++) ringFx(e.x, e.y, i ? C.color : '#ffffff', e.r, e.r + 120 + i * 90, 0.5 + i * 0.1, 5);
     Grid.force(e.x, e.y, 700, 500); SFX.spawn(e.x); addShake(5);
-    floatText(e.x, e.y - e.r - 40, 'RELEASE', C.color, 18, 1.1);
+    floatText(e.x, e.y - e.r - 40, T('RELEASE'), C.color, 18, 1.1);
   }
   if (t > RELEASE_T) { e.rel = false; return true; }
   return false;
@@ -3897,7 +3920,7 @@ function omenAttack(e, dt, t) { // OMEN: a ring closes on the chimera, then a pu
   const C = e.chimera;
   if (!e.om) {
     e.om = { fired: false }; SFX.charge(OMEN_T); SFX.roar();
-    G.banner = { text: 'TAKE COVER', sub: 'omen', t: 0, dur: OMEN_T, color: C.color, warn: true, small: true };
+    G.banner = { text: T('TAKE COVER'), sub: T('omen'), t: 0, dur: OMEN_T, color: C.color, warn: true, small: true };
   }
   if (!e.om.fired) {
     if (Math.random() < 0.5) Grid.force(e.x + rand(-900, 900), e.y + rand(-700, 700), -140, 260);
@@ -4104,7 +4127,7 @@ function bossDeath(e) {
   const shards = 26 + G.wave;
   for (let i = 0; i < shards; i++) { const p = spawnPickup('xp', e.x, e.y, i % 6 === 0 ? 5 : 1); const a = rand(TAU), s = rand(150, 650); p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s; }
   spawnPickup('xp', e.x, e.y, 25); spawnPickup('heart', e.x + 30, e.y, 0); spawnPickup('heart', e.x - 30, e.y, 0);
-  G.banner = { text: 'BOSS DESTROYED', sub: '+' + fmtNum(e.score) + '  ·  +1 reroll', t: 0, dur: 2.6, color: COL.crit };
+  G.banner = { text: T('BOSS DESTROYED'), sub: '+' + fmtNum(e.score) + '  ·  ' + T('+1 reroll'), t: 0, dur: 2.6, color: COL.crit };
   Grid.thue = 222;
 }
 
@@ -4124,7 +4147,7 @@ function gainXp(v) {
   while (p.xp >= p.xpNext) {
     p.xp -= p.xpNext; p.level++; p.xpNext = xpFor(p.level); G.levelQueue++;
     SFX.levelUp(); ringFx(p.x, p.y, COL.xp, 10, 260, 0.6, 8); ringFx(p.x, p.y, '#ffffff', 10, 180, 0.4, 3);
-    Grid.force(p.x, p.y, 700, 380); floatText(p.x, p.y - 40, 'LEVEL ' + p.level, COL.xp, 24, 1.2);
+    Grid.force(p.x, p.y, 700, 380); floatText(p.x, p.y - 40, T('LEVEL {n}', { n: p.level }), COL.xp, 24, 1.2);
     for (const e of G.enemies) if (!e.boss && dist2(e.x, e.y, p.x, p.y) < 260 * 260) { const a = angTo(p.x, p.y, e.x, e.y); e.kx += Math.cos(a) * 520; e.ky += Math.sin(a) * 520; }
     for (const q of G.pickups) if (q.kind === 'xp' && dist2(q.x, q.y, p.x, p.y) < 700 * 700) q.vacuum = true;
   }
@@ -4141,11 +4164,11 @@ function collectPickup(q) {
     const h = healPlayer(p.maxHp * CELL_HEAL); SFX.heal(); floatText(p.x, p.y - 30, '+' + Math.round(h) + ' HP', COL_CELL, 18);
     ringFx(p.x, p.y, COL_CELL, 10, 90, 0.4, 4);
   } else if (q.kind === 'core') {
-    p.maxHp += CORE_HP; p.hp += CORE_HP; SFX.levelUp(); floatText(p.x, p.y - 34, '+' + CORE_HP + ' MAX HULL', COL_CORE, 24, 1.6);
+    p.maxHp += CORE_HP; p.hp += CORE_HP; SFX.levelUp(); floatText(p.x, p.y - 34, T('+{n} MAX HULL', { n: CORE_HP }), COL_CORE, 24, 1.6);
     ringFx(p.x, p.y, COL_CORE, 10, 320, 0.7, 8); ringFx(p.x, p.y, '#ffffff', 10, 200, 0.5, 3); Grid.force(p.x, p.y, 700, 380);
   } else if (q.kind === 'magnet') {
     for (const o of G.pickups) if (o.kind === 'xp') o.vacuum = true;
-    SFX.levelUp(); floatText(p.x, p.y - 30, 'MAGNET', COL.magnet, 20); ringFx(p.x, p.y, COL.magnet, 10, 400, 0.6, 6);
+    SFX.levelUp(); floatText(p.x, p.y - 30, T('MAGNET'), COL.magnet, 20); ringFx(p.x, p.y, COL.magnet, 10, 400, 0.6, 6);
   }
 }
 // ---------- simulation step for all combat entities ----------
@@ -4540,7 +4563,7 @@ function drawTerrain(vb) {
 // ---------- DRAW: world ----------
 let ALPHA = 1;
 const IX = o => o.px + (o.x - o.px) * ALPHA, IY = o => o.py + (o.y - o.py) * ALPHA;
-const FONT = 'Avenir Next,Futura,Segoe UI,system-ui,sans-serif', MONO = 'ui-monospace,SF Mono,Menlo,Consolas,monospace';
+let FONT = 'Avenir Next,Futura,Segoe UI,system-ui,sans-serif', MONO = 'ui-monospace,SF Mono,Menlo,Consolas,monospace'; // setLang() adds the language's CJK fonts
 
 function drawArena(vb) {
   // dim outside of the arena
@@ -4855,51 +4878,51 @@ function drawHUD() {
   ctx.textBaseline = 'alphabetic';
   // HP
   const hpw = Math.min(280, W * 0.32), hpF = p.hp / p.maxHp;
-  hudText('HULL', m, m + 12, 11, '#7ab', 'left', 800, MONO);
+  hudText(T('HULL'), m, m + 12, 11, '#7ab', 'left', 800, MONO);
   bar(m, m + 18, hpw, 14, hpF, hpF < 0.3 ? '#ff2d55' : '#3ff6ff', hpF < 0.3 ? '#ff7a59' : '#a46bff', Math.round(p.maxHp / 25));
   hudText(`${Math.ceil(p.hp)} / ${p.maxHp}`, m + hpw - 2, m + 12, 12, '#dff', 'right', 700, MONO);
-  if (p.lives > 0) hudText('∞ SECOND WIND', m, m + 50, 11, COL.crit, 'left', 800, MONO);
+  if (p.lives > 0) hudText('∞ ' + T('SECOND WIND'), m, m + 50, 11, COL.crit, 'left', 800, MONO);
   // Dash pip
   const dk = p.dashCd > 0 ? 1 - p.dashCd / p.s.dashCd : 1;
-  hudText('DASH', m, m + (p.lives > 0 ? 68 : 52), 11, dk >= 1 ? '#3ff6ff' : '#567', 'left', 800, MONO);
-  bar(m + 42, m + (p.lives > 0 ? 60 : 44), 70, 6, dk, '#3ff6ff', '#ffffff');
+  hudText(T('DASH'), m, m + (p.lives > 0 ? 68 : 52), 11, dk >= 1 ? '#3ff6ff' : '#567', 'left', 800, MONO);
+  bar(m + Math.max(42, ctx.measureText(T('DASH')).width + 8), m + (p.lives > 0 ? 60 : 44), 70, 6, dk, '#3ff6ff', '#ffffff'); // after the label, however long it is
   if (G.bounty) drawBounties(m, m + (p.lives > 0 ? 92 : 76), small);
   // Score + combo (top right)
   if (G.mode === 'daily') { // the daily is scored at the end: show how much of the chimera is gone instead
     hudText(Math.floor(chimeraProg() * 100) + '%', W - m, m + 26, small ? 22 : 30, '#fff', 'right', 800, MONO);
-    hudText('CHIMERA DOWN', W - m, m + 42, 10, '#7ab', 'right', 800, MONO);
+    hudText(T('CHIMERA DOWN'), W - m, m + 42, 10, '#7ab', 'right', 800, MONO);
   } else {
     hudText(fmtNum(G.score), W - m, m + 26, small ? 22 : 30, '#fff', 'right', 800, MONO);
-    hudText('SCORE', W - m, m + 42, 10, '#7ab', 'right', 800, MONO);
+    hudText(T('SCORE'), W - m, m + 42, 10, '#7ab', 'right', 800, MONO);
   }
   if (G.combo > 1 && G.mode !== 'daily') { // the daily is scored on time and damage taken, not combos
     const cm = comboMult(), pulse = 1 + Math.max(0, G.comboTimer - 2.2) * 2;
     hudText(`x${cm.toFixed(2)}`, W - m, m + 74, Math.round(22 * pulse), cm >= 3 ? COL.crit : cm >= 2 ? '#ff3bd4' : '#3ff6ff', 'right', 900, MONO);
-    hudText(`${G.combo} COMBO`, W - m, m + 90, 11, '#9bd', 'right', 800, MONO);
+    hudText(T('{n} COMBO', { n: G.combo }), W - m, m + 90, 11, '#9bd', 'right', 800, MONO);
     bar(W - m - 90, m + 96, 90, 3, G.comboTimer / 2.4, '#ff3bd4', '#3ff6ff');
   }
   // Wave / time (top centre) or boss bar
   const b = G.boss;
   if (b && b.chimera) drawChimeraBars(b, m);
   else if (G.mode === 'daily') {
-    hudText('DAILY CHALLENGE', W / 2, m + 22, small ? 18 : 22, '#fff', 'center', 900);
+    hudText(T('DAILY CHALLENGE'), W / 2, m + 22, small ? 18 : 22, '#fff', 'center', 900);
     hudText((G.daily ? G.daily.key + '  ·  ' : '') + fmtTime(G.time), W / 2, m + 40, 11, '#9bd', 'center', 700, MONO);
   } else if (b && b.intro <= 1.2) {
     const bw = Math.min(620, W * 0.56), bx = (W - bw) / 2, by = m + 18;
     const fin = b.phase === 3;
-    hudText(b.def.name + (fin ? '  ·  FINAL FORM' : ''), W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
+    hudText(b.def.name + (fin ? '  ·  ' + T('FINAL FORM') : ''), W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
     if (b.ward > 0) bar(bx, by, bw, 12, b.hp / b.maxHp, '#ffffff', Math.floor(G.time * 12) % 2 ? '#ffffff' : '#bfe9ff'); // shielded while it changes phase
     else bar(bx, by, bw, 12, b.hp / b.maxHp, fin ? '#ff2d55' : b.phase >= 2 ? '#ff2d55' : '#ff3bd4', fin ? '#ffffff' : b.phase >= 2 ? '#ffb13b' : '#a46bff');
     ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * 0.5 - 1, by - 3, 2, 18); ctx.fillRect(bx + bw * 0.25 - 1, by - 3, 2, 18);
-    hudText(`WAVE ${G.wave}  ·  ${fmtTime(G.time)}`, W / 2, by + 30, 11, '#9bd', 'center', 700, MONO);
+    hudText(T('WAVE {n}', { n: G.wave }) + '  ·  ' + fmtTime(G.time), W / 2, by + 30, 11, '#9bd', 'center', 700, MONO);
   } else {
-    hudText(`WAVE ${G.wave}`, W / 2, m + 22, small ? 18 : 22, '#fff', 'center', 900);
-    hudText(fmtTime(G.time) + (Director.phase === 'spawning' && !Director.boss ? `  ·  ${Director.live + G.spawns.length} HOSTILES` : ''), W / 2, m + 40, 11, '#9bd', 'center', 700, MONO);
+    hudText(T('WAVE {n}', { n: G.wave }), W / 2, m + 22, small ? 18 : 22, '#fff', 'center', 900);
+    hudText(fmtTime(G.time) + (Director.phase === 'spawning' && !Director.boss ? '  ·  ' + T('{n} HOSTILES', { n: Director.live + G.spawns.length }) : ''), W / 2, m + 40, 11, '#9bd', 'center', 700, MONO);
   }
   // XP bar (bottom)
   const xh = 7, xy = H - xh - (Input.usingTouch ? 4 : 0);
-  if (G.mode === 'daily') hudText(`DRAFTS ${G.draftN}/${DAILY_DRAFTS}`, m, xy - 10, 12, COL.xp, 'left', 900, MONO); // no XP in the daily: drafts come from form breaks
-  else { bar(0, xy, W, xh, p.xp / p.xpNext, '#7dff5a', '#3ff6ff'); hudText(`LV ${p.level}`, m, xy - 10, 14, COL.xp, 'left', 900, MONO); }
+  if (G.mode === 'daily') hudText(T('DRAFTS {n}/{m}', { n: G.draftN, m: DAILY_DRAFTS }), m, xy - 10, 12, COL.xp, 'left', 900, MONO); // no XP in the daily: drafts come from form breaks
+  else { bar(0, xy, W, xh, p.xp / p.xpNext, '#7dff5a', '#3ff6ff'); hudText(T('LV {n}', { n: p.level }), m, xy - 10, 14, COL.xp, 'left', 900, MONO); }
   // Upgrade icons
   if (!small || !Input.usingTouch) {
     let ix = m + (G.mode === 'daily' ? 96 : 54); ctx.textAlign = 'center';
@@ -4921,9 +4944,13 @@ function drawHUD() {
     ctx.save(); ctx.translate(W / 2, H * 0.3); ctx.scale(k, k);
     if (B.warn) { ctx.fillStyle = 'rgba(255,40,80,0.12)'; ctx.fillRect(-W, -size * 0.9, W * 2, size * 1.6); }
     ctx.font = `italic 900 ${size}px ${FONT}`; ctx.textAlign = 'center';
+    const fit = Math.min(1, W * 0.92 / Math.max(1, ctx.measureText(B.text).width)); // longer translations shrink to fit the screen
+    if (fit < 1) ctx.font = `italic 900 ${Math.floor(size * fit)}px ${FONT}`;
     ctx.fillStyle = B.color; ctx.globalAlpha *= 0.5; ctx.fillText(B.text, 3, 3); ctx.globalAlpha = clamp(fade, 0, 1);
     ctx.fillStyle = '#ffffff'; ctx.fillText(B.text, 0, 0);
-    ctx.font = `700 ${Math.round(size * 0.26)}px ${MONO}`; ctx.fillStyle = B.subColor || B.color; ctx.fillText(B.sub.toUpperCase().split('').join(' '), 0, size * 0.55);
+    ctx.font = `700 ${Math.round(size * 0.26)}px ${MONO}`; ctx.fillStyle = B.subColor || B.color;
+    const sub = CJK ? B.sub : B.sub.toUpperCase().split('').join(' '); // letter-spaced capitals; CJK has no case and needs no spacing
+    ctx.fillText(sub, 0, size * 0.55, W * 0.94);
     ctx.restore(); ctx.globalAlpha = 1;
   }
   // Off-screen pointers for the last few stragglers of a wave
@@ -4948,15 +4975,15 @@ function drawHUD() {
   }
   // Touch controls
   if (Input.usingTouch && G.state === 'playing') {
-    const T = Input.touch;
-    for (const s of [T.move, T.aim]) if (s) {
+    const tc = Input.touch;
+    for (const s of [tc.move, tc.aim]) if (s) {
       ctx.strokeStyle = 'rgba(63,246,255,0.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.ox, s.oy, 60, 0, TAU); ctx.stroke();
       ctx.fillStyle = 'rgba(63,246,255,0.35)'; ctx.beginPath(); ctx.arc(s.x, s.y, 24, 0, TAU); ctx.fill();
     }
     const db = touchDashButton(), k = p.dashCd > 0 ? 1 - p.dashCd / p.s.dashCd : 1;
     ctx.strokeStyle = k >= 1 ? 'rgba(63,246,255,0.8)' : 'rgba(120,140,160,0.5)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(db.x, db.y, db.r, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
-    hudText('DASH', db.x, db.y + 5, 13, '#cff', 'center', 900, MONO);
+    hudText(T('DASH'), db.x, db.y + 5, 13, '#cff', 'center', 900, MONO);
   }
   // Mouse crosshair
   if (!Input.usingPad && !Input.usingTouch && G.state === 'playing') {
@@ -4965,13 +4992,13 @@ function drawHUD() {
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); ctx.lineTo(x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7)); }
     ctx.stroke(); ctx.fillStyle = p.color; ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
   }
-  if (Settings.autoFire && G.state === 'playing') hudText('AUTO-FIRE', W - m, H - 20, 10, '#7ab', 'right', 800, MONO);
+  if (Settings.autoFire && G.state === 'playing') hudText(T('AUTO-FIRE'), W - m, H - 20, 10, '#7ab', 'right', 800, MONO);
   // First-wave controls hint
   if (G.wave <= 2 && G.time < 11) {
     ctx.globalAlpha = clamp(Math.min(G.time - 1, 11 - G.time), 0, 1) * 0.9;
-    const hint = Input.usingTouch ? 'LEFT THUMB  MOVE   ·   RIGHT THUMB  AIM + FIRE   ·   BUTTON  DASH'
+    const hint = T(Input.usingTouch ? 'LEFT THUMB  MOVE   ·   RIGHT THUMB  AIM + FIRE   ·   BUTTON  DASH'
       : Input.usingPad ? 'L-STICK  MOVE   ·   R-STICK  AIM + FIRE   ·   A / BUMPERS  DASH'
-        : 'WASD  MOVE   ·   MOUSE  AIM   ·   HOLD CLICK  FIRE   ·   SPACE  DASH   ·   F  AUTO-FIRE';
+        : 'WASD  MOVE   ·   MOUSE  AIM   ·   HOLD CLICK  FIRE   ·   SPACE  DASH   ·   F  AUTO-FIRE');
     hudText(hint, W / 2, H - 46, small ? 10 : 13, '#bff', 'center', 800, MONO);
     ctx.globalAlpha = 1;
   }
@@ -4981,15 +5008,15 @@ function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then
   const s0 = C.hpF[0] + C.hpF[1], s1 = C.hpF[2] + C.hpF[3], cy = by + 18;
   if (C.form === 4) {
     const un = C.unravel;
-    hudText(`${D.name}  ·  TRUE FORM  ·  ${BOSS_DEFS[b.kind].name} ASPECT`, W / 2, by - 4, 14, un && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
+    hudText(`${D.name}  ·  ${T('TRUE FORM')}  ·  ${T('{boss} ASPECT', { boss: BOSS_DEFS[b.kind].name })}`, W / 2, by - 4, 14, un && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
     bar(bx, by + 2, bw, 18, b.hp / b.maxHp, un ? '#ff2d55' : '#ffffff', un ? '#ffffff' : D.color);
     ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(bx + bw * TRUE_UNRAVEL - 1, by - 1, 2, 24); // where it unravels
-    hudText('TRUE', bx - 8, by + 15, 10, '#dff', 'right', 800, MONO);
-    chimeraPips(C, cy); hudText(`DAILY ${D.key.slice(5)}  ·  ${fmtTime(G.time)}`, W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
+    hudText(T('TRUE'), bx - 8, by + 15, 10, '#dff', 'right', 800, MONO);
+    chimeraPips(C, cy); hudText(T('DAILY {d}', { d: D.key.slice(5) }) + '  ·  ' + fmtTime(G.time), W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
     chimeraSplitLine(C, cy + 60);
     return;
   }
-  hudText(`${D.name}  ·  FORM ${ROMAN[C.form]}  ·  ${BOSS_DEFS[D.forms[C.form]].name}`, W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
+  hudText(`${D.name}  ·  ${T('FORM {f}', { f: ROMAN[C.form] })}  ·  ${BOSS_DEFS[D.forms[C.form]].name}`, W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
   bar(bx, by, bw, 12, C.bar === 0 ? b.hp / b.maxHp : 0, C.form === 1 ? '#ff2d55' : '#ff3bd4', C.form === 1 ? '#ffb13b' : D.color);
   ctx.fillStyle = '#fff'; ctx.fillRect(bx + bw * C.hpF[1] / s0 - 1, by - 3, 2, 18);
   if (C.bar === 1) { // the broken shell
@@ -5004,27 +5031,27 @@ function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then
     ctx.strokeStyle = 'rgba(160,150,220,0.35)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
   }
   ctx.fillStyle = sealed ? 'rgba(255,255,255,0.4)' : '#fff'; ctx.fillRect(bx + bw * C.hpF[3] / s1 - 1, cy - 2, 2, 12);
-  hudText('SHELL', bx - 8, by + 10, 10, sealed ? '#dff' : '#567', 'right', 800, MONO);
-  hudText('CORE', bx - 8, cy + 8, 10, sealed ? '#567' : '#dff', 'right', 800, MONO);
+  hudText(T('SHELL'), bx - 8, by + 10, 10, sealed ? '#dff' : '#567', 'right', 800, MONO);
+  hudText(T('CORE'), bx - 8, cy + 8, 10, sealed ? '#567' : '#dff', 'right', 800, MONO);
   chimeraPips(C, cy);
-  hudText(`DAILY ${D.key.slice(5)}  ·  ${fmtTime(G.time)}`, W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
+  hudText(T('DAILY {d}', { d: D.key.slice(5) }) + '  ·  ' + fmtTime(G.time), W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
   chimeraSplitLine(C, cy + 60);
 }
 function chimeraSplitLine(C, y) { // the live form's time against your best for it; for 3 s after a break, the broken form's result
   const f = C.form, t = G.time - C.formT[f], best = C.best, p = f - 1;
   if (p >= (G.dailyStart || 0) && t < 3 && C.formT[p] != null) {
     const s = C.formT[f] - C.formT[p], b = best[p], d = b != null ? s - b : null;
-    hudText(`FORM ${ROMAN[p]}  ${fmtTime(s)}${d != null ? '  ·  ' + fmtDelta(d) : ''}`, W / 2, y, 12, d == null ? '#9bd' : d < 0 ? COL_CORE : '#ff7a59', 'center', 800, MONO);
+    hudText(`${T('FORM {f}', { f: ROMAN[p] })}  ${fmtTime(s)}${d != null ? '  ·  ' + fmtDelta(d) : ''}`, W / 2, y, 12, d == null ? '#9bd' : d < 0 ? COL_CORE : '#ff7a59', 'center', 800, MONO);
     return;
   }
   const b = best[f];
-  hudText(`FORM ${ROMAN[f]}  ${fmtTime(t)}  ·  BEST ${b != null ? fmtTime(b) : '–'}`, W / 2, y, 11, b != null && t > b ? '#ff7a59' : '#9bd', 'center', 700, MONO);
+  hudText(`${T('FORM {f}', { f: ROMAN[f] })}  ${fmtTime(t)}  ·  ${T('BEST')} ${b != null ? fmtTime(b) : '–'}`, W / 2, y, 11, b != null && t > b ? '#ff7a59' : '#9bd', 'center', 700, MONO);
 }
 function drawBounties(x, y, small) { // the day's three bounties under the dash pip: ☆ open, ★ won, ✗ lost
   const C = G.chimera;
   G.bounty.list.forEach((b, i) => {
     const B = BOUNTIES[b.id], yy = y + i * 16, live = b.id === 'swift' && !b.st && C && C.form === b.f;
-    const det = small ? '' : '  ' + (live ? fmtTime(Math.ceil(Math.max(0, BOUNTY_SWIFT[b.f] - (G.time - C.formT[b.f])))) + ' LEFT' : B.hud(b));
+    const det = small ? '' : '  ' + (live ? T('{t} LEFT', { t: fmtTime(Math.ceil(Math.max(0, BOUNTY_SWIFT[b.f] - (G.time - C.formT[b.f])))) }) : B.hud(b));
     const col = b.st > 0 ? COL_CORE : b.st < 0 ? '#ff3b6b' : live ? '#fff' : '#9bd';
     ctx.globalAlpha = b.st < 0 ? 0.5 : 1;
     if (b.st < 0) { ctx.beginPath(); ctx.moveTo(x + 2, yy - 9); ctx.lineTo(x + 10, yy - 1); ctx.moveTo(x + 10, yy - 9); ctx.lineTo(x + 2, yy - 1); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); }
@@ -5075,12 +5102,14 @@ function setState(s) {
 function back() { if (subReturn === 'paused') setState('paused'); else { G.state = 'title'; showScreen('title'); document.body.classList.remove('playing'); Sound.muffle(false); refreshBest(); } }
 function refreshBest() {
   const b = Store.get('best', null), ship = SHIP_BY_ID[Meta.shipId()], n = SHIPS.filter(x => Meta.isUnlocked(x.id)).length;
-  $('bestLine').textContent = (b ? `BEST  ${fmtNum(b.score)}  ·  WAVE ${b.wave}  ·  ` : '') + `SHIP  ${ship.name.toUpperCase()}  (${n}/${SHIPS.length})`;
-  $('hangarBtn').innerHTML = 'Hangar' + (Meta.d.fresh.length ? '<span class="dot">NEW</span>' : '');
-  $('codexBtn').innerHTML = 'Codex' + (Meta.d.codex.fresh.length ? '<span class="dot">NEW</span>' : '');
-  $('recordsBtn').innerHTML = 'Records' + (Meta.d.life.fresh.length ? '<span class="dot">NEW</span>' : '');
+  $('bestLine').textContent = (b ? `${T('BEST')}  ${fmtNum(b.score)}  ·  ${T('WAVE {n}', { n: b.wave })}  ·  ` : '') + `${T('SHIP')}  ${ship.name.toUpperCase()}  (${n}/${SHIPS.length})`;
+  const NEW = `<span class="dot">${T('NEW')}</span>`;
+  $('hangarBtn').innerHTML = T('Hangar') + (Meta.d.fresh.length ? NEW : '');
+  $('codexBtn').innerHTML = T('Codex') + (Meta.d.codex.fresh.length ? NEW : '');
+  $('recordsBtn').innerHTML = T('Records') + (Meta.d.life.fresh.length ? NEW : '');
   const dr = DailyStore.load().days[todayKey()];
-  $('dailyBtn').innerHTML = 'Daily Challenge' + (dr && dr.grade ? `<span class="dot" style="background:${GRADE_COL[dr.grade]};box-shadow:0 0 10px ${GRADE_COL[dr.grade]}">${dr.grade}</span>` : dr ? '' : '<span class="dot">NEW</span>');
+  $('dailyBtn').innerHTML = T('Daily Challenge') + (dr && dr.grade ? `<span class="dot" style="background:${GRADE_COL[dr.grade]};box-shadow:0 0 10px ${GRADE_COL[dr.grade]}">${dr.grade}</span>` : dr ? '' : NEW);
+  $('langBtn').textContent = '🌐 ' + LANG_NAME[LANG];
 }
 
 // Daily briefing: today's boss, forms, mutator, loadout and arena, plus your record for the day.
@@ -5090,36 +5119,37 @@ function dailyFrom(f) { f = clamp(f, 0, 4); if (f !== dailySel.form) { dailySel.
 function fillDaily() {
   const off = dailySel.off, f0 = dailySel.form, prac = off > 0 || f0 > 0;
   const D = makeDaily(shiftKey(todayKey(), -off)), S = DailyStore.load(), r = S.days[D.key], ship = SHIP_BY_ID[Meta.shipId()];
-  $('dailyDay').innerHTML = (off ? `${off} day${off > 1 ? 's' : ''} ago` : 'today') + '  &middot;  ' + D.key + (prac ? '  &middot;  <span class="prac">practice</span>' : '');
+  $('dailyDay').innerHTML = (off ? T(off > 1 ? '{n} days ago' : '{n} day ago', { n: off }) : T('today')) + '  &middot;  ' + D.key + (prac ? `  &middot;  <span class="prac">${T('practice')}</span>` : '');
   $('dailyPrev').disabled = off >= ARCHIVE_DAYS - 1; $('dailyNext').disabled = off === 0;
-  $('dailyGoBtn').textContent = prac ? 'Practice' : 'Launch';
+  $('dailyGoBtn').textContent = T(prac ? 'Practice' : 'Launch');
   $('daily').style.setProperty('--ac', D.color);
   $('dailyName').textContent = D.name;
   $('dailySub').textContent = D.sub + '  ·  ' + D.key;
-  const from = i => i === f0 ? '<span class="from">&#9654; START</span>' : '';
-  $('dailyForms').innerHTML = D.forms.map((k, i) => `<span class="chip${i === f0 ? ' sel' : ''}" data-act="dailyFrom" data-f="${i}" style="--rc:${BOSS_DEFS[k].color}">${ROMAN[i]} &middot; ${BOSS_DEFS[k].name} <span style="color:#68a">${i < 2 ? 'SHELL' : 'CORE'}</span>${from(i)}` +
+  const from = i => i === f0 ? `<span class="from">&#9654; ${T('START')}</span>` : '';
+  $('dailyForms').innerHTML = D.forms.map((k, i) => `<span class="chip${i === f0 ? ' sel' : ''}" data-act="dailyFrom" data-f="${i}" style="--rc:${BOSS_DEFS[k].color}">${ROMAN[i]} &middot; ${BOSS_DEFS[k].name} <span style="color:#68a">${T(i < 2 ? 'SHELL' : 'CORE')}</span>${from(i)}` +
     `<small class="esc">+ ${(CHIMERA_ESCORT[k] || []).map(t => `<b style="color:${ENEMY_DEFS[t].color}">${ENEMY_DEFS[t].name}</b>`).join(' &middot; ')}</small></span>`).join('') +
-    `<span class="chip${f0 === 4 ? ' sel' : ''}" data-act="dailyFrom" data-f="4" style="--rc:${D.color}">V &middot; TRUE FORM <span style="color:#68a">TRUE</span>${from(4)}<small class="esc">every aspect in turn &middot; no escort</small></span>`;
-  $('dailyMut').innerHTML = `<span class="chip" style="--rc:var(--yellow);margin-right:8px">${D.mutator.name}</span>${D.mutator.desc} &nbsp;<span style="font:700 11px var(--mono);color:#7ab">SCORE &times;${D.mutator.mult}</span>`;
+    `<span class="chip${f0 === 4 ? ' sel' : ''}" data-act="dailyFrom" data-f="4" style="--rc:${D.color}">V &middot; ${T('TRUE FORM')} <span style="color:#68a">${T('TRUE')}</span>${from(4)}<small class="esc">${T('every aspect in turn')} &middot; ${T('no escort')}</small></span>`;
+  $('dailyMut').innerHTML = `<span class="chip" style="--rc:var(--yellow);margin-right:8px">${D.mutator.name}</span>${D.mutator.desc} &nbsp;<span style="font:700 11px var(--mono);color:#7ab">${T('SCORE')} &times;${D.mutator.mult}</span>`;
   const cnt = {}; for (const id of D.loadout) cnt[id] = (cnt[id] || 0) + 1;
   $('dailyLoad').innerHTML = Object.keys(cnt).map(id => { const u = UP_BY_ID[id]; return `<span class="chip" style="--rc:${RARITY[u.rar].color}">${u.icon} ${u.name}${cnt[id] > 1 ? ' &times;' + cnt[id] : ''}</span>`; }).join('');
-  $('dailyArena').textContent = 'Arena · ' + D.arena.name;
+  $('dailyArena').textContent = T('Arena') + ' · ' + T(D.arena.name);
   const stars = (r && r.stars) || [0, 0, 0], nStars = stars.filter(Boolean).length;
-  $('dailyBountyK').innerHTML = prac ? 'Bounties &middot; <span style="color:var(--yellow)">off in practice</span>' : 'Bounties &middot; a star each';
+  $('dailyBountyK').innerHTML = T('Bounties') + ' &middot; ' + (prac ? `<span style="color:var(--yellow)">${T('off in practice')}</span>` : T('a star each'));
   $('dailyBounty').style.opacity = prac ? 0.45 : 1;
-  $('dailyBounty').innerHTML = D.bounties.map((b, i) => { const B = BOUNTIES[b.id]; return `<div class="${stars[i] ? 'got' : ''}"><span class="st">★</span><b>${B.name}</b>${B.desc(b)}<i>${B.feat ? 'ANY RUN' : 'ON A CLEAR'}</i></div>`; }).join('');
-  $('dailyRec').innerHTML = [`SHIP <b>${ship.name.toUpperCase()}</b> <span style="color:#567">(change in the Hangar)</span>`,
-    prac ? `<span style="color:var(--yellow)">PRACTICE</span> <span style="color:#567">&middot; ${f0 ? 'from form ' + ROMAN[f0] : 'past day'} &middot; no records</span>` : '',
-    r ? `${off ? 'THAT DAY' : 'TODAY'} <b style="color:${GRADE_COL[r.grade] || '#fff'}">${r.grade || '–'}</b> &middot; BEST <b>${fmtNum(r.best)}</b>` : `${off ? 'THAT DAY' : 'TODAY'} <b>NOT ATTEMPTED</b>`,
-    r ? `ATTEMPTS <b>${r.attempts}</b>${r.time ? ` &middot; CLEAR <b>${fmtTime(r.time)}</b>` : ''}` : '',
-    `BOUNTIES <span style="font-size:16px;letter-spacing:.05em"><b style="color:var(--yellow)">${'★'.repeat(nStars)}</b><span style="color:#4a5570">${'★'.repeat(3 - nStars)}</span></span> ${nStars}/3`,
-    `STREAK <b>${DailyStore.streakOf(S, D.key)}</b> day${DailyStore.streakOf(S, D.key) === 1 ? '' : 's'}`].filter(Boolean).join('<br>');
+  $('dailyBounty').innerHTML = D.bounties.map((b, i) => { const B = BOUNTIES[b.id]; return `<div class="${stars[i] ? 'got' : ''}"><span class="st">★</span><b>${B.name}</b>${B.desc(b)}<i>${T(B.feat ? 'ANY RUN' : 'ON A CLEAR')}</i></div>`; }).join('');
+  const day = T(off ? 'THAT DAY' : 'TODAY'), streak = DailyStore.streakOf(S, D.key);
+  $('dailyRec').innerHTML = [`${T('SHIP')} <b>${ship.name.toUpperCase()}</b> <span style="color:#567">${T('(change in the Hangar)')}</span>`,
+    prac ? `<span style="color:var(--yellow)">${T('PRACTICE')}</span> <span style="color:#567">&middot; ${f0 ? T('from form {f}', { f: ROMAN[f0] }) : T('past day')} &middot; ${T('no records')}</span>` : '',
+    r ? `${day} <b style="color:${GRADE_COL[r.grade] || '#fff'}">${r.grade || '–'}</b> &middot; ${T('BEST')} <b>${fmtNum(r.best)}</b>` : `${day} <b>${T('NOT ATTEMPTED')}</b>`,
+    r ? `${T('ATTEMPTS')} <b>${r.attempts}</b>${r.time ? ` &middot; ${T('CLEAR')} <b>${fmtTime(r.time)}</b>` : ''}` : '',
+    `${T('BOUNTIES')} <span style="font-size:16px;letter-spacing:.05em"><b style="color:var(--yellow)">${'★'.repeat(nStars)}</b><span style="color:#4a5570">${'★'.repeat(3 - nStars)}</span></span> ${nStars}/3`,
+    T(streak === 1 ? 'STREAK <b>{n}</b> day' : 'STREAK <b>{n}</b> days', { n: streak })].filter(Boolean).join('<br>');
   updateDailyReset(); drawDailyMap(D);
 }
 function updateDailyReset() {
   const now = new Date(), next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), s = Math.max(0, Math.floor((next - now) / 1000));
-  $('dailyReset').textContent = (DAILY_KEY ? 'date override  ·  ' : '') + (dailySel.off ? 'archive  ·  today\'s challenge is still waiting'
-    : `next challenge in ${Math.floor(s / 3600)}h ${String(Math.floor(s / 60) % 60).padStart(2, '0')}m ${String(s % 60).padStart(2, '0')}s`);
+  $('dailyReset').textContent = (DAILY_KEY ? T('date override') + '  ·  ' : '') + (dailySel.off ? T('archive  ·  today\'s challenge is still waiting')
+    : T('next challenge in {h}h {m}m {s}s', { h: Math.floor(s / 3600), m: String(Math.floor(s / 60) % 60).padStart(2, '0'), s: String(s % 60).padStart(2, '0') }));
 }
 setInterval(() => { if (G.state === 'daily') updateDailyReset(); }, 1000);
 function drawDailyMap(D) { // the arena at a glance: cover, your start (cyan) and the boss's arrival (accent)
@@ -5155,8 +5185,8 @@ function renderHangar(still) {
   el.classList.toggle('still', still);
   el.innerHTML = SHIPS.map((s, i) => {
     const open = Meta.isUnlocked(s.id), sel = s.id === cur;
-    const tag = !open ? 'LOCKED' : sel ? 'SELECTED' : hangarFresh.includes(s.id) ? 'NEW' : '';
-    const pips = ['HULL', 'SPEED', 'POWER', 'RATE'].map((k, j) => `<span>${k}</span><span>${[1, 2, 3, 4, 5].map(n => `<i class="${n <= s.rating[j] ? 'on' : ''}"></i>`).join('')}</span>`).join('');
+    const tag = T(!open ? 'LOCKED' : sel ? 'SELECTED' : hangarFresh.includes(s.id) ? 'NEW' : '');
+    const pips = [T('HULL'), T('SPEED'), T('POWER'), T('RATE')].map((k, j) => `<span>${k}</span><span>${[1, 2, 3, 4, 5].map(n => `<i class="${n <= s.rating[j] ? 'on' : ''}"></i>`).join('')}</span>`).join('');
     const body = open ? `<div class="pips">${pips}</div><div class="ds">${s.perk}</div>` : `<div class="unl">&#128274; ${s.unlock.text}<small>${s.unlock.prog(M)}</small></div>`;
     return `<div class="card ship${sel ? ' sel' : ''}${open ? '' : ' locked'}${i === hangarFocus ? ' focus' : ''}" data-ship="${i}" style="--rc:${open ? s.color : '#4a5570'};animation-delay:${i * 0.05}s">
       <div class="key">${i + 1}</div><div class="tag">${tag}</div><canvas width="${160 * DPR | 0}" height="${110 * DPR | 0}"></canvas><div class="nm">${s.name}</div>${body}</div>`;
@@ -5185,7 +5215,7 @@ function drawPreviews(now) {
 function pickShip(i) {
   const s = SHIPS[i]; if (!s) return;
   hangarFocus = i;
-  if (!Meta.isUnlocked(s.id)) { renderHangar(true); toast(s.unlock.text.toUpperCase() + ' TO UNLOCK', 1600); return SFX.deflect(); }
+  if (!Meta.isUnlocked(s.id)) { renderHangar(true); toast(T('{goal} TO UNLOCK', { goal: s.unlock.text.toUpperCase() }), 1600); return SFX.deflect(); }
   const changed = s.id !== Meta.shipId();
   Meta.select(s.id); SFX.select(); renderHangar(true);
   if (changed && hangarFrom === 'title') { startRun(true); G.state = 'hangar'; } // the title demo flies the chosen ship
@@ -5249,21 +5279,21 @@ function openCodex() {
 function codexBack() { G.state = 'title'; showScreen('title'); refreshBest(); }
 function renderCodex() {
   const C = Meta.d.codex, all = Codex.enemies().concat(BOSS_ORDER), met = all.filter(k => Codex.isMet(k)).length;
-  $('codexSum').innerHTML = `met ${met} / ${all.length} &nbsp;&middot;&nbsp; enemies destroyed ${fmtNum(Meta.d.kills)}`;
-  const card = (k, col, body, metIt) => `<div class="card cx${metIt ? '' : ' locked'}" style="--rc:${metIt ? col : '#4a5570'}"><div class="tag">${codexFresh.includes(k) ? 'NEW' : ''}</div>` +
+  $('codexSum').innerHTML = T('met {n} / {m}', { n: met, m: all.length }) + ' &nbsp;&middot;&nbsp; ' + T('enemies destroyed {n}', { n: fmtNum(Meta.d.kills) });
+  const card = (k, col, body, metIt) => `<div class="card cx${metIt ? '' : ' locked'}" style="--rc:${metIt ? col : '#4a5570'}"><div class="tag">${codexFresh.includes(k) ? T('NEW') : ''}</div>` +
     (metIt ? `<canvas data-k="${k}" width="${150 * DPR | 0}" height="${90 * DPR | 0}"></canvas>` : '<div class="unk">?</div>') + body + '</div>';
   $('codexEnemies').innerHTML = Codex.enemies().map(k => {
     const d = ENEMY_DEFS[k], from = CODEX_FROM[k], m = Codex.isMet(k);
-    const when = from ? `launched by ${Codex.isMet(from) ? ENEMY_DEFS[from].name : '???'}` : `wave ${d.minWave}`;
-    if (!m) return card(k, d.color, `<div class="nm">???</div><div class="mt">${from ? when : 'appears on wave ' + d.minWave}</div>`, false);
-    return card(k, d.color, `<div class="nm">${d.name}</div><div class="mt">${when} &middot; destroyed <b>${fmtNum(C.kills[k] || 0)}</b></div><div class="ds">${CODEX_NOTES[k]}</div>`, true);
+    const when = from ? T('launched by {name}', { name: Codex.isMet(from) ? ENEMY_DEFS[from].name : '???' }) : T('wave {n}', { n: d.minWave });
+    if (!m) return card(k, d.color, `<div class="nm">???</div><div class="mt">${from ? when : T('appears on wave {n}', { n: d.minWave })}</div>`, false);
+    return card(k, d.color, `<div class="nm">${d.name}</div><div class="mt">${when} &middot; ${T('destroyed <b>{n}</b>', { n: fmtNum(C.kills[k] || 0) })}</div><div class="ds">${T(CODEX_NOTES[k])}</div>`, true);
   }).join('');
   $('codexBosses').innerHTML = BOSS_ORDER.map(k => {
     const d = BOSS_DEFS[k], col = d.color === '#ffffff' ? '#3ff6ff' : d.color, w = bossWaveOf(k);
-    if (!Codex.isMet(k)) return card(k, col, `<div class="nm">???</div><div class="mt">appears on wave ${w}</div>`, false);
-    const n = Meta.d.bossKills[k] || 0, ship = SHIPS.find(s => s.unlock && s.unlock.text.toUpperCase() === 'DEFEAT ' + d.name.replace(/^THE /, ''));
-    return card(k, col, `<div class="nm">${d.name}</div><div class="mt">${d.sub}<br>wave ${w} &middot; ${n ? `defeated <b>${n}</b> &middot; fastest <b>${fmtTime(C.best[k] ?? 0)}</b>` : 'not defeated yet'}` +
-      `<br>final form: <b>${d.ult}</b>${ship ? `<br>unlocks <b>${ship.name}</b>` : ''}</div><div class="ds">${CODEX_NOTES[k]}</div>`, true);
+    if (!Codex.isMet(k)) return card(k, col, `<div class="nm">???</div><div class="mt">${T('appears on wave {n}', { n: w })}</div>`, false);
+    const n = Meta.d.bossKills[k] || 0, ship = SHIPS.find(s => s.unlock && s.unlock.boss === k);
+    return card(k, col, `<div class="nm">${d.name}</div><div class="mt">${d.sub}<br>${T('wave {n}', { n: w })} &middot; ${n ? T('defeated <b>{n}</b> &middot; fastest <b>{t}</b>', { n, t: fmtTime(C.best[k] ?? 0) }) : T('not defeated yet')}` +
+      `<br>${T('final form: <b>{ult}</b>', { ult: d.ult })}${ship ? '<br>' + T('unlocks <b>{ship}</b>', { ship: ship.name }) : ''}</div><div class="ds">${T(CODEX_NOTES[k])}</div>`, true);
   }).join('');
 }
 function codexEntity(k) { // a stand-in to draw, never added to the world (anything its setup spawns goes into a throwaway list)
@@ -5320,21 +5350,21 @@ function drawCodexPreviews(now) {
 // Level-up cards
 function openLevelUp() {
   choices = rollChoices(player.cards, draftRng()); cardFocus = -1; renderCards();
-  $('lvTitle').textContent = G.mode === 'daily' ? `FORM ${ROMAN[G.chimera ? G.chimera.form : Math.floor(G.draftN / DRAFT_PICKS) + 1]}  ·  ` + `DRAFT ${G.draftN % DRAFT_PICKS + 1} / ${DRAFT_PICKS}`
-    : 'LEVEL ' + (player.level - G.levelQueue + 1);
+  $('lvTitle').textContent = G.mode === 'daily' ? T('FORM {f}', { f: ROMAN[G.chimera ? G.chimera.form : Math.floor(G.draftN / DRAFT_PICKS) + 1] }) + '  ·  ' + T('DRAFT {n} / {m}', { n: G.draftN % DRAFT_PICKS + 1, m: DRAFT_PICKS })
+    : T('LEVEL {n}', { n: player.level - G.levelQueue + 1 });
   levelOpenedAt = performance.now(); Input.mdown = false;
   setState('levelup');
 }
 function renderCards() {
   $('cards').innerHTML = choices.map((u, i) => {
     const s = stacks(u.id), R = RARITY[u.rar];
-    const lv = u.rar === 'util' ? 'UTILITY' : s === 0 ? 'NEW' : `LV ${s} → ${s + 1}`;
+    const lv = u.rar === 'util' ? T('UTILITY') : s === 0 ? T('NEW') : T('LV {n}', { n: `${s} → ${s + 1}` });
     return `<div class="card${u.rar === 'synergy' ? ' synergy' : ''}${i === cardFocus ? ' focus' : ''}" data-card="${i}" style="--rc:${R.color};animation-delay:${i * 0.07}s">
       <div class="key">${i + 1}</div><div class="rar">${R.label}</div><div class="ico">${u.icon}</div>
       <div class="nm">${u.name}</div><div class="lv">${lv}</div><div class="ds">${u.desc(s)}</div></div>`;
   }).join('');
   $('lvKeys').innerHTML = choices.map((_, i) => `<span class="kbd">${i + 1}</span>`).join('');
-  const rb = $('rerollBtn'); rb.textContent = `Reroll (R) · ${G.rerolls}`; rb.style.opacity = G.rerolls > 0 ? 1 : 0.35;
+  const rb = $('rerollBtn'); rb.textContent = T('Reroll (R)') + ` · ${G.rerolls}`; rb.style.opacity = G.rerolls > 0 ? 1 : 0.35;
 }
 function chooseCard(i) {
   if (G.state !== 'levelup' || !choices[i] || performance.now() - levelOpenedAt < 320) return;
@@ -5349,12 +5379,12 @@ function reroll() {
 function renderBuild(el) {
   const ids = Object.keys(player ? player.ups : {}).filter(id => UP_BY_ID[id].rar !== 'util');
   el.innerHTML = ids.length ? ids.map(id => { const u = UP_BY_ID[id]; return `<span class="chip" style="--rc:${RARITY[u.rar].color}">${u.icon} ${u.name}${player.ups[id] > 1 ? ' ×' + player.ups[id] : ''}</span>`; }).join('')
-    : '<span class="sub" style="font-size:12px">no augments yet</span>';
+    : `<span class="sub" style="font-size:12px">${T('no augments yet')}</span>`;
 }
 function renderDeath() {
   deadAt = performance.now();
   const daily = G.mode === 'daily', again = $('againBtn');
-  again.dataset.act = daily ? 'daily' : 'play'; again.textContent = daily ? (G.dailyPractice ? 'Retry practice' : 'Retry daily') : 'Run again';
+  again.dataset.act = daily ? 'daily' : 'play'; again.textContent = T(daily ? (G.dailyPractice ? 'Retry practice' : 'Retry daily') : 'Run again');
   $('dailyGrade').style.display = daily ? '' : 'none';
   $('shareBtn').style.display = canShare() ? '' : 'none';
   $('deadTitle').classList.add('bad');
@@ -5364,67 +5394,68 @@ function renderDeath() {
   $('newBest').style.display = isBest ? 'block' : 'none';
   const ns = (G.newShips || []).map(id => SHIP_BY_ID[id]), nsEl = $('newShip');
   nsEl.style.display = ns.length ? 'block' : 'none';
-  if (ns.length) { nsEl.textContent = 'NEW SHIP UNLOCKED · ' + ns.map(x => x.name.toUpperCase()).join(' · '); nsEl.style.setProperty('--rc', ns[ns.length - 1].color); }
+  if (ns.length) { nsEl.textContent = T('NEW SHIP UNLOCKED · {ship}', { ship: ns.map(x => x.name.toUpperCase()).join(' · ') }); nsEl.style.setProperty('--rc', ns[ns.length - 1].color); }
   Meta.save();
-  $('deadTitle').textContent = pick(['SIGNAL LOST', 'HULL BREACHED', 'FLATLINED', 'GAME OVER']);
-  const st = [['Score', fmtNum(G.score)], ['Wave', G.wave], ['Time', fmtTime(G.time)], ['Kills', fmtNum(G.kills)], ['Level', player.level],
-    ['Best combo', G.bestCombo], ['Damage dealt', fmtNum(G.dmgDealt)], ['Bosses', G.bossesKilled], ['DPS', fmtNum(G.dmgDealt / Math.max(1, G.time))]];
+  $('deadTitle').textContent = T(pick([T('SIGNAL LOST'), 'HULL BREACHED', 'FLATLINED', 'GAME OVER']));
+  const st = [[T('Score'), fmtNum(G.score)], [T('Wave'), G.wave], [T('Time'), fmtTime(G.time)], [T('Kills'), fmtNum(G.kills)], [T('Level'), player.level],
+    [T('Best combo'), G.bestCombo], [T('Damage dealt'), fmtNum(G.dmgDealt)], [T('Bosses'), G.bossesKilled], [T('DPS'), fmtNum(G.dmgDealt / Math.max(1, G.time))]];
   $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderBuild($('deadBuild'));
   renderNewAch();
 }
 function renderDailyDeath() {
   const R = G.dailyResult || (G.dailyResult = dailyResult(false)), D = G.daily, C = G.chimera;
-  $('deadTitle').textContent = G.dailyPractice ? (R.win ? 'PRACTICE CLEARED' : 'PRACTICE OVER') : R.win ? 'CHALLENGE CLEARED' : pick(['CHALLENGE FAILED', 'SIGNAL LOST', 'CONSUMED']);
+  $('deadTitle').textContent = T(G.dailyPractice ? (R.win ? 'PRACTICE CLEARED' : 'PRACTICE OVER') : R.win ? 'CHALLENGE CLEARED' : pick([T('CHALLENGE FAILED'), 'SIGNAL LOST', 'CONSUMED']));
   $('deadTitle').classList.toggle('bad', !R.win);
   $('newBest').style.display = R.newBest ? 'block' : 'none';
   $('newShip').style.display = 'none';
-  const gc = GRADE_COL[R.grade], reached = (R.form < 0 ? 'never met it' : R.win ? (G.dailyStart ? 'chimera broken' : 'all five forms broken') : `died in form ${ROMAN[R.form]}  ·  took ${Math.round(R.prog * 100)}% of its HP`) +
-    (G.dailyPractice ? `<br><span style="color:var(--yellow)">practice${G.dailyStart ? ' from form ' + ROMAN[G.dailyStart] : ''}  ·  records unchanged</span>` : '');
+  const gc = GRADE_COL[R.grade], reached = (R.form < 0 ? T('never met it') : R.win ? T(G.dailyStart ? 'chimera broken' : 'all five forms broken') : T('died in form {f}', { f: ROMAN[R.form] }) + '  ·  ' + T('took {n}% of its HP', { n: Math.round(R.prog * 100) })) +
+    (G.dailyPractice ? `<br><span style="color:var(--yellow)">${G.dailyStart ? T('practice from form {f}', { f: ROMAN[G.dailyStart] }) : T('practice')}  ·  ${T('records unchanged')}</span>` : '');
   const part = G.dailyStart > 0;
   $('dailyGrade').innerHTML = `<span class="g" style="--gc:${part ? '#4a5570' : gc}">${part ? '–' : R.grade}</span><small>${D.name}<br>${D.key}  ·  ${D.mutator.name}<br>${reached}</small>`;
-  const st = [['Score', part ? '–' : fmtNum(R.score)], ['Time', R.form < 0 ? '–' : fmtTime(R.time)], ['Hits taken', R.hits], ['Damage taken', fmtNum(G.dmgTaken)],
-    ['Damage dealt', fmtNum(G.dmgDealt)], ['DPS', fmtNum(G.dmgDealt / Math.max(1, R.time))], ...(G.dailyPractice ? [['Started at', 'Form ' + ROMAN[G.dailyStart]], ['Day', D.key.slice(5)], ['Records', 'unchanged']]
-      : [['Today’s best', fmtNum(R.rec.best)], ['Attempts', R.rec.attempts || '–'], ['Streak', R.streak]])];
+  const st = [[T('Score'), part ? '–' : fmtNum(R.score)], [T('Time'), R.form < 0 ? '–' : fmtTime(R.time)], [T('Hits taken'), R.hits], [T('Damage taken'), fmtNum(G.dmgTaken)],
+    [T('Damage dealt'), fmtNum(G.dmgDealt)], [T('DPS'), fmtNum(G.dmgDealt / Math.max(1, R.time))], ...(G.dailyPractice ? [[T('Started at'), T('Form {f}', { f: ROMAN[G.dailyStart] })], [T('Day'), D.key.slice(5)], [T('Records'), T('unchanged')]]
+      : [[T('Today’s best'), fmtNum(R.rec.best)], [T('Attempts'), R.rec.attempts || '–'], [T('Streak'), R.streak]])];
   $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderBuild($('deadBuild'));
   const brk = '<div style="flex-basis:100%;height:0"></div>', sb = R.starsBefore || [0, 0, 0], split = i => splitChip(R, i);
   const bty = G.bounty ? G.bounty.list.map((b, i) => { // gold: earned this run (NEW if it's today's first); dim gold: earned on an earlier run
     const won = b.st === 1, had = sb[i], B = BOUNTIES[b.id];
-    return `<span class="chip" title="${B.desc(b)}" style="--rc:${won || had ? COL_CORE : '#4a5570'}${!won && had ? ';opacity:.6' : ''}"><span style="font-size:1.35em;line-height:0">${won || had ? '★' : '☆'}</span> ${B.name}${won && !had ? ' · NEW' : !won && had ? ' · earlier' : ''}</span>`;
+    return `<span class="chip" title="${B.desc(b)}" style="--rc:${won || had ? COL_CORE : '#4a5570'}${!won && had ? ';opacity:.6' : ''}"><span style="font-size:1.35em;line-height:0">${won || had ? '★' : '☆'}</span> ${B.name}${won && !had ? ' · ' + T('NEW') : !won && had ? ' · ' + T('earlier') : ''}</span>`;
   }).join('') + brk : '';
-  if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => i < G.dailyStart ? `<span class="chip" style="--rc:#4a5570;opacity:.6">${ROMAN[i]} ${BOSS_DEFS[k].name} · skipped</span>`
+  if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => i < G.dailyStart ? `<span class="chip" style="--rc:#4a5570;opacity:.6">${ROMAN[i]} ${BOSS_DEFS[k].name} · ${T('skipped')}</span>`
     : `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}${split(i)}</span>`).join('') +
-    `<span class="chip" style="--rc:${R.win ? C.D.color : '#4a5570'}">V TRUE FORM${R.win ? ' ✓' : ''}${split(4)}</span>` + brk + bty);
+    `<span class="chip" style="--rc:${R.win ? C.D.color : '#4a5570'}">V ${T('TRUE FORM')}${R.win ? ' ✓' : ''}${split(4)}</span>` + brk + bty);
 }
 function splitChip(R, i) { // " · 0:42 −5.2s": a broken form's time, against the day's best for it before this run
   const s = (R.splits || [])[i]; if (s == null) return '';
   const b = (R.splitsBefore || [])[i], d = b != null ? s - b : null;
-  return ` · ${fmtTime(s)} <span style="color:${d == null ? '#7dff5a' : d < 0 ? COL_CORE : '#ff7a59'}">${d == null ? 'FIRST' : fmtDelta(d)}</span>`;
+  return ` · ${fmtTime(s)} <span style="color:${d == null ? '#7dff5a' : d < 0 ? COL_CORE : '#ff7a59'}">${d == null ? T('FIRST') : fmtDelta(d)}</span>`;
 }
 // Share card: the run as a few lines of plain text for the clipboard (real daily runs only; practice has no grade).
 const canShare = () => G.mode === 'daily' && !G.dailyPractice && !!G.daily;
 function dailyShareText(R) {
-  const D = G.daily, sp = R.splits || [], names = D.forms.map(k => BOSS_DEFS[k].name).concat('TRUE FORM');
+  const D = G.daily, sp = R.splits || [], names = D.forms.map(k => BOSS_DEFS[k].name).concat(T('TRUE FORM'));
   const stars = (R.bounty || []).map(b => b === 1 ? '★' : '☆').join('');
-  const head = R.win ? `${R.grade} · ${fmtTime(R.time)}` : `${R.grade} · died in form ${ROMAN[R.form]} · ${Math.round(R.prog * 100)}%`;
+  const head = R.win ? `${R.grade} · ${fmtTime(R.time)}` : `${R.grade} · ${T('died in form {f}', { f: ROMAN[R.form] })} · ${Math.round(R.prog * 100)}%`;
   const boxes = names.map((_, i) => R.win || i < R.form ? '🟩' : i === R.form ? '🟥' : '⬛').join('');
-  return [`PRISMFALL DAILY ${D.key} · ${D.name}`, [head, stars, D.mutator.name].filter(Boolean).join(' · '), boxes,
+  return [`PRISMFALL ${T('DAILY {d}', { d: D.key })} · ${D.name}`, [head, stars, D.mutator.name].filter(Boolean).join(' · '), boxes,
     names.map((n, i) => sp[i] != null ? `${n} ${fmtTime(sp[i])}` : n).join(' › '), 'hdkkwcx.github.io/prismfall'].join('\n');
 }
 function shareDaily() {
   if (!canShare() || !G.dailyResult) return;
-  const t = dailyShareText(G.dailyResult), ok = () => toast('Result copied');
+  const t = dailyShareText(G.dailyResult), ok = () => toast(T('Result copied'));
   const fallback = () => { // file:// in some browsers has no async clipboard: copy through a hidden textarea
     const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
     document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand('copy'); } catch (e) { /* unsupported */ }
-    ta.remove(); done ? ok() : toast('Copy failed');
+    ta.remove(); done ? ok() : toast(T('Copy failed'));
   };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
 }
 
 // Settings
 const SETTINGS_UI = [
+  { k: 'lang', label: 'Language', type: 'lang' },
   { k: 'master', label: 'Master volume', type: 'range' }, { k: 'music', label: 'Music', type: 'range' }, { k: 'sfx', label: 'Effects', type: 'range' },
   { k: 'shake', label: 'Screen shake', type: 'range' }, { k: 'quality', label: 'Graphics', type: 'select', opts: ['Low', 'Medium', 'High'] },
   { k: 'grid', label: 'Warp grid', type: 'check' }, { k: 'dmgNums', label: 'Damage numbers', type: 'check' }, { k: 'autoFire', label: 'Auto-fire (F)', type: 'check' },
@@ -5433,15 +5464,20 @@ function buildSettings() {
   const g = $('settingsGrid');
   g.innerHTML = SETTINGS_UI.map(s => {
     const v = Settings[s.k];
+    if (s.type === 'lang') { // each language in its own script; the label keeps the English word so it can always be found
+      const opts = [['auto', T('Auto') + ' · ' + LANG_NAME[browserLang()]], ...LANGS];
+      return `<label>${LANG === 'en' ? 'Language' : T('Language') + ' · Language'}</label><select data-set="lang">${opts.map(([c, n]) => `<option value="${c}"${c === v ? ' selected' : ''}>${n}</option>`).join('')}</select><span></span>`;
+    }
     const ctl = s.type === 'range' ? `<input type="range" min="0" max="1" step="0.05" value="${v}" data-set="${s.k}"><output>${Math.round(v * 100)}</output>`
-      : s.type === 'select' ? `<select data-set="${s.k}">${s.opts.map((o, i) => `<option value="${i}"${i === v ? ' selected' : ''}>${o}</option>`).join('')}</select><span></span>`
+      : s.type === 'select' ? `<select data-set="${s.k}">${s.opts.map((o, i) => `<option value="${i}"${i === v ? ' selected' : ''}>${T(o)}</option>`).join('')}</select><span></span>`
         : `<input class="toggle" type="checkbox" data-set="${s.k}"${v ? ' checked' : ''}><span></span>`;
-    return `<label>${s.label}</label>${ctl}`;
+    return `<label>${T(s.label)}</label>${ctl}`;
   }).join('');
 }
 $('settingsGrid').addEventListener('input', e => {
   const k = e.target.dataset.set; if (!k) return;
   const s = SETTINGS_UI.find(x => x.k === k);
+  if (k === 'lang') { Settings.lang = e.target.value; saveSettings(); return setLang(pickLang()); }
   Settings[k] = s.type === 'check' ? e.target.checked : s.type === 'select' ? parseInt(e.target.value, 10) : parseFloat(e.target.value);
   if (s.type === 'range') e.target.nextElementSibling.textContent = Math.round(Settings[k] * 100);
   if (k === 'quality') resize();
@@ -5489,7 +5525,7 @@ function moveCardFocus(d) {
 function handleKey(code) {
   const s = G.state;
   if (code === 'KeyM') return Sound.toggleMute();
-  if (code === 'KeyF' && (s === 'playing' || s === 'paused')) { Settings.autoFire = !Settings.autoFire; saveSettings(); return toast(Settings.autoFire ? 'AUTO-FIRE ON' : 'AUTO-FIRE OFF'); }
+  if (code === 'KeyF' && (s === 'playing' || s === 'paused')) { Settings.autoFire = !Settings.autoFire; saveSettings(); return toast(T(Settings.autoFire ? 'AUTO-FIRE ON' : 'AUTO-FIRE OFF')); }
   if (s === 'playing') {
     if (code === 'Escape' || code === 'KeyP') setState('paused');
     if (DEBUG) {
@@ -5577,7 +5613,7 @@ const ACH_CATS = ['Survival', 'Combat', 'Bosses', 'Fleet', 'Daily'];
 const COMBO_MARKS = [100, 300];
 const SYNERGY_IDS = UPGRADES.filter(u => u.rar === 'synergy').map(u => u.id);
 const bossTotal = M => Object.values(M.bossKills).reduce((a, n) => a + n, 0);
-const fmtHours = s => s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h ' + String(Math.floor(s / 60) % 60).padStart(2, '0') + 'm';
+const fmtHours = s => s < 3600 ? T('{m}m', { m: Math.floor(s / 60) }) : T('{h}h {m}m', { h: Math.floor(s / 3600), m: String(Math.floor(s / 60) % 60).padStart(2, '0') });
 // A badge is either a counter (val(L, M) reaching n) or a feat (L.flags[flag] set during a run).
 const ACHIEVEMENTS = [
   { id: 'first', cat: 'Survival', tier: 'bronze', icon: '▲', name: 'First Light', desc: 'Finish a run', n: 1, val: L => L.runs + L.daily },
@@ -5682,7 +5718,7 @@ function achNext() {
   const a = achQ.shift(), el = $('achPop');
   if (!a) { achBusy = false; return; }
   achBusy = true; el.style.setProperty('--tc', ACH_TIER[a.tier]);
-  el.innerHTML = `${achHex(a, true)}<div><small>achievement &middot; ${a.tier}</small><b>${a.name}</b></div>`;
+  el.innerHTML = `${achHex(a, true)}<div><small>${T('achievement')} &middot; ${T(a.tier)}</small><b>${a.name}</b></div>`;
   el.classList.add('show'); SFX.levelUp();
   setTimeout(() => { el.classList.remove('show'); setTimeout(achNext, 450); }, 2800);
 }
@@ -5690,7 +5726,7 @@ const achHex = (a, got) => `<span class="hx${got ? ' got' : ''}" style="--tc:${A
 function renderNewAch() { // death screen: the badges this run earned
   const list = G.newAch.map(id => ACH_BY_ID[id]), el = $('newAch');
   el.style.display = list.length ? '' : 'none';
-  el.innerHTML = `<small>achievement${list.length > 1 ? 's' : ''}</small>` + list.map(a => `<span style="--tc:${ACH_TIER[a.tier]}">${a.name}</span>`).join('');
+  el.innerHTML = `<small>${T(list.length > 1 ? 'achievements' : 'achievement')}</small>` + list.map(a => `<span style="--tc:${ACH_TIER[a.tier]}">${a.name}</span>`).join('');
 }
 
 let recFresh = [];
@@ -5701,27 +5737,27 @@ function openRecords() {
 function recordsBack() { G.state = 'title'; showScreen('title'); refreshBest(); }
 function renderRecords() {
   const L = Meta.d.life, M = Meta.d, best = Store.get('best', null), got = ACHIEVEMENTS.filter(a => a.id in L.ach).length, fav = favShip(L), up = favAug(L);
-  $('recSum').innerHTML = `achievements ${got} / ${ACHIEVEMENTS.length} &nbsp;&middot;&nbsp; ${Math.floor(got / ACHIEVEMENTS.length * 100)}% complete`;
-  const st = [['Runs', fmtNum(L.runs) + (L.daily ? `<small> +${fmtNum(L.daily)} daily</small>` : '')], ['Time played', fmtHours(L.time)], ['Best wave', M.maxWave],
-    ['Best score', fmtNum(best ? best.score : 0)], ['Enemies destroyed', fmtNum(M.kills)], ['Bosses defeated', fmtNum(bossTotal(M))],
-    ['Damage dealt', fmtNum(L.dmg)], ['Best combo', fmtNum(L.combo)], ['Daily clears', fmtNum(L.dclears) + (L.dstreak ? `<small> best streak ${L.dstreak}</small>` : '')],
-    ['Favourite ship', fav ? `<span style="color:${fav.color}">${fav.name}</span>` : '–'], ['Favourite augment', up ? `<span style="color:${RARITY[up.rar].color}">${up.icon} ${up.name}</span>` : '–'],
-    ['Augments picked', fmtNum(Object.values(L.ups).reduce((a, n) => a + n, 0))]];
+  $('recSum').innerHTML = T('achievements {n} / {m}', { n: got, m: ACHIEVEMENTS.length }) + ' &nbsp;&middot;&nbsp; ' + T('{n}% complete', { n: Math.floor(got / ACHIEVEMENTS.length * 100) });
+  const st = [[T('Runs'), fmtNum(L.runs) + (L.daily ? `<small> ${T('+{n} daily', { n: fmtNum(L.daily) })}</small>` : '')], [T('Time played'), fmtHours(L.time)], [T('Best wave'), M.maxWave],
+    [T('Best score'), fmtNum(best ? best.score : 0)], [T('Enemies destroyed'), fmtNum(M.kills)], [T('Bosses defeated'), fmtNum(bossTotal(M))],
+    [T('Damage dealt'), fmtNum(L.dmg)], [T('Best combo'), fmtNum(L.combo)], [T('Daily clears'), fmtNum(L.dclears) + (L.dstreak ? `<small> ${T('best streak {n}', { n: L.dstreak })}</small>` : '')],
+    [T('Favourite ship'), fav ? `<span style="color:${fav.color}">${fav.name}</span>` : '–'], [T('Favourite augment'), up ? `<span style="color:${RARITY[up.rar].color}">${up.icon} ${up.name}</span>` : '–'],
+    [T('Augments picked'), fmtNum(Object.values(L.ups).reduce((a, n) => a + n, 0))]];
   $('recStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   $('recFleet').innerHTML = SHIPS.map(s => {
     if (!Meta.isUnlocked(s.id)) return '<span class="chip" style="--rc:#4a5570;color:#4a5570">???</span>';
     const r = L.ships[s.id] || { runs: 0, wave: 0 };
-    return `<span class="chip" style="--rc:${s.color}"><b style="color:${s.color}">${s.name}</b> &middot; ${r.runs} run${r.runs === 1 ? '' : 's'} &middot; best wave ${r.wave}</span>`;
+    return `<span class="chip" style="--rc:${s.color}"><b style="color:${s.color}">${s.name}</b> &middot; ${T(r.runs === 1 ? '{n} run' : '{n} runs', { n: r.runs })} &middot; ${T('best wave {n}', { n: r.wave })}</span>`;
   }).join('');
   const card = a => {
     const has = a.id in L.ach, n = a.n || 1, v = Math.min(n, Ach.val(a)), f = a.fmt || fmtNum;
-    const meta = has ? (L.ach[a.id] ? 'earned ' + L.ach[a.id] : 'earned before records') : n > 1 ? `${f(v)} / ${f(n)}` : 'not yet';
-    return `<div class="ach${has ? ' got' : ''}" style="--tc:${ACH_TIER[a.tier]}">${achHex(a, has)}<div class="at"><b>${a.name}${recFresh.includes(a.id) ? '<span class="nw">NEW</span>' : ''}</b>` +
+    const meta = has ? (L.ach[a.id] ? T('earned {date}', { date: L.ach[a.id] }) : T('earned before records')) : n > 1 ? `${f(v)} / ${f(n)}` : T('not yet');
+    return `<div class="ach${has ? ' got' : ''}" style="--tc:${ACH_TIER[a.tier]}">${achHex(a, has)}<div class="at"><b>${a.name}${recFresh.includes(a.id) ? `<span class="nw">${T('NEW')}</span>` : ''}</b>` +
       `<span class="ad">${a.desc}</span>${!has && n > 1 ? `<span class="pb"><i style="width:${(v / n * 100).toFixed(1)}%"></i></span>` : ''}<small>${meta}</small></div></div>`;
   };
   $('recAch').innerHTML = ACH_CATS.map(c => {
     const list = ACHIEVEMENTS.filter(a => a.cat === c);
-    return `<div class="cxh">${c} &nbsp;<span style="color:#567">${list.filter(a => a.id in L.ach).length} / ${list.length}</span></div><div class="achgrid">${list.map(card).join('')}</div>`;
+    return `<div class="cxh">${T(c)} &nbsp;<span style="color:#567">${list.filter(a => a.id in L.ach).length} / ${list.length}</span></div><div class="achgrid">${list.map(card).join('')}</div>`;
   }).join('');
 }
 function recordsSelfTest() { // for the autotest: every badge is complete, an empty profile earns none, a maxed one earns all, the screen renders
@@ -5736,6 +5772,679 @@ function recordsSelfTest() { // for the autotest: every badge is complete, an em
     catch (err) { errs.push(`badge ${a.id}: ${err.message}`); }
   }
   try { Meta.d.life = full; renderRecords(); Meta.d.life = lifeDefaults(); renderRecords(); } catch (err) { errs.push('records screen: ' + err.message); } finally { Meta.d.life = keep; }
+  return errs;
+}
+
+// ---------- I18N: languages, translation rows, setLang, self-test ----------
+// T() (in CORE) keys every player-facing string by its English text. TR holds one row per string, in LANGS order:
+// [English, 日本語, 简体中文, 繁體中文, 한국어]. A new string needs a row with every language: i18nSelfTest (run by every
+// autotest) fails on a missing, stale or malformed row. Data tables keep English; their display fields (name, desc,
+// perk, sub, ult, label...) become translating getters below, so use ids, never names, in logic.
+const LANGS = [['en', 'English'], ['ja', '日本語'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'], ['ko', '한국어']];
+const LANG_NAME = Object.fromEntries(LANGS);
+const LANG_FONTS = { // canvas fallbacks for Han / Hangul, in each region's own glyph style (the CSS picks the same through :lang)
+  ja: '"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,"Noto Sans CJK JP","Noto Sans JP"',
+  'zh-Hans': '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC"',
+  'zh-Hant': '"PingFang TC","Microsoft JhengHei","Noto Sans CJK TC","Noto Sans TC"',
+  ko: '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","Noto Sans KR"',
+};
+const TR = [
+  // Gameplay: callouts, banners, bounties, HUD
+  ["WAVE {n}", "ウェーブ {n}", "第 {n} 波", "第 {n} 波", "웨이브 {n}"],
+  ["SOUND OFF", "サウンド オフ", "声音 关", "聲音 關", "사운드 끔"],
+  ["SOUND ON", "サウンド オン", "声音 开", "聲音 開", "사운드 켬"],
+  ["best wave {n}", "最高ウェーブ {n}", "最高波次 {n}", "最高波次 {n}", "최고 웨이브 {n}"],
+  ["defeated", "撃破済み", "已击败", "已擊敗", "격파함"],
+  ["boss of wave {n}", "ウェーブ {n} のボス", "第 {n} 波首领", "第 {n} 波首領", "웨이브 {n}의 보스"],
+  ["NEW SHIP UNLOCKED · {ship}", "新機体解放 · {ship}", "解锁新战机 · {ship}", "解鎖新戰機 · {ship}", "새 기체 해금 · {ship}"],
+  ["NEW SHIP: {ship}", "新機体：{ship}", "新战机：{ship}", "新戰機：{ship}", "새 기체: {ship}"],
+  ["SECOND WIND", "セカンドウィンド", "二次复苏", "二次復甦", "재기"],
+  ["Every <b>{n}th</b> volley fires a massive piercing bolt", "<b>{n}回</b>ごとの斉射で巨大な貫通弾を放つ", "每第 <b>{n}</b> 轮齐射发射一枚巨型穿透弹", "每第 <b>{n}</b> 輪齊射發射一枚巨型穿透彈", "<b>{n}번째</b> 일제 사격마다 거대한 관통탄 발사"],
+  ["Gain <b>{n}</b> score", "スコア <b>{n}</b> を獲得", "获得 <b>{n}</b> 分", "獲得 <b>{n}</b> 分", "점수 <b>{n}</b> 획득"],
+  ["SHIELD BROKEN", "シールド破壊", "护盾击破", "護盾擊破", "방패 파괴"],
+  ["HALO SHATTERED", "光輪粉砕", "光环破碎", "光環破碎", "후광 파괴"],
+  ["ASCENDED", "昇天", "升华", "昇華", "승천"],
+  ["REGROWN", "再生", "再生", "再生", "재생"],
+  ["SKIN SHED", "脱皮", "蜕皮", "蛻皮", "탈피"],
+  ["OUROBOROS", "ウロボロス", "衔尾蛇", "銜尾蛇", "우로보로스"],
+  ["REWIND", "巻き戻し", "时间倒流", "時間倒流", "되감기"],
+  ["it happens again", "もう一度起こる", "一切重演", "一切重演", "다시 일어난다"],
+  ["TIME STOP", "時間停止", "时间停止", "時間停止", "시간 정지"],
+  ["find the gap", "隙間を探せ", "寻找缺口", "尋找缺口", "틈을 찾아라"],
+  ["THE GLASS CRACKS", "鏡にひびが入る", "镜面碎裂", "鏡面碎裂", "거울에 금이 간다"],
+  ["NO MORE FAKES", "偽物はもういない", "不再有假象", "不再有假象", "더는 가짜가 없다"],
+  ["FAKE", "偽物", "假的", "假的", "가짜"],
+  ["GET OUT", "脱出せよ", "快出去", "快出去", "탈출하라"],
+  ["TRAPPED", "囚われた", "被困住了", "被困住了", "갇혔다"],
+  ["shoot the real one", "本物を撃て", "击中真身", "擊中真身", "진짜를 쏴라"],
+  ["MIRROR", "ミラー", "镜面", "鏡面", "거울"],
+  ["INSIDE OUT", "裏返る", "内外翻转", "內外翻轉", "안팎이 뒤집힌다"],
+  ["BEYOND SHAPE", "形を超えて", "超越形状", "超越形狀", "형태 너머"],
+  ["FIND THE DARK", "暗いマスへ", "站到暗格上", "站到暗格上", "어두운 칸으로"],
+  ["GET OFF THE CROSS", "十字から離れろ", "离开十字", "離開十字", "십자에서 벗어나라"],
+  ["PHASE II", "フェーズ II", "第二阶段", "第二階段", "페이즈 II"],
+  ["{boss} is enraged", "{boss}が激昂した", "{boss}陷入狂怒", "{boss}陷入狂怒", "{boss}이(가) 격노했다"],
+  ["FINAL FORM", "最終形態", "最终形态", "最終形態", "최종 형태"],
+  ["{boss} unleashed", "{boss}、解放", "{boss}完全解放", "{boss}完全解放", "{boss} 해방"],
+  ["true form", "真の姿", "真身", "真身", "진정한 형태"],
+  ["final form", "最終形態", "最终形态", "最終形態", "최종 형태"],
+  ["DAILY PRACTICE", "デイリー練習", "每日练习", "每日練習", "일일 연습"],
+  ["DAILY CHALLENGE", "デイリーチャレンジ", "每日挑战", "每日挑戰", "일일 도전"],
+  ["from form {f}", "形態 {f} から", "从形态 {f} 开始", "從形態 {f} 開始", "형태 {f}부터"],
+  ["WARNING", "警告", "警告", "警告", "경고"],
+  ["massive signature detected", "巨大な反応を検知", "侦测到巨大反应", "偵測到巨大反應", "거대한 반응 감지"],
+  ["new contact: {names}", "新たな敵影：{names}", "新敌人：{names}", "新敵人：{names}", "새로운 적: {names}"],
+  ["WAVE CLEARED", "ウェーブクリア", "波次清除", "波次清除", "웨이브 클리어"],
+  ["+{n} score", "スコア +{n}", "+{n} 分", "+{n} 分", "점수 +{n}"],
+  ["Break form {f} in under {t}", "形態 {f} を {t} 以内に撃破", "在 {t} 内击破形态 {f}", "在 {t} 內擊破形態 {f}", "형태 {f}를 {t} 안에 격파"],
+  ["FORM {f}", "形態 {f}", "形态 {f}", "形態 {f}", "형태 {f}"],
+  ["Break form {f} without taking a hit", "被弾せずに形態 {f} を撃破", "无伤击破形态 {f}", "無傷擊破形態 {f}", "피격 없이 형태 {f} 격파"],
+  ["NO HITS", "被弾なし", "无伤", "無傷", "무피격"],
+  ["Destroy {n} enemies", "敵を {n} 体撃破", "击毁 {n} 个敌人", "擊毀 {n} 個敵人", "적 {n}기 격파"],
+  ["Clear without taking an OMEN hit", "オーメンに一度も当たらずにクリア", "不被凶兆击中而通关", "不被凶兆擊中而通關", "오멘에 맞지 않고 클리어"],
+  ["NO OMEN HITS", "オーメン被弾なし", "未中凶兆", "未中凶兆", "오멘 피격 없음"],
+  ["Clear without dropping below half hull", "船体を半分未満にせずにクリア", "船体始终不低于一半而通关", "船體始終不低於一半而通關", "선체를 절반 아래로 떨어뜨리지 않고 클리어"],
+  ["HULL", "船体", "船体", "船體", "선체"],
+  ["Clear without dashing in the true form", "真の姿でダッシュせずにクリア", "在真身阶段不冲刺而通关", "在真身階段不衝刺而通關", "진정한 형태에서 대시 없이 클리어"],
+  ["NO DASH IN FORM V", "形態 V でダッシュなし", "形态 V 不冲刺", "形態 V 不衝刺", "형태 V 대시 없음"],
+  ["{a} {b}", "{a}{b}", "{a}{b}", "{a}{b}", "{a} {b}"],
+  ["form {f}", "形態 {f}", "形态 {f}", "形態 {f}", "형태 {f}"],
+  ["every aspect in turn", "すべての相を順に", "轮流展现所有相", "輪流展現所有相", "모든 형상을 차례로"],
+  ["{boss} aspect", "{boss}の相", "{boss}之相", "{boss}之相", "{boss}의 형상"],
+  ["UNRAVELLING", "崩壊開始", "开始瓦解", "開始瓦解", "붕괴 시작"],
+  ["every aspect unleashed", "すべての相が解き放たれる", "所有相全面解放", "所有相全面解放", "모든 형상 해방"],
+  ["SHELL SHATTERED", "シェル粉砕", "外壳破碎", "外殼破碎", "셸 파괴"],
+  ["TRUE FORM", "真の姿", "真身", "真身", "진정한 형태"],
+  ["{boss} ASPECT", "{boss}の相", "{boss}之相", "{boss}之相", "{boss}의 형상"],
+  ["CHALLENGE CLEARED", "チャレンジクリア", "挑战成功", "挑戰成功", "도전 클리어"],
+  ["{name} destroyed", "{name}を撃破", "{name}已被摧毁", "{name}已被摧毀", "{name} 격파"],
+  ["★ BOUNTY · {b}", "★ 懸賞達成 · {b}", "★ 悬赏达成 · {b}", "★ 懸賞達成 · {b}", "★ 현상금 달성 · {b}"],
+  ["BOUNTY LOST · {b}", "懸賞失敗 · {b}", "悬赏失败 · {b}", "懸賞失敗 · {b}", "현상금 실패 · {b}"],
+  ["RELEASE", "召喚", "召唤", "召喚", "소환"],
+  ["TAKE COVER", "遮蔽物へ！", "快找掩体！", "快找掩體！", "엄폐하라!"],
+  ["omen", "オーメン", "凶兆", "凶兆", "오멘"],
+  ["BOSS DESTROYED", "ボス撃破", "首领已击破", "首領已擊破", "보스 격파"],
+  ["+1 reroll", "リロール +1", "重抽 +1", "重抽 +1", "리롤 +1"],
+  ["LEVEL {n}", "レベル {n}", "等级 {n}", "等級 {n}", "레벨 {n}"],
+  ["+{n} MAX HULL", "最大船体 +{n}", "船体上限 +{n}", "船體上限 +{n}", "최대 선체 +{n}"],
+  ["MAGNET", "マグネット", "磁铁", "磁鐵", "자석"],
+  ["DASH", "ダッシュ", "冲刺", "衝刺", "대시"],
+  ["CHIMERA DOWN", "キメラ撃破度", "奇美拉击破度", "奇美拉擊破度", "키메라 격파율"],
+  ["SCORE", "スコア", "分数", "分數", "점수"],
+  ["{n} COMBO", "{n} コンボ", "{n} 连击", "{n} 連擊", "{n} 콤보"],
+  ["{n} HOSTILES", "敵 残り {n}", "剩余敌人 {n}", "剩餘敵人 {n}", "남은 적 {n}"],
+  ["DRAFTS {n}/{m}", "ドラフト {n}/{m}", "选卡 {n}/{m}", "選卡 {n}/{m}", "드래프트 {n}/{m}"],
+  ["LV {n}", "Lv {n}", "Lv {n}", "Lv {n}", "Lv {n}"],
+  ["AUTO-FIRE", "オート射撃", "自动射击", "自動射擊", "자동 사격"],
+  ["LEFT THUMB  MOVE   ·   RIGHT THUMB  AIM + FIRE   ·   BUTTON  DASH", "左親指  移動   ·   右親指  照準＋射撃   ·   ボタン  ダッシュ", "左手拇指  移动   ·   右手拇指  瞄准并射击   ·   按钮  冲刺", "左手拇指  移動   ·   右手拇指  瞄準並射擊   ·   按鈕  衝刺", "왼손 엄지  이동   ·   오른손 엄지  조준 + 사격   ·   버튼  대시"],
+  ["L-STICK  MOVE   ·   R-STICK  AIM + FIRE   ·   A / BUMPERS  DASH", "左スティック  移動   ·   右スティック  照準＋射撃   ·   A / バンパー  ダッシュ", "左摇杆  移动   ·   右摇杆  瞄准并射击   ·   A / 肩键  冲刺", "左搖桿  移動   ·   右搖桿  瞄準並射擊   ·   A / 肩鍵  衝刺", "왼쪽 스틱  이동   ·   오른쪽 스틱  조준 + 사격   ·   A / 범퍼  대시"],
+  ["WASD  MOVE   ·   MOUSE  AIM   ·   HOLD CLICK  FIRE   ·   SPACE  DASH   ·   F  AUTO-FIRE", "WASD  移動   ·   マウス  照準   ·   クリック長押し  射撃   ·   SPACE  ダッシュ   ·   F  オート射撃", "WASD  移动   ·   鼠标  瞄准   ·   按住左键  射击   ·   空格  冲刺   ·   F  自动射击", "WASD  移動   ·   滑鼠  瞄準   ·   按住左鍵  射擊   ·   空白鍵  衝刺   ·   F  自動射擊", "WASD  이동   ·   마우스  조준   ·   클릭 유지  사격   ·   SPACE  대시   ·   F  자동 사격"],
+  ["TRUE", "真", "真", "真", "진"],
+  ["DAILY {d}", "デイリー {d}", "每日 {d}", "每日 {d}", "일일 {d}"],
+  ["SHELL", "シェル", "外壳", "外殼", "셸"],
+  ["CORE", "コア", "核心", "核心", "코어"],
+  ["BEST", "ベスト", "最佳", "最佳", "최고"],
+  ["{t} LEFT", "残り {t}", "剩余 {t}", "剩餘 {t}", "남은 시간 {t}"],
+  // Menus: title, daily briefing, hangar, codex, level-up, results, records
+  ["SHIP", "機体", "战机", "戰機", "기체"],
+  ["NEW", "NEW", "新", "新", "NEW"],
+  ["Hangar", "ハンガー", "机库", "機庫", "격납고"],
+  ["Codex", "図鑑", "图鉴", "圖鑑", "도감"],
+  ["Records", "記録", "记录", "紀錄", "기록"],
+  ["Daily Challenge", "デイリーチャレンジ", "每日挑战", "每日挑戰", "일일 도전"],
+  ["{n} days ago", "{n} 日前", "{n} 天前", "{n} 天前", "{n}일 전"],
+  ["{n} day ago", "{n} 日前", "{n} 天前", "{n} 天前", "{n}일 전"],
+  ["today", "今日", "今天", "今天", "오늘"],
+  ["practice", "練習", "练习", "練習", "연습"],
+  ["Practice", "練習", "练习", "練習", "연습"],
+  ["Launch", "出撃", "出击", "出擊", "출격"],
+  ["START", "スタート", "起点", "起點", "시작"],
+  ["no escort", "護衛なし", "无护卫", "無護衛", "호위 없음"],
+  ["Arena", "アリーナ", "竞技场", "競技場", "아레나"],
+  ["Bounties", "懸賞", "悬赏", "懸賞", "현상금"],
+  ["off in practice", "練習では無効", "练习时关闭", "練習時關閉", "연습에서는 꺼짐"],
+  ["a star each", "各スター1つ", "每项一颗星", "每項一顆星", "각 별 1개"],
+  ["ANY RUN", "どのランでも", "任意一局", "任意一局", "어느 판이든"],
+  ["ON A CLEAR", "クリア時", "通关时", "通關時", "클리어 시"],
+  ["THAT DAY", "その日", "当日", "當日", "그날"],
+  ["TODAY", "今日", "今天", "今天", "오늘"],
+  ["(change in the Hangar)", "（ハンガーで変更）", "（在机库中更换）", "（在機庫中更換）", "(격납고에서 변경)"],
+  ["PRACTICE", "練習", "练习", "練習", "연습"],
+  ["past day", "過去の日", "往日", "往日", "지난 날"],
+  ["no records", "記録なし", "不计记录", "不計紀錄", "기록 안 됨"],
+  ["NOT ATTEMPTED", "未挑戦", "未挑战", "未挑戰", "도전 안 함"],
+  ["ATTEMPTS", "挑戦回数", "尝试次数", "嘗試次數", "도전 횟수"],
+  ["CLEAR", "クリア", "通关", "通關", "클리어"],
+  ["BOUNTIES", "懸賞", "悬赏", "懸賞", "현상금"],
+  ["STREAK <b>{n}</b> day", "連続クリア <b>{n}</b> 日", "连续 <b>{n}</b> 天", "連續 <b>{n}</b> 天", "연속 <b>{n}</b>일"],
+  ["STREAK <b>{n}</b> days", "連続クリア <b>{n}</b> 日", "连续 <b>{n}</b> 天", "連續 <b>{n}</b> 天", "연속 <b>{n}</b>일"],
+  ["date override", "日付指定", "日期已指定", "日期已指定", "날짜 지정됨"],
+  ["archive  ·  today's challenge is still waiting", "アーカイブ  ·  今日のチャレンジが待っています", "往期  ·  今天的挑战还在等你", "往期  ·  今天的挑戰還在等你", "보관함  ·  오늘의 도전이 기다리고 있습니다"],
+  ["next challenge in {h}h {m}m {s}s", "次のチャレンジまで {h}時間 {m}分 {s}秒", "距下次挑战 {h} 小时 {m} 分 {s} 秒", "距下次挑戰 {h} 小時 {m} 分 {s} 秒", "다음 도전까지 {h}시간 {m}분 {s}초"],
+  ["LOCKED", "ロック中", "未解锁", "未解鎖", "잠김"],
+  ["SELECTED", "選択中", "已选择", "已選擇", "선택됨"],
+  ["SPEED", "速度", "速度", "速度", "속도"],
+  ["POWER", "火力", "火力", "火力", "화력"],
+  ["RATE", "連射", "射速", "射速", "연사"],
+  ["{goal} TO UNLOCK", "解放条件：{goal}", "解锁条件：{goal}", "解鎖條件：{goal}", "해금 조건: {goal}"],
+  ["met {n} / {m}", "遭遇 {n} / {m}", "已遭遇 {n} / {m}", "已遭遇 {n} / {m}", "조우 {n} / {m}"],
+  ["enemies destroyed {n}", "撃破した敵 {n}", "击毁敌人 {n}", "擊毀敵人 {n}", "격파한 적 {n}"],
+  ["launched by {name}", "{name}が射出", "由{name}发射", "由{name}發射", "{name}이(가) 발사"],
+  ["wave {n}", "ウェーブ {n}", "第 {n} 波", "第 {n} 波", "웨이브 {n}"],
+  ["appears on wave {n}", "ウェーブ {n} で出現", "第 {n} 波出现", "第 {n} 波出現", "웨이브 {n}에 등장"],
+  ["destroyed <b>{n}</b>", "撃破 <b>{n}</b>", "击毁 <b>{n}</b>", "擊毀 <b>{n}</b>", "격파 <b>{n}</b>"],
+  ["defeated <b>{n}</b> &middot; fastest <b>{t}</b>", "撃破 <b>{n}</b> &middot; 最速 <b>{t}</b>", "击败 <b>{n}</b> &middot; 最快 <b>{t}</b>", "擊敗 <b>{n}</b> &middot; 最快 <b>{t}</b>", "격파 <b>{n}</b> &middot; 최단 <b>{t}</b>"],
+  ["not defeated yet", "未撃破", "尚未击败", "尚未擊敗", "아직 격파 못 함"],
+  ["final form: <b>{ult}</b>", "最終形態：<b>{ult}</b>", "最终形态：<b>{ult}</b>", "最終形態：<b>{ult}</b>", "최종 형태: <b>{ult}</b>"],
+  ["unlocks <b>{ship}</b>", "<b>{ship}</b> を解放", "解锁 <b>{ship}</b>", "解鎖 <b>{ship}</b>", "<b>{ship}</b> 해금"],
+  ["DRAFT {n} / {m}", "ドラフト {n} / {m}", "选卡 {n} / {m}", "選卡 {n} / {m}", "드래프트 {n} / {m}"],
+  ["UTILITY", "ユーティリティ", "实用", "實用", "유틸리티"],
+  ["Reroll (R)", "リロール (R)", "重抽 (R)", "重抽 (R)", "리롤 (R)"],
+  ["no augments yet", "オーグメントなし", "尚无强化", "尚無強化", "증강 없음"],
+  ["Retry practice", "練習をやり直す", "重新练习", "重新練習", "연습 다시 하기"],
+  ["Retry daily", "デイリーに再挑戦", "再次挑战每日", "再次挑戰每日", "일일 도전 재도전"],
+  ["Run again", "もう一度", "再来一局", "再來一局", "다시 하기"],
+  ["SIGNAL LOST", "信号途絶", "信号丢失", "訊號遺失", "신호 두절"],
+  ["HULL BREACHED", "船体損壊", "船体破损", "船體破損", "선체 파손"],
+  ["FLATLINED", "機能停止", "彻底停机", "徹底停機", "기능 정지"],
+  ["GAME OVER", "ゲームオーバー", "游戏结束", "遊戲結束", "게임 오버"],
+  ["Score", "スコア", "分数", "分數", "점수"],
+  ["Wave", "ウェーブ", "波次", "波次", "웨이브"],
+  ["Time", "時間", "时间", "時間", "시간"],
+  ["Kills", "撃破数", "击杀", "擊殺", "격파 수"],
+  ["Level", "レベル", "等级", "等級", "레벨"],
+  ["Best combo", "最大コンボ", "最高连击", "最高連擊", "최고 콤보"],
+  ["Damage dealt", "与ダメージ", "造成伤害", "造成傷害", "가한 피해"],
+  ["Bosses", "ボス", "首领", "首領", "보스"],
+  ["DPS", "DPS", "DPS", "DPS", "DPS"],
+  ["PRACTICE CLEARED", "練習クリア", "练习通关", "練習通關", "연습 클리어"],
+  ["PRACTICE OVER", "練習終了", "练习结束", "練習結束", "연습 종료"],
+  ["CHALLENGE FAILED", "チャレンジ失敗", "挑战失败", "挑戰失敗", "도전 실패"],
+  ["CONSUMED", "呑み込まれた", "被吞噬", "被吞噬", "삼켜졌다"],
+  ["never met it", "遭遇できず", "未能与其交锋", "未能與其交鋒", "만나지 못함"],
+  ["chimera broken", "キメラ撃破", "奇美拉已击破", "奇美拉已擊破", "키메라 격파"],
+  ["all five forms broken", "全5形態を撃破", "五个形态全部击破", "五個形態全部擊破", "다섯 형태 모두 격파"],
+  ["died in form {f}", "形態 {f} で撃墜", "在形态 {f} 阵亡", "在形態 {f} 陣亡", "형태 {f}에서 격추"],
+  ["took {n}% of its HP", "HP を {n}% 削った", "削去其 {n}% HP", "削去其 {n}% HP", "HP {n}% 감소시킴"],
+  ["practice from form {f}", "形態 {f} からの練習", "从形态 {f} 开始练习", "從形態 {f} 開始練習", "형태 {f}부터 연습"],
+  ["records unchanged", "記録は変わりません", "记录不变", "紀錄不變", "기록 변화 없음"],
+  ["Hits taken", "被弾数", "受击次数", "受擊次數", "피격 횟수"],
+  ["Damage taken", "被ダメージ", "受到伤害", "受到傷害", "받은 피해"],
+  ["Started at", "開始地点", "起始于", "起始於", "시작 지점"],
+  ["Form {f}", "形態 {f}", "形态 {f}", "形態 {f}", "형태 {f}"],
+  ["Day", "日付", "日期", "日期", "날짜"],
+  ["unchanged", "変更なし", "不变", "不變", "변화 없음"],
+  ["Today’s best", "今日のベスト", "今日最佳", "今日最佳", "오늘의 최고"],
+  ["Attempts", "挑戦回数", "尝试次数", "嘗試次數", "도전 횟수"],
+  ["Streak", "連続クリア", "连续天数", "連續天數", "연속"],
+  ["earlier", "以前", "之前", "之前", "이전"],
+  ["skipped", "スキップ", "已跳过", "已跳過", "건너뜀"],
+  ["FIRST", "初", "首次", "首次", "첫 기록"],
+  ["Result copied", "結果をコピーしました", "结果已复制", "結果已複製", "결과를 복사했습니다"],
+  ["Copy failed", "コピーに失敗しました", "复制失败", "複製失敗", "복사 실패"],
+  ["Auto", "自動", "自动", "自動", "자동"],
+  ["Language", "言語", "语言", "語言", "언어"],
+  ["AUTO-FIRE ON", "オート射撃 オン", "自动射击 开", "自動射擊 開", "자동 사격 켬"],
+  ["AUTO-FIRE OFF", "オート射撃 オフ", "自动射击 关", "自動射擊 關", "자동 사격 끔"],
+  ["{m}m", "{m}分", "{m} 分钟", "{m} 分鐘", "{m}분"],
+  ["{h}h {m}m", "{h}時間{m}分", "{h} 小时 {m} 分", "{h} 小時 {m} 分", "{h}시간 {m}분"],
+  ["achievement", "実績", "成就", "成就", "업적"],
+  ["achievements", "実績", "成就", "成就", "업적"],
+  ["achievements {n} / {m}", "実績 {n} / {m}", "成就 {n} / {m}", "成就 {n} / {m}", "업적 {n} / {m}"],
+  ["{n}% complete", "{n}% 達成", "完成 {n}%", "完成 {n}%", "{n}% 달성"],
+  ["Runs", "プレイ回数", "游戏局数", "遊戲局數", "플레이 횟수"],
+  ["+{n} daily", "+デイリー {n}", "+每日 {n}", "+每日 {n}", "+일일 {n}"],
+  ["Time played", "プレイ時間", "游戏时间", "遊戲時間", "플레이 시간"],
+  ["Best wave", "最高ウェーブ", "最高波次", "最高波次", "최고 웨이브"],
+  ["Best score", "最高スコア", "最高分", "最高分", "최고 점수"],
+  ["Enemies destroyed", "撃破した敵", "击毁敌人", "擊毀敵人", "격파한 적"],
+  ["Bosses defeated", "撃破したボス", "击败首领", "擊敗首領", "격파한 보스"],
+  ["Daily clears", "デイリークリア", "每日通关", "每日通關", "일일 클리어"],
+  ["best streak {n}", "最長連続 {n}", "最长连续 {n}", "最長連續 {n}", "최장 연속 {n}"],
+  ["Favourite ship", "お気に入りの機体", "最爱战机", "最愛戰機", "가장 많이 쓴 기체"],
+  ["Favourite augment", "お気に入りのオーグメント", "最爱强化", "最愛強化", "가장 많이 고른 증강"],
+  ["Augments picked", "選んだオーグメント", "选取强化数", "選取強化數", "고른 증강 수"],
+  ["{n} run", "{n} 回", "{n} 局", "{n} 局", "{n}회"],
+  ["{n} runs", "{n} 回", "{n} 局", "{n} 局", "{n}회"],
+  ["earned {date}", "{date} に獲得", "{date} 获得", "{date} 獲得", "{date} 획득"],
+  ["earned before records", "記録開始前に獲得", "记录功能上线前获得", "紀錄功能上線前獲得", "기록 기능 이전에 획득"],
+  ["not yet", "未獲得", "尚未获得", "尚未獲得", "미획득"],
+  // Ships, rarities, augments, enemies, bosses
+  ["Vanguard", "ヴァンガード", "先锋", "先鋒", "뱅가드"],
+  ["Balanced all-rounder with a sturdy <b>120 HP</b> hull. No weaknesses, no tricks.", "<b>HP 120</b> の頑丈な船体を持つバランス型。弱点もなければ小細工もない。", "均衡的全能型，坚固船体 <b>120 HP</b>。没有弱点，也没有花招。", "均衡的全能型，堅固船體 <b>120 HP</b>。沒有弱點，也沒有花招。", "튼튼한 <b>120 HP</b> 선체를 가진 균형형. 약점도 없고 꼼수도 없다."],
+  ["Wasp", "ワスプ", "黄蜂", "黃蜂", "와스프"],
+  ["<b>Hit &amp; Run:</b> +60% fire rate for 1.2s after every dash. Fast, nimble, small hitbox, fragile hull.", "<b>ヒット＆アウェイ：</b>ダッシュ後 1.2 秒間、連射速度 +60%。速く身軽で当たり判定も小さいが、船体は脆い。", "<b>打了就跑：</b>每次冲刺后 1.2 秒内射速 +60%。迅捷灵活，判定小，船体脆弱。", "<b>打了就跑：</b>每次衝刺後 1.2 秒內射速 +60%。迅捷靈活，判定小，船體脆弱。", "<b>치고 빠지기:</b> 대시 후 1.2초 동안 연사 속도 +60%. 빠르고 날렵하며 피격 판정이 작지만 선체가 약하다."],
+  ["Reach wave 10", "ウェーブ 10 に到達", "到达第 10 波", "到達第 10 波", "웨이브 10 도달"],
+  ["Bulwark", "ブルワーク", "壁垒", "壁壘", "불워크"],
+  ["<b>Plating:</b> takes 20% less damage. Starts with a <b>Halo Blade</b>. Slow and heavy.", "<b>装甲板：</b>被ダメージ 20% 軽減。<b>ヘイローブレード</b>を装備して出撃。遅くて重い。", "<b>装甲板：</b>受到伤害降低 20%。开局自带一把<b>光环刃</b>。缓慢而沉重。", "<b>裝甲板：</b>受到傷害降低 20%。開局自帶一把<b>光環刃</b>。緩慢而沉重。", "<b>장갑판:</b> 받는 피해 20% 감소. <b>헤일로 블레이드</b>를 가지고 시작. 느리고 무겁다."],
+  ["Defeat Hive Mother", "ハイヴマザーを撃破", "击败虫巢之母", "擊敗蟲巢之母", "하이브 마더 격파"],
+  ["Tempest", "テンペスト", "风暴", "風暴", "템페스트"],
+  ["<b>Static Dash:</b> every dash fires chain lightning. Starts with <b>Arc Conductor</b>.", "<b>スタティックダッシュ：</b>ダッシュのたびに連鎖する稲妻を放つ。<b>アークコンダクター</b>を装備して出撃。", "<b>静电冲刺：</b>每次冲刺都会释放连锁闪电。开局自带<b>电弧导体</b>。", "<b>靜電衝刺：</b>每次衝刺都會釋放連鎖閃電。開局自帶<b>電弧導體</b>。", "<b>정전기 대시:</b> 대시할 때마다 연쇄 번개 발사. <b>아크 컨덕터</b>를 가지고 시작."],
+  ["Destroy 2,500 enemies", "敵を累計 2,500 体撃破", "累计击毁 2,500 个敌人", "累計擊毀 2,500 個敵人", "적 누적 2,500기 격파"],
+  ["Hydra", "ヒドラ", "九头蛇", "九頭蛇", "히드라"],
+  ["<b>Scattergun:</b> fires <b>3</b> heavy pellets in a tight cone; Split Shot packs it denser. Short range.", "<b>散弾銃：</b>狭い扇状に重い弾を <b>3</b> 発撃つ。スプリットショットでさらに密になる。射程は短い。", "<b>霰弹枪：</b>以窄锥形射出 <b>3</b> 颗重弹；分裂射击让弹幕更密集。射程较短。", "<b>霰彈槍：</b>以窄錐形射出 <b>3</b> 顆重彈；分裂射擊讓彈幕更密集。射程較短。", "<b>산탄총:</b> 좁은 부채꼴로 무거운 탄환 <b>3</b>발 발사. 스플릿 샷으로 더 촘촘해진다. 사거리가 짧다."],
+  ["Reach wave 20", "ウェーブ 20 に到達", "到达第 20 波", "到達第 20 波", "웨이브 20 도달"],
+  ["Aurora", "オーロラ", "极光", "極光", "오로라"],
+  ["<b>Prism Core:</b> level-ups offer <b>4</b> augments, +1 reroll, +10% damage. Rainbow rounds.", "<b>プリズムコア：</b>レベルアップで <b>4</b> 枚から選べる、リロール +1、ダメージ +10%。虹色の弾。", "<b>棱镜核心：</b>升级时提供 <b>4</b> 个强化选项，重抽 +1，伤害 +10%。彩虹弹药。", "<b>稜鏡核心：</b>升級時提供 <b>4</b> 個強化選項，重抽 +1，傷害 +10%。彩虹彈藥。", "<b>프리즘 코어:</b> 레벨 업 시 증강 <b>4</b>개 제시, 리롤 +1, 피해 +10%. 무지개 탄환."],
+  ["Defeat Seraph", "セラフを撃破", "击败炽天使", "擊敗熾天使", "세라프 격파"],
+  ["Reflex", "リフレックス", "反射", "反射", "리플렉스"],
+  ["<b>Mirror Shield:</b> a glass arc on your nose sends up to <b>5</b> enemy bullets back (+50% damage). Recharges; dashing restores it.", "<b>ミラーシールド：</b>機首のガラスの弧が敵弾を最大 <b>5</b> 発はね返す（ダメージ +50%）。時間で回復し、ダッシュで全回復。", "<b>镜面护盾：</b>机首的玻璃弧最多可反弹 <b>5</b> 发敌弹（伤害 +50%）。会随时间充能，冲刺可立即恢复。", "<b>鏡面護盾：</b>機首的玻璃弧最多可反彈 <b>5</b> 發敵彈（傷害 +50%）。會隨時間充能，衝刺可立即恢復。", "<b>미러 실드:</b> 기수의 유리 호가 적 탄환을 최대 <b>5</b>발 되돌려 보낸다(피해 +50%). 시간이 지나면 충전되고 대시하면 회복된다."],
+  ["Defeat Mirage", "ミラージュを撃破", "击败蜃景", "擊敗蜃景", "미라지 격파"],
+  ["Common", "コモン", "普通", "普通", "일반"],
+  ["Rare", "レア", "稀有", "稀有", "희귀"],
+  ["Epic", "エピック", "史诗", "史詩", "영웅"],
+  ["Synergy", "シナジー", "协同", "協同", "시너지"],
+  ["Utility", "ユーティリティ", "实用", "實用", "유틸리티"],
+  ["Overdrive", "オーバードライブ", "超载", "超載", "오버드라이브"],
+  ["Overclock", "オーバークロック", "超频", "超頻", "오버클록"],
+  ["Fire rate <b>+18%</b>", "連射速度 <b>+18%</b>", "射速 <b>+18%</b>", "射速 <b>+18%</b>", "연사 속도 <b>+18%</b>"],
+  ["Hardlight Rounds", "ハードライト弾", "硬光弹", "硬光彈", "하드라이트 탄"],
+  ["Damage <b>+20%</b>", "ダメージ <b>+20%</b>", "伤害 <b>+20%</b>", "傷害 <b>+20%</b>", "피해 <b>+20%</b>"],
+  ["Split Shot", "スプリットショット", "分裂射击", "分裂射擊", "스플릿 샷"],
+  ["<b>+1</b> projectile per volley", "1 回の斉射の弾数 <b>+1</b>", "每轮齐射弹丸 <b>+1</b>", "每輪齊射彈丸 <b>+1</b>", "일제 사격당 투사체 <b>+1</b>"],
+  ["Piercing Lens", "貫通レンズ", "穿透透镜", "穿透透鏡", "관통 렌즈"],
+  ["Bullets pierce <b>+1</b> enemy", "弾の貫通数 <b>+1</b>", "子弹穿透 <b>+1</b> 个敌人", "子彈穿透 <b>+1</b> 個敵人", "탄환이 적 <b>+1</b>기 관통"],
+  ["Ricochet", "リコシェ", "跳弹", "跳彈", "도탄"],
+  ["Bullets bounce to <b>+1</b> nearby enemy", "弾が近くの敵に <b>+1</b> 回跳ねる", "子弹弹向附近 <b>+1</b> 个敌人", "子彈彈向附近 <b>+1</b> 個敵人", "탄환이 근처 적 <b>+1</b>기에게 튕긴다"],
+  ["Keen Optics", "鋭敏光学", "锐利光学", "銳利光學", "정밀 광학"],
+  ["Critical chance <b>+8%</b>", "クリティカル率 <b>+8%</b>", "暴击率 <b>+8%</b>", "暴擊率 <b>+8%</b>", "치명타 확률 <b>+8%</b>"],
+  ["Brutal Crits", "痛烈クリティカル", "残暴暴击", "殘暴暴擊", "잔혹한 치명타"],
+  ["Critical damage <b>+50%</b>", "クリティカルダメージ <b>+50%</b>", "暴击伤害 <b>+50%</b>", "暴擊傷害 <b>+50%</b>", "치명타 피해 <b>+50%</b>"],
+  ["Arc Conductor", "アークコンダクター", "电弧导体", "電弧導體", "아크 컨덕터"],
+  ["Hits have a <b>20%</b> chance to chain lightning through <b>3</b> enemies", "命中時 <b>20%</b> の確率で稲妻が敵 <b>3</b> 体に連鎖", "命中时有 <b>20%</b> 几率触发连锁闪电，贯穿 <b>3</b> 个敌人", "命中時有 <b>20%</b> 機率觸發連鎖閃電，貫穿 <b>3</b> 個敵人", "적중 시 <b>20%</b> 확률로 번개가 적 <b>3</b>기에게 연쇄"],
+  ["<b>+10%</b> chain chance, <b>+1</b> jump", "連鎖率 <b>+10%</b>、連鎖数 <b>+1</b>", "连锁几率 <b>+10%</b>，跳跃次数 <b>+1</b>", "連鎖機率 <b>+10%</b>，跳躍次數 <b>+1</b>", "연쇄 확률 <b>+10%</b>, 연쇄 횟수 <b>+1</b>"],
+  ["Seeker Swarm", "シーカースウォーム", "追踪蜂群", "追蹤蜂群", "시커 스웜"],
+  ["Periodically launch a <b>homing missile</b> that explodes", "一定間隔で爆発する<b>誘導ミサイル</b>を発射", "定期发射会爆炸的<b>追踪导弹</b>", "定期發射會爆炸的<b>追蹤導彈</b>", "주기적으로 폭발하는 <b>유도 미사일</b> 발사"],
+  ["<b>+1</b> missile per salvo, faster salvos", "一斉発射のミサイル <b>+1</b>、発射間隔短縮", "每轮导弹 <b>+1</b>，发射更快", "每輪導彈 <b>+1</b>，發射更快", "일제 발사당 미사일 <b>+1</b>, 발사 간격 단축"],
+  ["Halo Blades", "ヘイローブレード", "光环刃", "光環刃", "헤일로 블레이드"],
+  ["<b>+1</b> orbiting blade &mdash; shreds enemies, blocks bullets", "周回する刃 <b>+1</b> &mdash; 敵を切り裂き、弾を防ぐ", "环绕刀刃 <b>+1</b> &mdash; 切碎敌人，格挡子弹", "環繞刀刃 <b>+1</b> &mdash; 切碎敵人，格擋子彈", "회전하는 칼날 <b>+1</b> &mdash; 적을 베고 탄환을 막는다"],
+  ["Wingman Drone", "ウィングマンドローン", "僚机无人机", "僚機無人機", "윙맨 드론"],
+  ["<b>+1</b> drone that auto-fires at nearby enemies", "近くの敵を自動で撃つドローン <b>+1</b>", "自动攻击附近敌人的无人机 <b>+1</b>", "自動攻擊附近敵人的無人機 <b>+1</b>", "근처 적을 자동 사격하는 드론 <b>+1</b>"],
+  ["Nova Dash", "ノヴァダッシュ", "新星冲刺", "新星衝刺", "노바 대시"],
+  ["Dashing releases a <b>damaging shockwave</b>", "ダッシュで<b>ダメージを与える衝撃波</b>を放つ", "冲刺时释放<b>伤害冲击波</b>", "衝刺時釋放<b>傷害衝擊波</b>", "대시하면 <b>피해를 주는 충격파</b> 방출"],
+  ["Shockwave <b>bigger</b> and <b>+50%</b> damage", "衝撃波が<b>拡大</b>し、ダメージ <b>+50%</b>", "冲击波<b>更大</b>，伤害 <b>+50%</b>", "衝擊波<b>更大</b>，傷害 <b>+50%</b>", "충격파 <b>확대</b>, 피해 <b>+50%</b>"],
+  ["Phase Step", "フェイズステップ", "相位步", "相位步", "페이즈 스텝"],
+  ["Dash cooldown <b>-18%</b>, distance <b>+10%</b>", "ダッシュのクールダウン <b>-18%</b>、距離 <b>+10%</b>", "冲刺冷却 <b>-18%</b>，距离 <b>+10%</b>", "衝刺冷卻 <b>-18%</b>，距離 <b>+10%</b>", "대시 재사용 대기시간 <b>-18%</b>, 거리 <b>+10%</b>"],
+  ["Siphon", "サイフォン", "虹吸", "虹吸", "흡수"],
+  ["Kills have a <b>25%</b> chance to heal <b>+1 HP</b> (up to 25% of max HP per wave)", "撃破時 <b>25%</b> の確率で <b>HP +1</b> 回復（1 ウェーブにつき最大 HP の 25% まで）", "击杀时有 <b>25%</b> 几率恢复 <b>+1 HP</b>（每波最多恢复最大 HP 的 25%）", "擊殺時有 <b>25%</b> 機率恢復 <b>+1 HP</b>（每波最多恢復最大 HP 的 25%）", "격파 시 <b>25%</b> 확률로 <b>HP +1</b> 회복 (웨이브당 최대 HP의 25%까지)"],
+  ["Reinforced Core", "強化コア", "强化核心", "強化核心", "강화 코어"],
+  ["Max HP <b>+25</b> and repair 25", "最大 HP <b>+25</b>、HP を 25 回復", "最大 HP <b>+25</b>，并修复 25", "最大 HP <b>+25</b>，並修復 25", "최대 HP <b>+25</b>, HP 25 수리"],
+  ["Nanorepair", "ナノリペア", "纳米修复", "奈米修復", "나노 수리"],
+  ["Regenerate <b>0.8 HP</b> per second", "毎秒 <b>0.8 HP</b> 回復", "每秒恢复 <b>0.8 HP</b>", "每秒恢復 <b>0.8 HP</b>", "초당 <b>0.8 HP</b> 재생"],
+  ["Tractor Field", "トラクターフィールド", "牵引力场", "牽引力場", "견인장"],
+  ["Pickup radius <b>+45%</b>", "回収範囲 <b>+45%</b>", "拾取范围 <b>+45%</b>", "拾取範圍 <b>+45%</b>", "획득 범위 <b>+45%</b>"],
+  ["Afterburners", "アフターバーナー", "加力燃烧器", "加力燃燒器", "애프터버너"],
+  ["Move speed <b>+10%</b>", "移動速度 <b>+10%</b>", "移动速度 <b>+10%</b>", "移動速度 <b>+10%</b>", "이동 속도 <b>+10%</b>"],
+  ["Heavy Rounds", "ヘビー弾", "重型弹药", "重型彈藥", "중탄"],
+  ["Bullet size <b>+30%</b>, damage <b>+12%</b>", "弾のサイズ <b>+30%</b>、ダメージ <b>+12%</b>", "子弹尺寸 <b>+30%</b>，伤害 <b>+12%</b>", "子彈尺寸 <b>+30%</b>，傷害 <b>+12%</b>", "탄환 크기 <b>+30%</b>, 피해 <b>+12%</b>"],
+  ["Rail Accelerator", "レールアクセラレーター", "轨道加速器", "軌道加速器", "레일 가속기"],
+  ["Bullet speed <b>+25%</b>, range <b>+20%</b>", "弾速 <b>+25%</b>、射程 <b>+20%</b>", "弹速 <b>+25%</b>，射程 <b>+20%</b>", "彈速 <b>+25%</b>，射程 <b>+20%</b>", "탄속 <b>+25%</b>, 사거리 <b>+20%</b>"],
+  ["Volatile Payload", "揮発性弾頭", "易爆弹头", "易爆彈頭", "휘발성 탄두"],
+  ["Hits <b>explode</b> for 40% damage in an area", "命中時に<b>爆発</b>し、範囲に 40% のダメージ", "命中时<b>爆炸</b>，对范围造成 40% 伤害", "命中時<b>爆炸</b>，對範圍造成 40% 傷害", "적중 시 <b>폭발</b>하여 범위에 40% 피해"],
+  ["Explosion radius <b>+25%</b>", "爆発範囲 <b>+25%</b>", "爆炸范围 <b>+25%</b>", "爆炸範圍 <b>+25%</b>", "폭발 범위 <b>+25%</b>"],
+  ["Cryo Coating", "クライオコーティング", "冷冻涂层", "冷凍塗層", "냉각 코팅"],
+  ["<b>+15%</b> chance to freeze enemies (slow 60%)", "敵を凍結させる確率 <b>+15%</b>（60% 減速）", "冻结敌人几率 <b>+15%</b>（减速 60%）", "凍結敵人機率 <b>+15%</b>（減速 60%）", "적 빙결 확률 <b>+15%</b> (60% 감속)"],
+  ["Reactive Plating", "リアクティブ装甲", "反应装甲", "反應裝甲", "반응 장갑"],
+  ["Getting hit releases a <b>damaging blast</b>; longer invulnerability", "被弾時に<b>ダメージを与える爆風</b>を放ち、無敵時間が延びる", "受击时释放<b>伤害爆炸</b>；无敌时间更长", "受擊時釋放<b>傷害爆炸</b>；無敵時間更長", "피격 시 <b>피해를 주는 폭발</b> 방출, 무적 시간 증가"],
+  ["Overcharge", "オーバーチャージ", "过载", "過載", "오버차지"],
+  ["Glass Cannon", "グラスキャノン", "玻璃大炮", "玻璃大砲", "유리 대포"],
+  ["Damage <b>+45%</b>, max HP <b>-20%</b>", "ダメージ <b>+45%</b>、最大 HP <b>-20%</b>", "伤害 <b>+45%</b>，最大 HP <b>-20%</b>", "傷害 <b>+45%</b>，最大 HP <b>-20%</b>", "피해 <b>+45%</b>, 최대 HP <b>-20%</b>"],
+  ["Second Wind", "セカンドウィンド", "二次复苏", "二次復甦", "재기"],
+  ["Revive <b>once</b> at 60% HP with a cleansing blast", "浄化の爆風とともに HP 60% で<b>1 回</b>復活", "以 60% HP <b>复活一次</b>，并释放净化冲击", "以 60% HP <b>復活一次</b>，並釋放淨化衝擊", "정화 폭발과 함께 HP 60%로 <b>1회</b> 부활"],
+  ["Storm Ricochet", "ストームリコシェ", "风暴跳弹", "風暴跳彈", "폭풍 도탄"],
+  ["Every ricochet <b>always</b> chains lightning", "跳弾のたびに<b>必ず</b>稲妻が連鎖", "每次跳弹都<b>必定</b>触发连锁闪电", "每次跳彈都<b>必定</b>觸發連鎖閃電", "도탄할 때마다 <b>반드시</b> 번개 연쇄"],
+  ["Shrapnel Bloom", "シュラプネルブルーム", "破片绽放", "破片綻放", "파편 개화"],
+  ["Explosions burst into <b>5 shrapnel</b> shards", "爆発が<b>5 つの破片</b>に弾ける", "爆炸迸出 <b>5 枚弹片</b>", "爆炸迸出 <b>5 枚彈片</b>", "폭발이 <b>파편 5개</b>로 흩어진다"],
+  ["Blade Storm", "ブレードストーム", "刀刃风暴", "刀刃風暴", "칼날 폭풍"],
+  ["Dashing flings a <b>ring of razor shards</b>", "ダッシュで<b>剃刀の破片の輪</b>を放つ", "冲刺时甩出<b>一圈锋利碎片</b>", "衝刺時甩出<b>一圈鋒利碎片</b>", "대시하면 <b>면도날 파편 고리</b>를 던진다"],
+  ["Permafrost", "パーマフロスト", "永冻", "永凍", "영구 동토"],
+  ["Frozen enemies <b>always</b> take critical hits", "凍結した敵には<b>必ず</b>クリティカル", "被冻结的敌人<b>必定</b>受到暴击", "被凍結的敵人<b>必定</b>受到暴擊", "빙결된 적은 <b>항상</b> 치명타를 받는다"],
+  ["Hive Link", "ハイヴリンク", "蜂巢链接", "蜂巢鏈接", "하이브 링크"],
+  ["Drones also launch <b>seeker missiles</b>", "ドローンも<b>誘導ミサイル</b>を発射", "无人机也会发射<b>追踪导弹</b>", "無人機也會發射<b>追蹤導彈</b>", "드론도 <b>유도 미사일</b> 발사"],
+  ["Field Patch", "応急修理", "战地修补", "戰地修補", "응급 수리"],
+  ["Repair <b>40%</b> of max HP", "最大 HP の <b>40%</b> を修理", "修复最大 HP 的 <b>40%</b>", "修復最大 HP 的 <b>40%</b>", "최대 HP의 <b>40%</b> 수리"],
+  ["Bounty", "ボーナス", "赏金", "賞金", "보상금"],
+  ["Overdrive Core", "オーバードライブ・コア", "超载核心", "超載核心", "오버드라이브 코어"],
+  ["Damage <b>+4%</b> (stacks without limit)", "ダメージ <b>+4%</b>（無制限に重ねがけ）", "伤害 <b>+4%</b>（可无限叠加）", "傷害 <b>+4%</b>（可無限疊加）", "피해 <b>+4%</b> (무제한 중첩)"],
+  ["Overdrive Cycler", "オーバードライブ・サイクラー", "超载循环器", "超載循環器", "오버드라이브 사이클러"],
+  ["Fire rate <b>+3%</b> (stacks without limit)", "連射速度 <b>+3%</b>（無制限に重ねがけ）", "射速 <b>+3%</b>（可无限叠加）", "射速 <b>+3%</b>（可無限疊加）", "연사 속도 <b>+3%</b> (무제한 중첩)"],
+  ["Overdrive Hull", "オーバードライブ・ハル", "超载船体", "超載船體", "오버드라이브 선체"],
+  ["Max HP <b>+15</b> and repair 15", "最大 HP <b>+15</b>、HP を 15 回復", "最大 HP <b>+15</b>，并修复 15", "最大 HP <b>+15</b>，並修復 15", "최대 HP <b>+15</b>, HP 15 수리"],
+  ["Drifter", "ドリフター", "漂流者", "漂流者", "드리프터"],
+  ["Swarmling", "スウォームリング", "群虫", "群蟲", "스웜링"],
+  ["Lancer", "ランサー", "枪骑", "槍騎", "랜서"],
+  ["Sniper", "スナイパー", "狙击手", "狙擊手", "스나이퍼"],
+  ["Splitter", "スプリッター", "分裂体", "分裂體", "스플리터"],
+  ["Warden", "ウォーデン", "守卫", "守衛", "워든"],
+  ["Mine-layer", "マインレイヤー", "布雷者", "布雷者", "마인레이어"],
+  ["Orbiter", "オービター", "环绕者", "環繞者", "오비터"],
+  ["Fuse", "フューズ", "引信", "引信", "퓨즈"],
+  ["Mender", "メンダー", "修复者", "修復者", "멘더"],
+  ["Phantom", "ファントム", "幻影", "幻影", "팬텀"],
+  ["Seeker", "シーカー", "追踪者", "追蹤者", "시커"],
+  ["Carrier", "キャリアー", "母舰", "母艦", "캐리어"],
+  ["Linker", "リンカー", "链接者", "鏈接者", "링커"],
+  ["Pulsar", "パルサー", "脉冲星", "脈衝星", "펄서"],
+  ["Bastion", "バスティオン", "堡垒", "堡壘", "바스티온"],
+  ["Dart", "ダート", "飞镖", "飛鏢", "다트"],
+  ["Rocket", "ロケット", "火箭", "火箭", "로켓"],
+  ["THE PRISM", "プリズム", "棱镜", "稜鏡", "프리즘"],
+  ["refractor of light", "光を屈折させる者", "光之折射者", "光之折射者", "빛을 굴절시키는 자"],
+  ["TOTAL REFRACTION", "全反射", "全反射", "全反射", "전반사"],
+  ["HIVE MOTHER", "ハイヴマザー", "虫巢之母", "蟲巢之母", "하이브 마더"],
+  ["the endless brood", "尽きぬ群れ", "无尽虫群", "無盡蟲群", "끝없는 무리"],
+  ["FRENZY", "狂乱", "狂乱", "狂亂", "광란"],
+  ["ECLIPSE", "エクリプス", "日蚀", "日蝕", "이클립스"],
+  ["devourer of stars", "星を喰らう者", "吞星者", "吞星者", "별을 삼키는 자"],
+  ["EVENT HORIZON", "事象の地平線", "事件视界", "事件視界", "사건의 지평선"],
+  ["THE WEAVER", "ウィーヴァー", "织网者", "織網者", "위버"],
+  ["it spins the killing lattice", "死の格子を紡ぐ", "编织杀戮之网", "編織殺戮之網", "죽음의 격자를 짠다"],
+  ["CAT'S CRADLE", "あやとり", "翻花绳", "翻花繩", "실뜨기"],
+  ["BINARY", "バイナリー", "双星", "雙星", "바이너리"],
+  ["twin stars in a death spiral", "死の螺旋を描く双子星", "死亡螺旋中的双子星", "死亡螺旋中的雙子星", "죽음의 나선을 도는 쌍성"],
+  ["MERGER", "合体", "合并", "合併", "병합"],
+  ["SERAPH", "セラフ", "炽天使", "熾天使", "세라프"],
+  ["the halo that judges", "裁きの光輪", "审判之环", "審判之環", "심판하는 후광"],
+  ["FINAL JUDGEMENT", "最後の審判", "最终审判", "最終審判", "최후의 심판"],
+  ["LEVIATHAN", "リヴァイアサン", "利维坦", "利維坦", "리바이어선"],
+  ["it swims through the grid", "グリッドを泳ぐもの", "在网格中游弋", "在網格中游弋", "격자 속을 헤엄친다"],
+  ["CHRONARCH", "クロナーク", "时主", "時主", "크로나크"],
+  ["keeper of the final second", "最後の一秒の番人", "最后一秒的守护者", "最後一秒的守護者", "마지막 1초의 수호자"],
+  ["PARADOX", "パラドックス", "悖论", "悖論", "패러독스"],
+  ["MIRAGE", "ミラージュ", "蜃景", "蜃景", "미라지"],
+  ["a reflection that fights back", "反撃してくる鏡像", "会反击的倒影", "會反擊的倒影", "반격하는 거울상"],
+  ["HALL OF MIRRORS", "鏡の間", "镜之厅", "鏡之廳", "거울의 방"],
+  ["TESSERACT", "テッセラクト", "超立方体", "超立方體", "테서랙트"],
+  ["the shape beyond shapes", "形を超えた形", "超越形状之形", "超越形狀之形", "형태를 넘어선 형태"],
+  ["UNFOLD", "展開", "展开", "展開", "전개"],
+  // Achievements, daily mutators and bounties, codex tips, chimera names, arenas, settings
+  ["First Light", "最初の光", "初光", "初光", "첫 빛"],
+  ["Finish a run", "ランを 1 回終える", "完成一局", "完成一局", "한 판 마치기"],
+  ["Hold the Line", "防衛線を守れ", "坚守防线", "堅守防線", "전선 사수"],
+  ["Veteran", "ベテラン", "老兵", "老兵", "베테랑"],
+  ["Ace", "エース", "王牌", "王牌", "에이스"],
+  ["Reach wave 30", "ウェーブ 30 に到達", "到达第 30 波", "到達第 30 波", "웨이브 30 도달"],
+  ["Legend", "レジェンド", "传奇", "傳奇", "전설"],
+  ["Reach wave 50", "ウェーブ 50 に到達", "到达第 50 波", "到達第 50 波", "웨이브 50 도달"],
+  ["Pristine", "無傷", "完美无瑕", "完美無瑕", "무결"],
+  ["Reach wave 10 without taking a hit", "被弾せずにウェーブ 10 に到達", "无伤到达第 10 波", "無傷到達第 10 波", "피격 없이 웨이브 10 도달"],
+  ["Frequent Flyer", "常連パイロット", "常客飞行员", "常客飛行員", "단골 비행사"],
+  ["Play for an hour in all", "合計 1 時間プレイ", "累计游玩 1 小时", "累計遊玩 1 小時", "총 1시간 플레이"],
+  ["Lifer", "古参", "老玩家", "老玩家", "고인물"],
+  ["Play for five hours in all", "合計 5 時間プレイ", "累计游玩 5 小时", "累計遊玩 5 小時", "총 5시간 플레이"],
+  ["Thousand Cuts", "千の傷", "千刀万剐", "千刀萬剮", "천 개의 상처"],
+  ["Destroy 1,000 enemies", "敵を 1,000 体撃破", "击毁 1,000 个敌人", "擊毀 1,000 個敵人", "적 1,000기 격파"],
+  ["Wrecking Crew", "解体屋", "拆迁队", "拆遷隊", "철거반"],
+  ["Destroy 10,000 enemies", "敵を 10,000 体撃破", "击毁 10,000 个敌人", "擊毀 10,000 個敵人", "적 10,000기 격파"],
+  ["Extinction Event", "大量絶滅", "灭绝事件", "滅絕事件", "대멸종"],
+  ["Destroy 50,000 enemies", "敵を 50,000 体撃破", "击毁 50,000 个敌人", "擊毀 50,000 個敵人", "적 50,000기 격파"],
+  ["Chain Reaction", "連鎖反応", "连锁反应", "連鎖反應", "연쇄 반응"],
+  ["Reach a 100 combo", "100 コンボを達成", "达成 100 连击", "達成 100 連擊", "100 콤보 달성"],
+  ["Critical Mass", "臨界質量", "临界质量", "臨界質量", "임계 질량"],
+  ["Reach a 300 combo", "300 コンボを達成", "达成 300 连击", "達成 300 連擊", "300 콤보 달성"],
+  ["Harmonics", "ハーモニクス", "谐波", "諧波", "하모닉스"],
+  ["Own two synergies in one run", "1 回のランでシナジーを 2 つ所持", "一局中拥有两个协同", "一局中擁有兩個協同", "한 판에서 시너지 2개 보유"],
+  ["Resonance", "共鳴", "共鸣", "共鳴", "공명"],
+  ["Pick every synergy at least once", "すべてのシナジーを 1 回以上選ぶ", "每种协同至少选过一次", "每種協同至少選過一次", "모든 시너지를 한 번 이상 선택"],
+  ["Redline", "レッドライン", "红线", "紅線", "레드라인"],
+  ["Take an Overdrive card", "オーバードライブのカードを取る", "选取一张超载卡", "選取一張超載卡", "오버드라이브 카드 선택"],
+  ["Giant Slayer", "巨人殺し", "屠巨者", "屠巨者", "거인 사냥꾼"],
+  ["Defeat a boss", "ボスを撃破", "击败一个首领", "擊敗一個首領", "보스 격파"],
+  ["Flawless", "フローレス", "完美", "完美", "완벽"],
+  ["Defeat a boss without taking a hit", "被弾せずにボスを撃破", "无伤击败一个首领", "無傷擊敗一個首領", "피격 없이 보스 격파"],
+  ["Boss Rush", "ボスラッシュ", "首领车轮战", "首領車輪戰", "보스 러시"],
+  ["Defeat 25 bosses", "ボスを 25 体撃破", "击败 25 个首领", "擊敗 25 個首領", "보스 25기 격파"],
+  ["Full Spectrum", "フルスペクトル", "全光谱", "全光譜", "풀 스펙트럼"],
+  ["Defeat all ten bosses", "10 体すべてのボスを撃破", "击败全部十个首领", "擊敗全部十個首領", "보스 10종 모두 격파"],
+  ["New Wings", "新たな翼", "新的羽翼", "新的羽翼", "새 날개"],
+  ["Unlock a ship", "機体を解放", "解锁一架战机", "解鎖一架戰機", "기체 해금"],
+  ["Full Hangar", "満員の格納庫", "满员机库", "滿員機庫", "가득 찬 격납고"],
+  ["Unlock every ship", "すべての機体を解放", "解锁所有战机", "解鎖所有戰機", "모든 기체 해금"],
+  ["Test Pilot", "テストパイロット", "试飞员", "試飛員", "시험 비행사"],
+  ["Reach wave 10 with every ship", "すべての機体でウェーブ 10 に到達", "用每架战机到达第 10 波", "用每架戰機到達第 10 波", "모든 기체로 웨이브 10 도달"],
+  ["Loyalist", "一途", "忠实拥趸", "忠實擁躉", "한 우물"],
+  ["Fly 25 runs in one ship", "同じ機体で 25 回出撃", "用同一架战机出击 25 局", "用同一架戰機出擊 25 局", "한 기체로 25판 출격"],
+  ["Daybreak", "夜明け", "破晓", "破曉", "새벽"],
+  ["Clear a Daily Challenge", "デイリーチャレンジをクリア", "通关一次每日挑战", "通關一次每日挑戰", "일일 도전 클리어"],
+  ["Top Marks", "最高評価", "满分", "滿分", "최고 평가"],
+  ["Earn an S on a Daily Challenge", "デイリーチャレンジで S 評価", "在每日挑战中获得 S 评级", "在每日挑戰中獲得 S 評級", "일일 도전에서 S 등급 획득"],
+  ["Stargazer", "星を見る者", "观星者", "觀星者", "별을 보는 자"],
+  ["Earn all three bounty stars in one day", "1 日で懸賞のスターを 3 つすべて獲得", "一天内拿到全部三颗悬赏星", "一天內拿到全部三顆懸賞星", "하루에 현상금 별 3개 모두 획득"],
+  ["On a Roll", "絶好調", "势如破竹", "勢如破竹", "승승장구"],
+  ["Clear the daily 3 days in a row", "デイリーを 3 日連続でクリア", "连续 3 天通关每日挑战", "連續 3 天通關每日挑戰", "일일 도전 3일 연속 클리어"],
+  ["Devoted", "献身", "矢志不渝", "矢志不渝", "헌신"],
+  ["Clear the daily 7 days in a row", "デイリーを 7 日連続でクリア", "连续 7 天通关每日挑战", "連續 7 天通關每日挑戰", "일일 도전 7일 연속 클리어"],
+  ["Untouchable", "アンタッチャブル", "不可触碰", "不可觸碰", "언터처블"],
+  ["Clear a Daily Challenge without taking a hit", "被弾せずにデイリーチャレンジをクリア", "无伤通关每日挑战", "無傷通關每日挑戰", "피격 없이 일일 도전 클리어"],
+  ["The chimera attacks <b>15% faster</b>", "キメラの攻撃が <b>15% 速くなる</b>", "奇美拉攻击<b>加快 15%</b>", "奇美拉攻擊<b>加快 15%</b>", "키메라의 공격이 <b>15% 빨라진다</b>"],
+  ["Glass Day", "ガラスの日", "玻璃之日", "玻璃之日", "유리의 날"],
+  ["<b>+30%</b> damage, <b>&minus;20%</b> max HP", "ダメージ <b>+30%</b>、最大 HP <b>&minus;20%</b>", "伤害 <b>+30%</b>，最大 HP <b>&minus;20%</b>", "傷害 <b>+30%</b>，最大 HP <b>&minus;20%</b>", "피해 <b>+30%</b>, 최대 HP <b>&minus;20%</b>"],
+  ["Fortified", "要塞化", "加固", "加固", "요새화"],
+  ["Cover has <b>double</b> HP", "遮蔽物の耐久が<b>2 倍</b>", "掩体耐久<b>翻倍</b>", "掩體耐久<b>翻倍</b>", "엄폐물 내구도 <b>2배</b>"],
+  ["Quicksilver", "クイックシルバー", "水银", "水銀", "수은"],
+  ["Dash cooldown <b>&minus;40%</b>", "ダッシュのクールダウン <b>&minus;40%</b>", "冲刺冷却 <b>&minus;40%</b>", "衝刺冷卻 <b>&minus;40%</b>", "대시 재사용 대기시간 <b>&minus;40%</b>"],
+  ["Second Sun", "第二の太陽", "第二太阳", "第二太陽", "두 번째 태양"],
+  ["<b>OMEN</b> comes far more often", "<b>オーメン</b>がはるかに頻繁に来る", "<b>凶兆</b>来得频繁得多", "<b>凶兆</b>來得頻繁得多", "<b>오멘</b>이 훨씬 자주 온다"],
+  ["No Mercy", "容赦なし", "毫不留情", "毫不留情", "무자비"],
+  ["<b>No repair cells</b> when a form breaks", "形態を倒しても<b>修理セルが出ない</b>", "击破形态时<b>不掉落修理单元</b>", "擊破形態時<b>不掉落修理單元</b>", "형태를 격파해도 <b>수리 셀이 없다</b>"],
+  ["SWIFT", "迅速", "迅捷", "迅捷", "신속"],
+  ["UNTOUCHED", "無傷", "无伤", "無傷", "무피격"],
+  ["EXTERMINATOR", "殲滅者", "歼灭者", "殲滅者", "섬멸자"],
+  ["SHELTERED", "遮蔽", "庇护", "庇護", "엄폐"],
+  ["IRON HULL", "鉄の船体", "钢铁船体", "鋼鐵船體", "강철 선체"],
+  ["GROUNDED", "地に足", "脚踏实地", "腳踏實地", "착지"],
+  ["Drifts straight at you. Harmless alone, deadly in a crowd: keep moving.", "まっすぐ向かってくる。1 体なら無害だが群れると危険。動き続けよう。", "径直朝你漂来。单个无害，成群致命：保持移动。", "徑直朝你漂來。單個無害，成群致命：保持移動。", "곧장 다가온다. 혼자면 무해하지만 떼로 오면 치명적이다. 계속 움직여라."],
+  ["Rushes in flocks. A wide spray or a dash shockwave clears them fast.", "群れで突進してくる。広い弾幕かダッシュの衝撃波で一掃しよう。", "成群冲来。大范围弹幕或冲刺冲击波能迅速清场。", "成群衝來。大範圍彈幕或衝刺衝擊波能迅速清場。", "떼 지어 돌진한다. 넓은 탄막이나 대시 충격파로 빠르게 쓸어버려라."],
+  ["Draws a line, then dashes along it. Step off the line and punish the recovery.", "線を引いてから、それに沿って突進する。線から外れ、硬直を狙おう。", "先画出一条线，再沿线冲刺。离开这条线，趁它收招时反击。", "先畫出一條線，再沿線衝刺。離開這條線，趁它收招時反擊。", "선을 그은 뒤 그 선을 따라 돌진한다. 선에서 벗어나 경직을 노려라."],
+  ["A laser sight tracks you before it fires. Sidestep when the line turns solid.", "撃つ前にレーザーサイトで狙ってくる。線が実線になったら横へ避けよう。", "开火前会用激光瞄准你。瞄准线变实时横向闪避。", "開火前會用雷射瞄準你。瞄準線變實時橫向閃避。", "발사 전에 레이저 조준선으로 추적한다. 선이 실선이 되면 옆으로 피하라."],
+  ["Breaks into smaller, faster copies. Pierce and explosive rounds shine here.", "倒すと小さく速い分身に分裂する。貫通弾や爆発弾が活躍する。", "会分裂成更小更快的复制体。穿透和爆炸弹在此大放异彩。", "會分裂成更小更快的複製體。穿透和爆炸彈在此大放異彩。", "더 작고 빠른 복제체로 분열한다. 관통탄과 폭발탄이 빛을 발한다."],
+  ["Carries a shield on its front. Flank it, or shoot the shield down first.", "正面に盾を構えている。側面に回るか、先に盾を撃ち壊そう。", "正面带着护盾。绕到侧面，或先把护盾打掉。", "正面帶著護盾。繞到側面，或先把護盾打掉。", "정면에 방패를 들고 있다. 측면으로 돌거나 방패부터 부숴라."],
+  ["Drops proximity mines as it goes. Don't fight where it has been.", "移動しながら近接地雷をばらまく。通った跡では戦わないこと。", "边走边布下感应地雷。别在它走过的地方战斗。", "邊走邊布下感應地雷。別在它走過的地方戰鬥。", "이동하며 근접 지뢰를 깐다. 지나간 자리에서는 싸우지 마라."],
+  ["Circles you and fires rings of bullets. Cut inside its orbit and find the gaps.", "周りを回りながら弾の輪を撃つ。軌道の内側に入り、隙間を探そう。", "绕着你转圈并发射环形弹幕。切入它的轨道内侧，寻找缺口。", "繞著你轉圈並發射環形彈幕。切入它的軌道內側，尋找缺口。", "주위를 돌며 원형 탄막을 쏜다. 궤도 안쪽으로 파고들어 틈을 찾아라."],
+  ["Rushes in, lights up and bursts into bullets. Shoot it early and its blast hits its friends.", "突っ込んできて光り、弾をまき散らして破裂する。早めに撃てば爆発が仲間を巻き込む。", "冲过来、发光，然后炸成一片子弹。尽早击破，它的爆炸会伤到同伴。", "衝過來、發光，然後炸成一片子彈。儘早擊破，它的爆炸會傷到同伴。", "돌진해 빛나다가 탄환을 흩뿌리며 터진다. 일찍 쏘면 폭발이 동료를 덮친다."],
+  ["Hangs back and beams health into the most damaged enemy nearby. Kill it first.", "後方に控え、近くで最も傷ついた敵をビームで回復する。最優先で倒そう。", "躲在后方，用光束治疗附近伤势最重的敌人。优先击杀。", "躲在後方，用光束治療附近傷勢最重的敵人。優先擊殺。", "뒤에 머물며 근처에서 가장 다친 적을 빔으로 치유한다. 먼저 처치하라."],
+  ["Fades out, reappears at a marked spot and fires a fan. Hit it while it is solid.", "姿を消し、印の場所に現れて扇状に撃つ。実体がある間に攻撃しよう。", "隐去身形，在标记处重新出现并扇形射击。趁它显形时攻击。", "隱去身形，在標記處重新出現並扇形射擊。趁它顯形時攻擊。", "모습을 감췄다가 표시된 곳에 나타나 부채꼴로 쏜다. 실체일 때 공격하라."],
+  ["Launches homing rockets. Shoot them down or dash past them.", "誘導ロケットを放つ。撃ち落とすか、ダッシュでかわそう。", "发射追踪火箭。把它们打下来，或冲刺躲过。", "發射追蹤火箭。把它們打下來，或衝刺躲過。", "유도 로켓을 발사한다. 격추하거나 대시로 지나쳐라."],
+  ["A slow hull with a hangar of darts. Destroy it and its darts power down.", "ダートを積んだ鈍重な船体。倒せばダートは停止する。", "载满飞镖的缓慢船体。摧毁它，飞镖就会断电。", "載滿飛鏢的緩慢船體。摧毀它，飛鏢就會斷電。", "다트를 가득 실은 느린 선체. 파괴하면 다트가 멈춘다."],
+  ["Comes as a pair joined by a sweeping laser. Kill either one to cut the beam.", "薙ぎ払うレーザーでつながった 2 体組。どちらかを倒せばビームが切れる。", "成对出现，由一道扫射激光相连。击杀任意一个即可切断光束。", "成對出現，由一道掃射雷射相連。擊殺任意一個即可切斷光束。", "휩쓰는 레이저로 연결된 2기 1조. 하나만 처치해도 빔이 끊긴다."],
+  ["Releases expanding shockwave rings, each with one gap. Get to the gap or dash through.", "広がる衝撃波の輪を放つ。輪には必ず隙間が 1 つある。隙間へ向かうか、ダッシュで抜けよう。", "释放不断扩散的冲击波环，每个环都有一个缺口。钻进缺口或冲刺穿过。", "釋放不斷擴散的衝擊波環，每個環都有一個缺口。鑽進缺口或衝刺穿過。", "퍼져 나가는 충격파 고리를 방출한다. 고리마다 틈이 하나 있다. 틈으로 가거나 대시로 통과하라."],
+  ["Bubbles nearby enemies so they soak a few hits. Destroy it to pop every bubble.", "近くの敵を泡で包み、数発耐えられるようにする。倒せばすべての泡が割れる。", "给附近敌人套上泡泡，能吸收几次攻击。摧毁它，所有泡泡都会破裂。", "給附近敵人套上泡泡，能吸收幾次攻擊。摧毀它，所有泡泡都會破裂。", "근처 적에게 몇 대를 버티는 거품을 씌운다. 파괴하면 모든 거품이 터진다."],
+  ["Launched in swarms by a Carrier. It steers badly: sidestep and it overshoots.", "キャリアーから群れで射出される。旋回が苦手なので、横に避ければ通り過ぎる。", "由母舰成群发射。转向很笨拙：横向闪避就会让它冲过头。", "由母艦成群發射。轉向很笨拙：橫向閃避就會讓它衝過頭。", "캐리어가 떼로 발사한다. 방향 전환이 서툴러 옆으로 피하면 지나쳐 간다."],
+  ["A Seeker's homing rocket. Fragile: shoot it down or dash through it.", "シーカーの誘導ロケット。脆いので、撃ち落とすかダッシュで抜けよう。", "追踪者发射的追踪火箭。很脆弱：把它打下来或冲刺穿过。", "追蹤者發射的追蹤火箭。很脆弱：把它打下來或衝刺穿過。", "시커의 유도 로켓. 약하니 격추하거나 대시로 통과하라."],
+  ["Rotating beams sweep the arena while spirals pour out. Circle with the beams, not against them.", "回転するビームがアリーナを薙ぎ、螺旋弾があふれ出す。ビームに逆らわず、同じ向きに回ろう。", "旋转光束扫过竞技场，同时倾泻螺旋弹幕。顺着光束绕圈，不要逆行。", "旋轉光束掃過競技場，同時傾瀉螺旋彈幕。順著光束繞圈，不要逆行。", "회전하는 빔이 아레나를 휩쓸고 나선 탄막이 쏟아진다. 빔을 거스르지 말고 같은 방향으로 돌아라."],
+  ["Spawns broods and charges. Its aim locks just before a charge: sidestep at the last moment.", "群れを産み、突進してくる。突進直前に狙いが固定されるので、ぎりぎりで横に避けよう。", "产下虫群并发起冲锋。冲锋前瞄准会锁定：在最后一刻横向闪避。", "產下蟲群並發起衝鋒。衝鋒前瞄準會鎖定：在最後一刻橫向閃避。", "무리를 낳고 돌진한다. 돌진 직전에 조준이 고정되니 마지막 순간에 옆으로 피하라."],
+  ["Its gravity well drags you in, and its bullet rings leave one gap. Fight the pull sideways.", "重力井戸で引き寄せ、弾の輪には隙間が 1 つだけ。引力には横に動いて抗おう。", "它的引力井会把你吸进去，环形弹幕只留一个缺口。横向移动对抗引力。", "它的引力井會把你吸進去，環形彈幕只留一個缺口。橫向移動對抗引力。", "중력 우물이 끌어당기고 원형 탄막에는 틈이 하나뿐이다. 옆으로 움직여 인력에 맞서라."],
+  ["Laser lattices cross the arena, one always through you. Read the telegraph and slip between.", "レーザーの格子がアリーナを横切り、必ず 1 本は自分を通る。予告線を読んで隙間に滑り込もう。", "激光网格横贯竞技场，总有一道穿过你。看清预警，从缝隙中钻过。", "雷射網格橫貫競技場，總有一道穿過你。看清預警，從縫隙中鑽過。", "레이저 격자가 아레나를 가로지르며 하나는 반드시 당신을 지난다. 예고선을 읽고 사이로 빠져나가라."],
+  ["Twin stars on one health bar, joined by a sweeping tether. Never stand between them.", "体力ゲージを共有する双子星。薙ぎ払う光の綱でつながっている。2 つの間には立たないこと。", "共享一条血条的双子星，由一道扫射的系绳相连。绝对不要站在它们中间。", "共享一條血條的雙子星，由一道掃射的繫繩相連。絕對不要站在它們中間。", "체력 바 하나를 공유하는 쌍성. 휩쓰는 사슬로 연결되어 있다. 절대 둘 사이에 서지 마라."],
+  ["Shoot through the gaps in its rotating halo. Its cross strikes follow you: keep moving.", "回転する光輪の隙間を撃ち抜こう。十字の攻撃は追ってくるので動き続けること。", "从旋转光环的缺口中射击。十字打击会追着你：保持移动。", "從旋轉光環的缺口中射擊。十字打擊會追著你：保持移動。", "회전하는 후광의 틈으로 쏴라. 십자 공격이 따라오니 계속 움직여라."],
+  ["Only the head takes full damage. It coils around you and erupts from under the grid.", "フルダメージが通るのは頭だけ。周りにとぐろを巻き、グリッドの下から飛び出してくる。", "只有头部会受到全额伤害。它会盘绕在你周围，并从网格下方破土而出。", "只有頭部會受到全額傷害。它會盤繞在你周圍，並從網格下方破土而出。", "머리만 온전한 피해를 받는다. 주위를 휘감고 격자 아래에서 솟구친다."],
+  ["Clock hands sweep the arena. When time stops, find the gap in the cage before it resumes.", "時計の針がアリーナを薙ぎ払う。時間が止まったら、再び動き出す前に檻の隙間を見つけよう。", "时钟指针扫过竞技场。时间停止时，在时间恢复前找到牢笼的缺口。", "時鐘指針掃過競技場。時間停止時，在時間恢復前找到牢籠的缺口。", "시곗바늘이 아레나를 휩쓴다. 시간이 멈추면 다시 흐르기 전에 우리의 틈을 찾아라."],
+  ["It copies your weapon and position. Flank its mirror, and find the real one among the fakes.", "こちらの武器と位置をまねる。鏡は側面から回り込み、偽物の中から本物を見つけよう。", "它会复制你的武器和位置。绕开它的镜子，在假象中找出真身。", "它會複製你的武器和位置。繞開它的鏡子，在假象中找出真身。", "당신의 무기와 위치를 따라 한다. 거울은 측면으로 돌고, 가짜 중에서 진짜를 찾아라."],
+  ["Stand on the dark squares, ride a diagonal through its turning squares, and get off the cross.", "暗いマスに立ち、回転する四角は対角線に沿って抜け、十字からは離れよう。", "站在暗格上，沿对角线穿过旋转的方框，并离开十字。", "站在暗格上，沿對角線穿過旋轉的方框，並離開十字。", "어두운 칸에 서고, 회전하는 사각형은 대각선으로 통과하고, 십자에서 벗어나라."],
+  ["HOLLOW", "虚ろなる", "空虚", "空虛", "공허한"],
+  ["NULL", "虚無の", "虚无", "虛無", "허무의"],
+  ["CRIMSON", "深紅の", "猩红", "猩紅", "진홍의"],
+  ["GILDED", "金色の", "鎏金", "鎏金", "황금빛"],
+  ["SILENT", "静寂の", "寂静", "寂靜", "고요한"],
+  ["RADIANT", "輝ける", "璀璨", "璀璨", "찬란한"],
+  ["FERAL", "野生の", "狂野", "狂野", "야성의"],
+  ["ASTRAL", "星界の", "星界", "星界", "성계의"],
+  ["SHATTERED", "砕けた", "破碎", "破碎", "부서진"],
+  ["ENDLESS", "果てなき", "无尽", "無盡", "끝없는"],
+  ["PALE", "蒼ざめた", "苍白", "蒼白", "창백한"],
+  ["BURNING", "燃え盛る", "燃烧", "燃燒", "불타는"],
+  ["SUNKEN", "沈みし", "沉没", "沉沒", "가라앉은"],
+  ["ELECTRIC", "雷電の", "雷电", "雷電", "전격의"],
+  ["SOVEREIGN", "君主", "君王", "君王", "군주"],
+  ["CHIMERA", "キメラ", "奇美拉", "奇美拉", "키메라"],
+  ["HERALD", "先触れ", "先驱", "先驅", "전령"],
+  ["ARCHON", "アルコン", "执政官", "執政官", "집정관"],
+  ["CHOIR", "聖歌隊", "圣咏", "聖詠", "성가대"],
+  ["MONARCH", "王", "帝王", "帝王", "제왕"],
+  ["COLOSSUS", "巨像", "巨像", "巨像", "거상"],
+  ["ENGINE", "機関", "引擎", "引擎", "엔진"],
+  ["ORACLE", "神託", "神谕", "神諭", "신탁"],
+  ["TYRANT", "暴君", "暴君", "暴君", "폭군"],
+  ["SAINT", "聖者", "圣者", "聖者", "성자"],
+  ["MATRIARCH", "女帝", "母皇", "母皇", "여제"],
+  ["PARAGON", "パラゴン", "典范", "典範", "파라곤"],
+  ["it wears what it killed", "殺したものをまとう", "它身披亡者之躯", "它身披亡者之軀", "죽인 것을 걸친 자"],
+  ["four hearts, one hunger", "四つの心臓、一つの飢え", "四颗心脏，一种饥渴", "四顆心臟，一種飢渴", "네 개의 심장, 하나의 굶주림"],
+  ["stitched from fallen stars", "堕ちた星から縫い合わされた", "由陨落之星缝合而成", "由隕落之星縫合而成", "떨어진 별들로 꿰매어진 자"],
+  ["every shape it ever took", "かつてとったすべての姿", "它曾有过的每一种形态", "它曾有過的每一種形態", "그것이 취했던 모든 모습"],
+  ["a mask over a mask", "仮面の上の仮面", "面具之上的面具", "面具之上的面具", "가면 위의 가면"],
+  ["it remembers every fight", "すべての戦いを覚えている", "它记得每一场战斗", "它記得每一場戰鬥", "모든 싸움을 기억하는 자"],
+  ["one name, four bodies", "一つの名、四つの体", "一个名字，四具身躯", "一個名字，四具身軀", "하나의 이름, 네 개의 몸"],
+  ["what the dark learned from you", "闇があなたから学んだもの", "黑暗从你身上学到的一切", "黑暗從你身上學到的一切", "어둠이 당신에게서 배운 것"],
+  ["Monoliths", "モノリス", "巨石阵", "巨石陣", "모놀리스"],
+  ["Bulwarks", "防壁", "壁垒群", "壁壘群", "방벽"],
+  ["Ruins", "廃墟", "废墟", "廢墟", "폐허"],
+  ["Crossroads", "十字路", "十字路口", "十字路口", "교차로"],
+  ["Survival", "サバイバル", "生存", "生存", "생존"],
+  ["Combat", "戦闘", "战斗", "戰鬥", "전투"],
+  ["Fleet", "艦隊", "舰队", "艦隊", "함대"],
+  ["Daily", "デイリー", "每日", "每日", "일일"],
+  ["bronze", "ブロンズ", "铜", "銅", "브론즈"],
+  ["silver", "シルバー", "银", "銀", "실버"],
+  ["gold", "ゴールド", "金", "金", "골드"],
+  ["Master volume", "マスター音量", "主音量", "主音量", "전체 음량"],
+  ["Music", "音楽", "音乐", "音樂", "음악"],
+  ["Effects", "効果音", "音效", "音效", "효과음"],
+  ["Screen shake", "画面の揺れ", "屏幕震动", "畫面震動", "화면 흔들림"],
+  ["Graphics", "グラフィック", "画质", "畫質", "그래픽"],
+  ["Low", "低", "低", "低", "낮음"],
+  ["Medium", "中", "中", "中", "중간"],
+  ["High", "高", "高", "高", "높음"],
+  ["Warp grid", "ゆがむグリッド", "扭曲网格", "扭曲網格", "왜곡 격자"],
+  ["Damage numbers", "ダメージ数値", "伤害数字", "傷害數字", "피해 숫자"],
+  ["Auto-fire (F)", "オート射撃 (F)", "自动射击 (F)", "自動射擊 (F)", "자동 사격 (F)"],
+  // Static screens (the data-i18n elements in the HTML)
+  ["neon survival roguelite", "ネオン・サバイバル・ローグライト", "霓虹生存肉鸽", "霓虹生存肉鴿", "네온 서바이벌 로그라이트"],
+  ["Play", "プレイ", "开始游戏", "開始遊戲", "플레이"],
+  ["How to play", "遊び方", "玩法说明", "玩法說明", "플레이 방법"],
+  ["Settings", "設定", "设置", "設定", "설정"],
+  ["Every pixel &amp; every sound generated in code · zero assets", "すべてのピクセルと音をコードで生成 · 素材ゼロ", "每个像素与每段声音都由代码生成 · 零素材", "每個像素與每段聲音都由程式碼生成 · 零素材", "모든 픽셀과 소리를 코드로 생성 · 에셋 제로"],
+  ["Choose an augment", "オーグメントを選択", "选择一个强化", "選擇一個強化", "증강 선택"],
+  ["PAUSED", "ポーズ中", "已暂停", "已暫停", "일시 정지"],
+  ["Resume", "再開", "继续", "繼續", "계속하기"],
+  ["Quit run", "ランを終了", "放弃本局", "放棄本局", "그만두기"],
+  ["NEW BEST", "ベスト更新", "新纪录", "新紀錄", "최고 기록 경신"],
+  ["Copy result (C)", "結果をコピー (C)", "复制结果 (C)", "複製結果 (C)", "결과 복사 (C)"],
+  ["Title", "タイトル", "标题画面", "標題畫面", "타이틀"],
+  ["HANGAR", "ハンガー", "机库", "機庫", "격납고"],
+  ["Choose your ship &nbsp;<span class=\"kbd\">1</span>–<span class=\"kbd\">7</span> &nbsp;·&nbsp; unlock more by reaching milestones", "機体を選択 &nbsp;<span class=\"kbd\">1</span>–<span class=\"kbd\">7</span> &nbsp;·&nbsp; 目標を達成すると新しい機体が解放される", "选择你的战机 &nbsp;<span class=\"kbd\">1</span>–<span class=\"kbd\">7</span> &nbsp;·&nbsp; 达成里程碑可解锁更多", "選擇你的戰機 &nbsp;<span class=\"kbd\">1</span>–<span class=\"kbd\">7</span> &nbsp;·&nbsp; 達成里程碑可解鎖更多", "기체 선택 &nbsp;<span class=\"kbd\">1</span>–<span class=\"kbd\">7</span> &nbsp;·&nbsp; 목표를 달성하면 더 많이 해금된다"],
+  ["Back", "戻る", "返回", "返回", "뒤로"],
+  ["CODEX", "図鑑", "图鉴", "圖鑑", "도감"],
+  ["Enemies", "敵", "敌人", "敵人", "적"],
+  ["RECORDS", "記録", "记录", "紀錄", "기록"],
+  ["Earlier day (←)", "前の日 (←)", "前一天 (←)", "前一天 (←)", "이전 날 (←)"],
+  ["Later day (→)", "次の日 (→)", "后一天 (→)", "後一天 (→)", "다음 날 (→)"],
+  ["Five forms · three health bars · <span style=\"color:#9bd\">pick a start (1–5)</span>", "5 つの形態 · 体力ゲージ 3 本 · <span style=\"color:#9bd\">開始形態を選択 (1–5)</span>", "五个形态 · 三条血条 · <span style=\"color:#9bd\">选择起始形态 (1–5)</span>", "五個形態 · 三條血條 · <span style=\"color:#9bd\">選擇起始形態 (1–5)</span>", "다섯 형태 · 체력 바 세 개 · <span style=\"color:#9bd\">시작 형태 선택 (1–5)</span>"],
+  ["Mutator", "ミューテーター", "变异规则", "變異規則", "변이 규칙"],
+  ["Seeded loadout · 3 drafts each time a form breaks", "日替わりロードアウト · 形態を倒すたびにドラフト 3 回", "固定初始配装 · 每击破一个形态选卡 3 次", "固定初始配裝 · 每擊破一個形態選卡 3 次", "고정 로드아웃 · 형태 격파마다 드래프트 3회"],
+  ["HOW TO PLAY", "遊び方", "玩法说明", "玩法說明", "플레이 방법"],
+  ["Move (or arrow keys)", "移動（矢印キーでも可）", "移动（也可用方向键）", "移動（也可用方向鍵）", "이동 (방향키도 가능)"],
+  ["Aim — hold <b>left click</b> to fire. <span class=\"kbd\">F</span> toggles auto-fire", "照準 — <b>左クリック</b>長押しで射撃。<span class=\"kbd\">F</span> でオート射撃の切り替え", "瞄准 — 按住<b>鼠标左键</b>射击。<span class=\"kbd\">F</span> 切换自动射击", "瞄準 — 按住<b>滑鼠左鍵</b>射擊。<span class=\"kbd\">F</span> 切換自動射擊", "조준 — <b>왼쪽 클릭</b>을 누르고 있으면 사격. <span class=\"kbd\">F</span>로 자동 사격 전환"],
+  ["Dash — brief invulnerability, phase through bullets", "ダッシュ — 一瞬無敵になり、弾をすり抜ける", "冲刺 — 短暂无敌，穿过子弹", "衝刺 — 短暫無敵，穿過子彈", "대시 — 잠깐 무적이 되어 탄환을 통과한다"],
+  ["Pick an augment on level-up / reroll", "レベルアップでオーグメントを選択 / リロール", "升级时选择强化 / 重抽", "升級時選擇強化 / 重抽", "레벨 업 시 증강 선택 / 리롤"],
+  ["Pause &nbsp;/&nbsp; mute", "ポーズ &nbsp;/&nbsp; ミュート", "暂停 &nbsp;/&nbsp; 静音", "暫停 &nbsp;/&nbsp; 靜音", "일시 정지 &nbsp;/&nbsp; 음소거"],
+  ["Left stick move, right stick aim &amp; fire, A / bumpers dash, Start pause", "左スティックで移動、右スティックで照準と射撃、A / バンパーでダッシュ、Start でポーズ", "左摇杆移动，右摇杆瞄准并射击，A / 肩键冲刺，Start 暂停", "左搖桿移動，右搖桿瞄準並射擊，A / 肩鍵衝刺，Start 暫停", "왼쪽 스틱 이동, 오른쪽 스틱 조준 및 사격, A / 범퍼 대시, Start 일시 정지"],
+  ["Left thumb moves, right thumb aims &amp; fires, button dashes", "左親指で移動、右親指で照準と射撃、ボタンでダッシュ", "左手拇指移动，右手拇指瞄准并射击，按钮冲刺", "左手拇指移動，右手拇指瞄準並射擊，按鈕衝刺", "왼손 엄지로 이동, 오른손 엄지로 조준 및 사격, 버튼으로 대시"],
+  ["Destroy enemies, collect <b style=\"color:#7dff5a\">shards</b> to level up and stack augments into a build. Every <b style=\"color:#ffe94a\">4th wave</b> a boss arrives. Glowing lines and pulsing markers are warnings — dash through danger. Gold <b style=\"color:#ffd34a\">synergy</b> augments unlock when you own the right combination. Reach milestones to unlock new <b style=\"color:#3ff6ff\">ships</b> in the Hangar, each with its own stats and passive. The <b style=\"color:#ffe94a\">Daily Challenge</b> is one boss a day: a chimera with four borrowed forms and a true form, three health bars in all, a seeded loadout, and cover that blocks its fire — until it breaks. Every borrowed form calls in its own escort, and escorts sometimes drop repair cells; every broken form spills more, and the shattered SHELL leaves a Hull Core.", "敵を倒して<b style=\"color:#7dff5a\">シャード</b>を集めてレベルアップし、オーグメントを重ねてビルドを組もう。<b style=\"color:#ffe94a\">4 ウェーブごと</b>にボスが現れる。光る線や脈打つマーカーは攻撃の予告だ — 危険はダッシュで突き抜けよう。正しい組み合わせが揃うと、金色の<b style=\"color:#ffd34a\">シナジー</b>オーグメントが出現する。目標を達成するとハンガーで新しい<b style=\"color:#3ff6ff\">機体</b>が解放され、機体ごとに性能とパッシブ能力が違う。<b style=\"color:#ffe94a\">デイリーチャレンジ</b>は 1 日 1 体のボス戦。4 つの借り物の形態と真の姿を持つキメラで、体力ゲージは全部で 3 本。ロードアウトはその日ごとに決まっていて、遮蔽物が攻撃を防いでくれる — 壊れるまでは。借り物の形態はそれぞれ専用の護衛を呼び、護衛はときどき修理セルを落とす。形態を倒すとさらに修理セルがこぼれ、シェルを砕くとハルコアが残る。", "消灭敌人，收集<b style=\"color:#7dff5a\">碎片</b>升级，把强化叠加成你的流派。每<b style=\"color:#ffe94a\">4 波</b>就会出现一个首领。发光的线条和闪烁的标记都是预警 — 冲刺穿过危险。凑齐正确的组合后，金色的<b style=\"color:#ffd34a\">协同</b>强化就会出现。达成里程碑即可在机库解锁新的<b style=\"color:#3ff6ff\">战机</b>，每架都有自己的属性和被动能力。<b style=\"color:#ffe94a\">每日挑战</b>是每天一场首领战：一只拥有四个借来的形态和一个真身的奇美拉，共三条血条，配有当日固定的初始配装，还有能挡住它火力的掩体 — 直到掩体被打碎。每个借来的形态都会召来自己的护卫，护卫有时会掉落修理单元；每击破一个形态会洒出更多，击碎外壳还会留下一个船体核心。", "消滅敵人，收集<b style=\"color:#7dff5a\">碎片</b>升級，把強化疊加成你的流派。每<b style=\"color:#ffe94a\">4 波</b>就會出現一個首領。發光的線條和閃爍的標記都是預警 — 衝刺穿過危險。湊齊正確的組合後，金色的<b style=\"color:#ffd34a\">協同</b>強化就會出現。達成里程碑即可在機庫解鎖新的<b style=\"color:#3ff6ff\">戰機</b>，每架都有自己的屬性和被動能力。<b style=\"color:#ffe94a\">每日挑戰</b>是每天一場首領戰：一隻擁有四個借來的形態和一個真身的奇美拉，共三條血條，配有當日固定的初始配裝，還有能擋住它火力的掩體 — 直到掩體被打碎。每個借來的形態都會召來自己的護衛，護衛有時會掉落修理單元；每擊破一個形態會灑出更多，擊碎外殼還會留下一個船體核心。", "적을 처치하고 <b style=\"color:#7dff5a\">파편</b>을 모아 레벨 업하며, 증강을 쌓아 빌드를 완성하세요. <b style=\"color:#ffe94a\">4웨이브마다</b> 보스가 등장합니다. 빛나는 선과 깜박이는 표시는 경고입니다 — 위험은 대시로 뚫고 지나가세요. 알맞은 조합을 갖추면 금색 <b style=\"color:#ffd34a\">시너지</b> 증강이 나타납니다. 목표를 달성하면 격납고에서 새 <b style=\"color:#3ff6ff\">기체</b>가 해금되며, 기체마다 능력치와 패시브가 다릅니다. <b style=\"color:#ffe94a\">일일 도전</b>은 하루 한 번의 보스전입니다. 빌려 온 네 형태와 진정한 형태를 가진 키메라로, 체력 바는 모두 세 개입니다. 그날 정해진 로드아웃이 주어지고, 엄폐물이 공격을 막아 줍니다 — 부서지기 전까지는요. 빌려 온 형태마다 자신의 호위를 부르고, 호위는 가끔 수리 셀을 떨어뜨립니다. 형태를 격파하면 더 많은 수리 셀이 쏟아지고, 셸을 부수면 선체 코어가 남습니다."],
+  ["SETTINGS", "設定", "设置", "設定", "설정"],
+];
+const I18N = Object.fromEntries(LANGS.slice(1).map(([c], i) => [c, new Map(TR.map(r => [r[0], r[i + 1]]))]));
+const QS_LANG = LANG_NAME[QS.get('lang')] ? QS.get('lang') : null; // ?lang=ja: this visit only, not saved
+function browserLang() { // the first of the browser's languages that the game speaks
+  for (const l of navigator.languages || [navigator.language || 'en']) {
+    const s = String(l).toLowerCase();
+    if (s.startsWith('ja')) return 'ja';
+    if (s.startsWith('ko')) return 'ko';
+    if (s.startsWith('zh')) return /hant|-tw|-hk|-mo/.test(s) ? 'zh-Hant' : 'zh-Hans';
+    if (s.startsWith('en')) return 'en';
+  }
+  return 'en';
+}
+const pickLang = () => QS_LANG || (LANG_NAME[Settings.lang] ? Settings.lang : browserLang());
+function setLang(code) {
+  LANG = LANG_NAME[code] ? code : 'en'; TRL = I18N[LANG] || null; CJK = LANG !== 'en';
+  const root = document.documentElement; root.lang = LANG; root.classList.toggle('cjk', CJK);
+  const cjk = CJK ? LANG_FONTS[LANG] + ',' : '';
+  FONT = 'Avenir Next,Futura,Segoe UI,' + cjk + 'system-ui,sans-serif'; MONO = 'ui-monospace,SF Mono,Menlo,Consolas,' + cjk + 'monospace';
+  for (const el of document.querySelectorAll('[data-i18n]')) { if (el._en == null) el._en = el.innerHTML.trim().replace(/\s+/g, ' '); el.innerHTML = T(el._en); }
+  for (const el of document.querySelectorAll('[data-i18n-title]')) { if (el._en == null) el._en = el.title; el.title = T(el._en); }
+  refreshBest(); buildSettings();
+  if (G.state === 'daily') fillDaily(); // the screens that can be open while the language changes
+}
+
+// Translating getters on the data tables. TABLE_KEYS collects the English they hand to T(), for the self-test.
+const TABLE_KEYS = new Set();
+function trFields(o, ...keys) {
+  for (const k of keys) {
+    const en = o[k]; if (typeof en !== 'string') continue;
+    TABLE_KEYS.add(en); Object.defineProperty(o, k, { get: () => T(en), enumerable: true, configurable: true });
+  }
+}
+SHIPS.forEach(s => { trFields(s, 'name', 'perk'); if (s.unlock) trFields(s.unlock, 'text'); });
+Object.values(RARITY).forEach(r => trFields(r, 'label'));
+[...UPGRADES, ...UTIL_UPGRADES, ...OVERDRIVE].forEach(u => {
+  trFields(u, 'name');
+  if (!u.descT) { const en = u.desc; TABLE_KEYS.add(en(0)).add(en(1)); u.desc = l => T(en(l)); } // descT: the desc calls T() itself
+});
+Object.values(ENEMY_DEFS).forEach(d => trFields(d, 'name'));
+Object.values(BOSS_DEFS).forEach(d => trFields(d, 'name', 'sub', 'ult'));
+ACHIEVEMENTS.forEach(a => trFields(a, 'name', 'desc'));
+MUTATORS.forEach(m => trFields(m, 'name', 'desc'));
+Object.values(BOUNTIES).forEach(b => trFields(b, 'name'));
+// English handed to T() through a variable: Codex tips, the chimera's name parts, arenas, badge groups and tiers, settings
+[...Object.values(CODEX_NOTES), ...DN_A, ...DN_B, ...DN_SUB, ...ARENAS.map(a => a.name), ...ACH_CATS, ...Object.keys(ACH_TIER),
+  ...SETTINGS_UI.flatMap(s => [s.label, ...(s.opts || [])])].forEach(k => TABLE_KEYS.add(k));
+
+// Every key the script hands T() as a literal: the first argument, both branches of a ternary, the items of a pick([...]).
+// (So never write a quoted string right after T and an opening bracket in a comment: it would count as a key.)
+function i18nSourceKeys() {
+  const src = document.querySelector('script').textContent, keys = new Set(), re = /(?<![\w$.])T\(/g;
+  for (let m; (m = re.exec(src));) {
+    let i = m.index + 2, depth = 1;
+    while (i < src.length && depth > 0) {
+      const c = src[i];
+      if (c === "'" || c === '"' || c === '`') {
+        let j = i + 1, v = '';
+        while (j < src.length && src[j] !== c) { if (src[j] === '\\') { v += src[j + 1] === 'n' ? '\n' : src[j + 1]; j += 2; } else v += src[j++]; }
+        if (v && !(c === '`' && v.includes('${'))) keys.add(v);
+        i = j + 1; continue;
+      }
+      if ('([{'.includes(c)) depth++; else if (')]}'.includes(c)) depth--; else if (c === ',' && depth === 1) break; // the {vars} aren't keys
+      i++;
+    }
+  }
+  return keys;
+}
+// For the autotest: rows are complete and match their English (same {placeholders}, same tags); every key has a row and every
+// row a key; and each language renders every screen without asking for a string it doesn't have.
+function i18nSelfTest() {
+  const errs = [], seen = new Set(), ph = s => (s.match(/\{\w+\}/g) || []).sort().join(), tags = s => (s.match(/<\/?\w+/g) || []).sort().join();
+  for (const r of TR) {
+    if (r.length !== LANGS.length || r.some(x => typeof x !== 'string' || !x)) { errs.push('i18n: incomplete row ' + JSON.stringify(r[0])); continue; }
+    if (seen.has(r[0])) errs.push('i18n: duplicate row ' + JSON.stringify(r[0])); seen.add(r[0]);
+    r.forEach((x, i) => { if (i && (ph(x) !== ph(r[0]) || tags(x) !== tags(r[0]))) errs.push(`i18n: ${LANGS[i][0]} ${JSON.stringify(r[0])} changes its {placeholders} or tags`); });
+  }
+  const want = new Set([...i18nSourceKeys(), ...TABLE_KEYS, ...[...document.querySelectorAll('[data-i18n],[data-i18n-title]')].map(el => el._en)]);
+  const missing = [...want].filter(k => !seen.has(k)), stale = [...seen].filter(k => !want.has(k));
+  if (missing.length) errs.push(`i18n: ${missing.length} strings have no row: ` + missing.slice(0, 8).map(k => JSON.stringify(k)).join(' '));
+  if (stale.length) errs.push(`i18n: ${stale.length} rows match no string: ` + stale.slice(0, 8).map(k => JSON.stringify(k)).join(' '));
+  const keep = LANG, st = G.state;
+  for (const [c] of LANGS.slice(1)) { // every screen, every table field, in each language
+    setLang(c); i18nMiss.clear();
+    G.state = 'daily'; fillDaily(); renderHangar(true); renderCodex(); renderRecords(); renderBuild($('pauseBuild'));
+    for (const s of SHIPS) { s.name; s.perk; if (s.unlock) { s.unlock.text; s.unlock.prog(Meta.d); } }
+    for (const u of Object.values(UP_BY_ID)) { u.name; u.desc(0); u.desc(1); RARITY[u.rar].label; }
+    for (const d of Object.values(BOSS_DEFS)) { d.name; d.sub; d.ult; }
+    for (const b of Object.values(BOUNTIES)) { b.name; b.desc({ f: 1, n: 0 }); b.hud({ f: 1, n: 0 }); }
+    for (const a of ACHIEVEMENTS) { a.name; a.desc; }
+    if (i18nMiss.size) errs.push(`i18n: ${c} has no ${[...i18nMiss].slice(0, 6).map(k => JSON.stringify(k)).join(' ')}`);
+  }
+  G.state = st; setLang(keep); i18nMiss.clear();
   return errs;
 }
 
@@ -5861,6 +6570,7 @@ function runAutotest() {
   let done = false, steps = 0, stopT = 0;
   const report = (status) => {
     done = true;
+    if (i18nMiss.size) { stats.errors.push(`i18n: ${LANG} has no ` + [...i18nMiss].slice(0, 6).map(k => JSON.stringify(k)).join(' ')); if (status === 'PASS') status = 'FAIL(i18n)'; } // ?lang=xx runs: nothing on screen fell back to English
     const msg = `AUTOTEST ${status} ship=${player.ship.id} wave=${G.wave} t=${G.time.toFixed(0)}s kills=${G.kills} combo=${G.bestCombo} lvl=${player.level} bosses=${G.bossesKilled} seen=${[...stats.bossSeen].join('/')} ` +
       `maxE=${stats.maxE} maxPB=${stats.maxPB} maxEB=${stats.maxEB} maxFX=${stats.maxFX} ups=${player.upOrder.length} real=${((performance.now() - T0) / 1000).toFixed(1)}s` +
       ` stalls=[${(stats.stalls || []).join(' ; ')}] render=${(stats.renderMs / Math.max(1, stats.renders)).toFixed(2)}ms ${audio}` +
@@ -5877,6 +6587,7 @@ function runAutotest() {
   let audio = '';
   { const errs = codexSelfTest(); if (errs.length) { stats.errors.push(...errs); return report('FAIL'); } } // every enemy and boss has a codex note and a preview that draws
   { const errs = recordsSelfTest(); if (errs.length) { stats.errors.push(...errs); return report('FAIL'); } } // every badge is complete, and the Records screen renders
+  { const errs = i18nSelfTest(); if (errs.length) { stats.errors.push(...errs); return report('FAIL'); } } // every string has a row in every language
   if (QS.has('audio')) { // drive every SFX + every music layer once, to surface WebAudio errors
     Sound.unlock();
     if (!Sound.ctx) audio = 'no-ctx';
@@ -5961,6 +6672,7 @@ function runAutotest() {
 
 // ---- boot ----
 resize();
+setLang(pickLang());
 if (AUTOTEST) runAutotest();
 else if (BENCH) {
   startRun(false); G.god = true;

@@ -3,6 +3,7 @@
 //   node tools/shots.mjs wave20                         normal mode: start at wave 20, play 20 s
 //   node tools/shots.mjs --query "?daily=2026-12-10" --until "G.boss && G.boss.atk === 'omen'" --name my-shot
 //   options: --out <dir>   --after <frames>  (sim frames to play once --until is true; default 0)
+//            --lang <code>  (ja, zh-Hans, zh-Hant, ko: every shot in that language, saved as <name>-<code>.png)
 //            --ui "<js>"  (a menu screen instead: run this in the live page, e.g. "dailySel.form = 2; setState('daily')")   --settle <ms>  (wait before the shot)
 // In-game presets play with the balance pilot (tools/balance/pilot.js, perfect tier) in god mode, stepping the sim
 // directly, so they're fast and the frame you get is the one the condition picked. Drafts and level-ups auto-pick.
@@ -45,6 +46,7 @@ const jobs = names.map(n => {
   return [n, PRESETS[n]];
 });
 if (opt.until || opt.query !== undefined || opt.ui) jobs.push([opt.name || 'custom', { query: opt.query || '', daily: /daily=/.test(opt.query || ''), normal: !/daily=/.test(opt.query || ''), until: opt.until || 'G.time > 10', after: +opt.after || 0, ui: opt.ui, settle: +opt.settle || 0 }]);
+const LANG = opt.lang ? '&lang=' + opt.lang : '', SUFFIX = opt.lang ? '-' + opt.lang : '';
 if (!jobs.length) { console.error(`usage: node tools/shots.mjs <preset...> | --query "?..." --until "<expr>" [--name x]\npresets: ${Object.keys(PRESETS).join(', ')}, wave<N>`); process.exit(2); }
 
 const PILOT = fs.readFileSync(path.join(ROOT, 'tools/balance/pilot.js'), 'utf8');
@@ -52,10 +54,10 @@ const C = await launch();
 let bad = 0;
 try {
   for (const [name, P] of jobs) {
-    await C.nav(P.query);
+    await C.nav(P.query + (LANG && !P.query ? '?' + LANG.slice(1) : LANG));
     if (P.ui !== undefined) { // a menu screen: let the real loop and the CSS transitions run
       await sleep(600); await C.ev(P.ui);
-      console.log(await C.shot(path.join(OUT, name + '.png'), P.settle || 600)); continue;
+      console.log(await C.shot(path.join(OUT, name + SUFFIX + '.png'), P.settle || 600)); continue;
     }
     await C.ev(`window.__pilotCfg = { mode: 'perfect' }`); await C.ev(PILOT);
     // Stop the real-time loop (as the balance harness does) and step the sim ourselves; auto-pick queued drafts/level-ups.
@@ -75,7 +77,7 @@ try {
     if (P.until2) { hit = false; for (let k = 0; k < 60 && !hit; k++) hit = await C.ev(`__run(300, () => (${P.until2}))`); }
     if (P.until2 && !hit) { bad++; console.log(`${name}: "${P.until2}" never became true`); continue; }
     await C.ev('ALPHA = 1; render()');
-    console.log(await C.shot(path.join(OUT, name + '.png'), P.settle || 80));
+    console.log(await C.shot(path.join(OUT, name + SUFFIX + '.png'), P.settle || 80));
   }
   for (const l of C.logs) console.log('  page: ' + l);
 } finally { await C.close(); }

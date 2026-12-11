@@ -6,7 +6,7 @@ argument-hint: "[quick|standard] [screenshot presets...]"
 
 # Verify a Prismfall change
 
-The game is one ~5,100-line `index.html` with no type checker and no unit tests. The headless autotests and screenshots are the only evidence a change works and looks right. The checks are fast (quick ~10 s, standard ~1 min); the real cost is reading their output and images. So pick the smallest level that covers the change, and look only at screenshots that show the change.
+The game is one ~6,700-line `index.html` with no type checker and no unit tests. The headless autotests and screenshots are the only evidence a change works and looks right. The checks are fast (quick ~10 s, standard ~1 min); the real cost is reading their output and images. So pick the smallest level that covers the change, and look only at screenshots that show the change.
 
 ## 1. See what changed
 `git diff --stat`, then `git diff -U0 index.html | grep '^@@'`. Match the hunks to section markers (`grep -n '^// ----------' index.html`) to see which parts of the game were touched.
@@ -19,6 +19,7 @@ If the user named one (`$ARGUMENTS`), use it. Otherwise:
 ## 3. Run the checks
 - quick: `node tools/check.mjs`
 - standard: `node tools/check.mjs all` (adds the chimera with each of the 9 boss rotations)
+- If the change adds or edits player-visible text, add `node tools/check.mjs "?autotest&lang=ja&daily"` (it fails if anything on screen falls back to English), and take its screenshots with `--lang ja` too: a translation can be wider than the English.
 - If the change only shows up later in a normal run, add a targeted run: `node tools/check.mjs "?autotest&wave=20&target=25"` (boss waves are multiples of 5, in `BOSS_ORDER`).
 
 Reading the output:

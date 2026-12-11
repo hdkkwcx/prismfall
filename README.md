@@ -1,5 +1,7 @@
 # PRISMFALL
 
+**English** · [日本語](README.ja.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [한국어](README.ko.md)
+
 A neon roguelite arena shooter in a **single HTML file**. Every pixel and every sound is generated in code. There are no image or audio assets, no libraries and no build step.
 
 ### ▶ [Play it now: hdkkwcx.github.io/prismfall](https://hdkkwcx.github.io/prismfall/)
@@ -19,6 +21,8 @@ Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, 
 | Pause / mute | `Esc` or `P` / `M` | Start | — |
 
 Glowing lines and pulsing markers are warnings, so dash through the danger. Gold **synergy** augments unlock when you own the right pair of augments.
+
+The game is in **English, Japanese (日本語), Simplified Chinese (简体中文), Traditional Chinese (繁體中文) and Korean (한국어)**. It starts in your browser's language and falls back to English. To switch, use **Settings → Language**, or the 🌐 button at the top right of the title screen.
 
 The **Codex** on the title screen (`C`, or X on a gamepad) lists every enemy and boss you've met, with a live preview, your kill count and a tip for each. Bosses also show your fastest kill. The ones you haven't met yet stay hidden. Practice runs, the title demo and developer flags don't count toward it.
 
@@ -102,7 +106,7 @@ A one-boss stage that changes every day, under **Daily Challenge** on the title 
 
 Open `index.html` in any modern browser. Settings, your best score, ship unlocks, the Codex and your Records are saved in `localStorage`.
 
-To check a change, run `node tools/check.mjs` (Node 22+ and Google Chrome): a syntax check plus headless self-play runs of the waves and of the Daily Challenge. Add `all` to also test every chimera rotation. `node tools/shots.mjs <preset>` saves screenshots of a given moment to `tools/out/shots/`.
+To check a change, run `node tools/check.mjs` (Node 22+ and Google Chrome): a syntax check plus headless self-play runs of the waves and of the Daily Challenge. Add `all` to also test every chimera rotation. `node tools/shots.mjs <preset>` saves screenshots of a given moment to `tools/out/shots/`. Add `--lang ja` (or another code) to take them in that language.
 
 ## Developer flags
 
@@ -120,6 +124,7 @@ Add these to the URL as query parameters. Runs that use `?debug`, `?god`, `?wave
 | `?from=N` | Start the Daily Challenge at form N (1–5), as the briefing's practice picker does. A practice run: not saved to your daily records |
 | `?forms=a,b,c,d` | Force the chimera's four forms (boss ids: `prism`, `hive`, `eclipse`, `weaver`, `binary`, `seraph`, `leviathan`, `chronarch`, `mirage`, `tesseract`). Not saved to your daily records |
 | `?bench` | Real-time bot play that records per-frame CPU cost in `window.__bench` |
+| `?lang=<code>` | Show the game in a language for this visit, without saving it (`en`, `ja`, `zh-Hans`, `zh-Hant`, `ko`). With `?autotest`, any text that falls back to English fails the run |
 
 ## License
 
