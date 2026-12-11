@@ -181,6 +181,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   </div>
   <div class="row">
     <button class="btn primary" data-act="play" id="againBtn">Run again</button>
+    <button class="btn" data-act="share" id="shareBtn" style="display:none">Copy result (C)</button>
     <button class="btn" data-act="hangar">Hangar</button>
     <button class="btn" data-act="toTitle">Title</button>
   </div>
@@ -3129,7 +3130,7 @@ const dmgMulFor = n => n <= 11 ? 0.75 + 0.025 * (n - 1) : 1 + Math.max(0, n - 25
 const budgetFor = n => n <= 50 ? 7 + n * 5 + Math.pow(n, 1.4) : 7 + 250 + Math.pow(50, 1.4) + (n - 50) * 2;
 const HIVE_LOCK = 0.25; // Hive Mother stops tracking for the last 0.25 s of a charge telegraph
 const BOSS_HP_K = 0.73; // boss HP = base × K × G.hpMul
-const BOSS_HP_ADJ = { hive: [0.7, 1.1], weaver: [0.9, 1], binary: [0.8, 1], seraph: [0.45, 0.45], leviathan: [1.2, 1], mirage: [0.85, 0.9] }; // per-boss trims [first cycle, later cycles] so every fight lands in a similar time band
+const BOSS_HP_ADJ = { hive: [0.7, 1.1], eclipse: [0.9, 1], weaver: [0.9, 1], binary: [0.8, 1], seraph: [0.45, 0.45], leviathan: [1.2, 1], mirage: [0.85, 0.9] }; // per-boss trims [first cycle, later cycles] so every fight lands in a similar time band
 const BOSS_CYCLE_BASE = 5400, BOSS_CYCLE_HP = 1.2; // later cycles: early bosses come back with a full-size base, then +120% per cycle
 const SIPHON_CAP = 0.25; // Siphon heals at most this share of max HP per wave
 const heartCap = n => n < 30 ? 4 : n < 60 ? 3 : 2; // random heart drops per wave (boss hearts don't count), so healing doesn't scale with kill count
@@ -3443,6 +3444,7 @@ function draftTaken() { if (G.mode === 'daily') { G.draftN++; G.draftRerolls = 0
 // so no donor's state leaks into the next; it keeps the id, so it stays one fight.
 function spawnChimera(D) {
   const C = G.chimera = { D, form: 0, bar: 0, color: D.color, atkN: 0, t0: G.time, formT: [], killCells: 0, killCellsTotal: 0,
+    best: (DailyStore.load().days[D.key] || {}).splits || [], // the day's best time per form, for the HUD splits (practice compares too, but never saves)
     hpF: D.forms.map((k, i) => Math.round(CHIMERA_HP * CHIMERA_FORM_K[i] * (CHIMERA_DONOR_K[k] || 1) * (CHIMERA_PHASE[i] === 1 && CHIMERA_P1_K[k] || 1))).concat(TRUE_HP),
     aspect: 0, seqI: [0, 0, 0, 0], hops: 0, unravel: false };
   const f0 = G.dailyStart || 0, e = chimeraBody(null, f0, D_BOSS.x, D_BOSS.y); // practice can start at any form
@@ -3457,7 +3459,7 @@ function chimeraBody(old, f, x, y) {
   const maxHp = tru ? C.hpF[4] : bar ? C.hpF[2] + C.hpF[3] : C.hpF[0] + C.hpF[1];
   const e = newBossEntity(kind, x, y, hop ? old.hp : tru || !(f % 2) ? maxHp : C.hpF[f]); // the second form of a bar starts at its notch (overflow is lost)
   if (old) { e.id = old.id; e.px = old.px; e.py = old.py; }
-  if (!hop) C.formT.push(G.time);
+  if (!hop) C.formT[f] = G.time; // indexed by form, so a practice run that starts at form III has formT[2]
   e.maxHp = maxHp; e.chimera = C; C.form = f; C.bar = bar;
   e.phase = tru ? (C.unravel ? 3 : 2) : CHIMERA_PHASE[f]; e.mul = (tru ? TRUE_MUL : CHIMERA_MUL[f]) * (C.D.mutator.id === 'overclock' ? 1.15 : 1);
   if (tru) e.seqI = C.seqI[C.aspect]; // each aspect picks up its attack sequence where it left off
@@ -3669,14 +3671,16 @@ function drawChimera(e, x, y) { // the chimera's own marks over the donor's body
 const DAILY_RANK = 'SABCDF', GRADE_COL = { S: '#ffe94a', A: '#3ff6ff', B: '#7dff5a', C: '#ffb13b', D: '#ff7a59', F: '#ff3b6b' };
 const DailyStore = {
   load() { const d = Store.get('daily', null); return d && d.days ? d : { days: {}, streak: 0, lastClear: null }; },
-  rec(S, key) { return S.days[key] || (S.days[key] = { attempts: 0, best: 0, grade: null, time: null, cleared: false, stars: [0, 0, 0] }); },
+  rec(S, key) { return S.days[key] || (S.days[key] = { attempts: 0, best: 0, grade: null, time: null, cleared: false, stars: [0, 0, 0], splits: [null, null, null, null, null] }); },
   tracking() { return !AUTOTEST && !BENCH && !G.god && !FORCE_FORMS.length && !G.dailyPractice; },
   save(S) { const keys = Object.keys(S.days).sort(); while (keys.length > 30) delete S.days[keys.shift()]; Store.set('daily', S); },
   streakOf(S, key) { return S.lastClear === key || S.lastClear === shiftKey(key, -1) ? S.streak : 0; },
   begin(key) { if (!this.tracking()) return; const S = this.load(); this.rec(S, key).attempts++; this.save(S); },
   finish(key, R) {
-    const S = this.load(), r = this.rec(S, key), before = (r.stars || [0, 0, 0]).slice(), out = { newBest: this.tracking() && R.score > r.best && R.score > 0, starsBefore: before };
+    const S = this.load(), r = this.rec(S, key), before = (r.stars || [0, 0, 0]).slice(), splitsBefore = (r.splits || []).slice();
+    const out = { newBest: this.tracking() && R.score > r.best && R.score > 0, starsBefore: before, splitsBefore };
     if (this.tracking()) {
+      r.splits = [0, 1, 2, 3, 4].map(i => { const a = splitsBefore[i], b = (R.splits || [])[i]; return b != null && (a == null || b < a) ? b : a ?? null; }); // best time per form, from any run that broke it
       if (R.score > r.best) r.best = R.score;
       if (!r.grade || DAILY_RANK.indexOf(R.grade) < DAILY_RANK.indexOf(r.grade)) r.grade = R.grade;
       if (R.win && (!r.time || R.time < r.time)) r.time = R.time;
@@ -3692,6 +3696,11 @@ function chimeraProg() { // share of the chimera's total HP (all five forms) rem
   const total = C.hpF.reduce((a, x) => a + x, 0), bar0 = C.hpF[0] + C.hpF[1], bar1 = bar0 + C.hpF[2] + C.hpF[3], hp = b && b.chimera ? Math.max(0, b.hp) : 0;
   return clamp(((C.bar === 0 ? bar0 : C.bar === 1 ? bar1 : total) - hp) / total, 0, 1);
 }
+function chimeraSplits() { // this run's time per form (s, to 0.1): null for a form skipped (practice) or not broken
+  const C = G.chimera; if (!C) return [null, null, null, null, null];
+  return [0, 1, 2, 3, 4].map(f => { const a = C.formT[f], b = f < 4 ? C.formT[f + 1] : G.dailyWinT || null; return a != null && b != null ? Math.round((b - a) * 10) / 10 : null; });
+}
+const fmtDelta = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(1) + 's';
 function dailyResult(win) {
   const D = G.daily, C = G.chimera;
   const prog = win ? 1 : chimeraProg(), time = C ? (G.dailyWinT || G.time) - C.t0 : 0, dmgK = G.dmgTaken / player.maxHp;
@@ -3701,7 +3710,7 @@ function dailyResult(win) {
     grade = dmgK < 0.35 && time < DAILY_PAR ? 'S' : dmgK < 1 ? 'A' : 'B';
   } else { score = 50000 * prog; grade = !C ? 'F' : C.form >= 3 ? 'C' : C.form >= 2 ? 'D' : 'F'; }
   score = Math.max(0, Math.round(score * D.mutator.mult));
-  const R = { win, score, grade, time, prog, form: C ? C.form : -1, dmgK, hits: G.hits, bounty: G.bounty ? G.bounty.list.map(b => b.st) : [] };
+  const R = { win, score, grade, time, prog, form: C ? C.form : -1, dmgK, hits: G.hits, bounty: G.bounty ? G.bounty.list.map(b => b.st) : [], splits: chimeraSplits() };
   return Object.assign(R, DailyStore.finish(D.key, R));
 }
 
@@ -4686,6 +4695,7 @@ function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then
     ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(bx + bw * TRUE_UNRAVEL - 1, by - 1, 2, 24); // where it unravels
     hudText('TRUE', bx - 8, by + 15, 10, '#dff', 'right', 800, MONO);
     chimeraPips(C, cy); hudText(`DAILY ${D.key.slice(5)}  ·  ${fmtTime(G.time)}`, W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
+    chimeraSplitLine(C, cy + 60);
     return;
   }
   hudText(`${D.name}  ·  FORM ${ROMAN[C.form]}  ·  ${BOSS_DEFS[D.forms[C.form]].name}`, W / 2, by - 4, 14, fin && Math.floor(G.time * 4) % 2 ? '#ff3b6b' : '#fff', 'center', 900);
@@ -4707,6 +4717,17 @@ function drawChimeraBars(b, m) { // two stacked bars: SHELL (forms I–II), then
   hudText('CORE', bx - 8, cy + 8, 10, sealed ? '#567' : '#dff', 'right', 800, MONO);
   chimeraPips(C, cy);
   hudText(`DAILY ${D.key.slice(5)}  ·  ${fmtTime(G.time)}`, W / 2, cy + 44, 11, '#9bd', 'center', 700, MONO);
+  chimeraSplitLine(C, cy + 60);
+}
+function chimeraSplitLine(C, y) { // the live form's time against your best for it; for 3 s after a break, the broken form's result
+  const f = C.form, t = G.time - C.formT[f], best = C.best, p = f - 1;
+  if (p >= (G.dailyStart || 0) && t < 3 && C.formT[p] != null) {
+    const s = C.formT[f] - C.formT[p], b = best[p], d = b != null ? s - b : null;
+    hudText(`FORM ${ROMAN[p]}  ${fmtTime(s)}${d != null ? '  ·  ' + fmtDelta(d) : ''}`, W / 2, y, 12, d == null ? '#9bd' : d < 0 ? COL_CORE : '#ff7a59', 'center', 800, MONO);
+    return;
+  }
+  const b = best[f];
+  hudText(`FORM ${ROMAN[f]}  ${fmtTime(t)}  ·  BEST ${b != null ? fmtTime(b) : '–'}`, W / 2, y, 11, b != null && t > b ? '#ff7a59' : '#9bd', 'center', 700, MONO);
 }
 function drawBounties(x, y, small) { // the day's three bounties under the dash pip: ☆ open, ★ won, ✗ lost
   const C = G.chimera;
@@ -4918,6 +4939,7 @@ function renderDeath() {
   const daily = G.mode === 'daily', again = $('againBtn');
   again.dataset.act = daily ? 'daily' : 'play'; again.textContent = daily ? (G.dailyPractice ? 'Retry practice' : 'Retry daily') : 'Run again';
   $('dailyGrade').style.display = daily ? '' : 'none';
+  $('shareBtn').style.display = canShare() ? '' : 'none';
   $('deadTitle').classList.add('bad');
   if (daily) return renderDailyDeath();
   const best = Store.get('best', null), isBest = !best || G.score > best.score;
@@ -4948,14 +4970,39 @@ function renderDailyDeath() {
       : [['Today’s best', fmtNum(R.rec.best)], ['Attempts', R.rec.attempts || '–'], ['Streak', R.streak]])];
   $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderBuild($('deadBuild'));
-  const brk = '<div style="flex-basis:100%;height:0"></div>', sb = R.starsBefore || [0, 0, 0];
+  const brk = '<div style="flex-basis:100%;height:0"></div>', sb = R.starsBefore || [0, 0, 0], split = i => splitChip(R, i);
   const bty = G.bounty ? G.bounty.list.map((b, i) => { // gold: earned this run (NEW if it's today's first); dim gold: earned on an earlier run
     const won = b.st === 1, had = sb[i], B = BOUNTIES[b.id];
     return `<span class="chip" title="${B.desc(b)}" style="--rc:${won || had ? COL_CORE : '#4a5570'}${!won && had ? ';opacity:.6' : ''}"><span style="font-size:1.35em;line-height:0">${won || had ? '★' : '☆'}</span> ${B.name}${won && !had ? ' · NEW' : !won && had ? ' · earlier' : ''}</span>`;
   }).join('') + brk : '';
   if (C) $('deadBuild').insertAdjacentHTML('afterbegin', C.D.forms.map((k, i) => i < G.dailyStart ? `<span class="chip" style="--rc:#4a5570;opacity:.6">${ROMAN[i]} ${BOSS_DEFS[k].name} · skipped</span>`
-    : `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}</span>`).join('') +
-    `<span class="chip" style="--rc:${R.win ? C.D.color : '#4a5570'}">V TRUE FORM${R.win ? ' ✓' : ''}</span>` + brk + bty);
+    : `<span class="chip" style="--rc:${i < C.form || R.win ? BOSS_DEFS[k].color : '#4a5570'}">${ROMAN[i]} ${BOSS_DEFS[k].name}${i < C.form || R.win ? ' ✓' : ''}${split(i)}</span>`).join('') +
+    `<span class="chip" style="--rc:${R.win ? C.D.color : '#4a5570'}">V TRUE FORM${R.win ? ' ✓' : ''}${split(4)}</span>` + brk + bty);
+}
+function splitChip(R, i) { // " · 0:42 −5.2s": a broken form's time, against the day's best for it before this run
+  const s = (R.splits || [])[i]; if (s == null) return '';
+  const b = (R.splitsBefore || [])[i], d = b != null ? s - b : null;
+  return ` · ${fmtTime(s)} <span style="color:${d == null ? '#7dff5a' : d < 0 ? COL_CORE : '#ff7a59'}">${d == null ? 'FIRST' : fmtDelta(d)}</span>`;
+}
+// Share card: the run as a few lines of plain text for the clipboard (real daily runs only; practice has no grade).
+const canShare = () => G.mode === 'daily' && !G.dailyPractice && !!G.daily;
+function dailyShareText(R) {
+  const D = G.daily, sp = R.splits || [], names = D.forms.map(k => BOSS_DEFS[k].name).concat('TRUE FORM');
+  const stars = (R.bounty || []).map(b => b === 1 ? '★' : '☆').join('');
+  const head = R.win ? `${R.grade} · ${fmtTime(R.time)}` : `${R.grade} · died in form ${ROMAN[R.form]} · ${Math.round(R.prog * 100)}%`;
+  const boxes = names.map((_, i) => R.win || i < R.form ? '🟩' : i === R.form ? '🟥' : '⬛').join('');
+  return [`PRISMFALL DAILY ${D.key} · ${D.name}`, [head, stars, D.mutator.name].filter(Boolean).join(' · '), boxes,
+    names.map((n, i) => sp[i] != null ? `${n} ${fmtTime(sp[i])}` : n).join(' › '), 'hdkkwcx.github.io/prismfall'].join('\n');
+}
+function shareDaily() {
+  if (!canShare() || !G.dailyResult) return;
+  const t = dailyShareText(G.dailyResult), ok = () => toast('Result copied');
+  const fallback = () => { // file:// in some browsers has no async clipboard: copy through a hidden textarea
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand('copy'); } catch (e) { /* unsupported */ }
+    ta.remove(); done ? ok() : toast('Copy failed');
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(ok, fallback); else fallback();
 }
 
 // Settings
@@ -5008,6 +5055,7 @@ document.addEventListener('click', e => {
   else if (act === 'resume') setState('playing');
   else if (act === 'quit' || act === 'toTitle') setState('title');
   else if (act === 'reroll') reroll();
+  else if (act === 'share') shareDaily();
 });
 document.addEventListener('mouseover', e => { if (e.target.closest && e.target.closest('.btn,.card') && !e.target.closest('.btn,.card').contains(e.relatedTarget)) SFX.hover(); });
 
@@ -5039,7 +5087,7 @@ function handleKey(code) {
     if (code === 'ArrowRight' || code === 'KeyD') moveCardFocus(1);
     if ((code === 'Enter' || code === 'Space') && cardFocus >= 0) chooseCard(cardFocus);
   } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); if (code === 'KeyH') setState('hangar'); }
-  else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false, G.mode); if (code === 'Escape') setState('title'); if (code === 'KeyH') setState('hangar'); }
+  else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false, G.mode); if (code === 'Escape') setState('title'); if (code === 'KeyH') setState('hangar'); if (code === 'KeyC') shareDaily(); }
   else if (s === 'daily') {
     if (code === 'Enter' || code === 'Space') startRun(false, 'daily'); if (code === 'Escape') dailyBack();
     if (code === 'ArrowLeft' || code === 'KeyA') dailyDay(1); if (code === 'ArrowRight' || code === 'KeyD') dailyDay(-1);
@@ -5210,7 +5258,7 @@ function runAutotest() {
       ` dmgTaken=${Math.round(G.dmgTaken)} bossT=[${(stats.bossT || []).join(',')}] waveStarts=[${(stats.waveT || []).join(',')}] build=${player.upOrder.join(',')}` +
       (daily && G.daily ? ` daily=${G.daily.key} forms=${G.daily.forms.join('/')} mut=${G.daily.mutator.id} formT=[${(stats.formT || []).join(',')}] hits=${G.hits} drafts=${G.draftN} releases=${stats.releases || 0} cellsDropped=${stats.cells || 0} killCells=${G.chimera ? G.chimera.killCellsTotal : 0} maxHp=${player.maxHp} bounties=${G.bounty ? G.bounty.list.map(b => b.id + (b.id === 'swift' || b.id === 'clean' ? ROMAN[b.f] : '') + ':' + b.st + (b.id === 'cull' ? '(' + b.n + ')' : '')).join(',') : ''}` +
         ` hops=${G.chimera ? G.chimera.hops : 0} aspects=${stats.aspects ? [...stats.aspects].join('/') : '-'}` +
-        (G.dailyResult ? ` result=${G.dailyResult.grade}/${G.dailyResult.score}/${G.dailyResult.time.toFixed(0)}s` : '') : '') +
+        (G.dailyResult ? ` result=${G.dailyResult.grade}/${G.dailyResult.score}/${G.dailyResult.time.toFixed(0)}s splits=[${G.dailyResult.splits.map(x => x ?? '-').join(',')}]` : '') : '') +
       (stats.errors.length ? ' ERR=' + stats.errors.join(' | ') : '');
     out.textContent = msg; document.title = msg; console.log(msg);
   };

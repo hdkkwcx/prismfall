@@ -25,12 +25,12 @@ Line numbers drift; navigate by section marker, then read a slice:
 | ENEMIES | `fireEnemyBullet`, `ENEMY_DEFS` (`ENEMY_TYPES` is its keys), `spawnEnemy` |
 | BOSSES | `BOSS_DEFS`, `BOSS_ORDER` (wave 4, 8, ... in this order; `BOSS_EVERY` sets the cadence), `updateBoss` (attack picker), `resetAttackState` |
 | DIRECTOR | `Director.scaling(n)` (enemy HP/speed/damage per wave), `startWave`, `pickType`, `queueSpawn` (telegraphed spawns) |
-| DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, archive & practice (`dailySel`, `ARCHIVE_DAYS`, `G.dailyPractice`, `G.dailyStart`, `fillDaily`), bounties (`BOUNTIES`, `dailyBounties`, `bountyEnd`, `bountyForm`, `bountyTick`, `bountyKill`), `dailyResult` |
+| DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, archive & practice (`dailySel`, `ARCHIVE_DAYS`, `G.dailyPractice`, `G.dailyStart`, `fillDaily`), bounties (`BOUNTIES`, `dailyBounties`, `bountyEnd`, `bountyForm`, `bountyTick`, `bountyKill`), splits (`chimeraSplits`, `C.best`, saved per form in `DailyStore.finish`), `dailyResult` |
 | COMBAT | `after(t, fn)` timers, `damageEnemy`, `killEnemy` (drops), `bossDeath`, `spawnPickup` / `collectPickup`, `gainXp` |
 | sim step | `updateEnemies`, bullets, `updatePickups` |
 | TERRAIN | cover: `makeCover`, `coverAt`, `coverBetween`, `rayCover`, `damageCover`, `updateTerrain`, `drawTerrain` |
 | DRAW world / DRAW HUD | `render()`, `drawEnemies`, pickups, `drawHUD`, `drawChimeraBars` |
-| UI | `SCREENS`, `setState`, title / hangar / daily briefing / level-up (`openLevelUp`, `chooseCard`) / death screens |
+| UI | `SCREENS`, `setState`, title / hangar / daily briefing / level-up (`openLevelUp`, `chooseCard`) / death screens (`renderDailyDeath`, share card `dailyShareText` / `shareDaily`) |
 | MAIN | `startRun(attract, mode)`, demo bot (`botInput`), `step(dt)`, `frameBody` / `frame` (real-time loop), `runAutotest` |
 
 ## Recipes
@@ -73,11 +73,7 @@ Candidates offered to the user on 2026-12-10, not yet built. Remove an entry whe
 Balance gaps:
 - **Daily for average players.** The average bot pilot clears about 4 of 28 dailies, against a 30–50% target (`DAILY_DMG_MUL`, `CHIMERA_HP`, `CELL_*`).
 - **Normal-mode late game.** Skilled and average runs end well past the waves 30–80 target. Raise the late slope of `dmgMulFor`. Re-measure with `specs/deep.json`, which wasn't run after the change to a boss every 4th wave.
-- **Every-4th-wave leftovers.** Eclipse (wave 12) kills more weak runs than before; the next knob is `BOSS_HP_ADJ.eclipse` [0.9, 1]. Skilled Weaver fights run about 8 s slow.
-
-Daily Challenge replay value:
-- **Splits against your best.** During a run, show each form's time next to your best time for that form.
-- **Share card.** A copyable result from the end screen: grade, time, stars and the day's chimera.
+- **Every-4th-wave leftovers.** Skilled Weaver fights run about 8 s slow. (Eclipse got `BOSS_HP_ADJ.eclipse` [0.9, 1] on 2026-12-10.)
 
 New content:
 - **A 10th boss** at wave 40, which also becomes a new form for the daily chimera.
