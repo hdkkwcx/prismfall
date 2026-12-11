@@ -20,6 +20,8 @@ Survive escalating waves in a glowing arena. Destroyed enemies drop **shards**, 
 
 Glowing lines and pulsing markers are warnings, so dash through the danger. Gold **synergy** augments unlock when you own the right pair of augments.
 
+The **Codex** on the title screen (`C`, or X on a gamepad) lists every enemy and boss you've met, with a live preview, your kill count and a tip for each. Bosses also show your fastest kill. The ones you haven't met yet stay hidden. Practice runs, the title demo and developer flags don't count toward it.
+
 ## Ships
 
 Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships unlock through milestones, and your progress is saved in the browser.

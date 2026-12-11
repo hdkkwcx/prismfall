@@ -30,11 +30,11 @@ Line numbers drift; navigate by section marker, then read a slice:
 | sim step | `updateEnemies`, bullets, `updatePickups` |
 | TERRAIN | cover: `makeCover`, `coverAt`, `coverBetween`, `rayCover`, `damageCover`, `updateTerrain`, `drawTerrain` |
 | DRAW world / DRAW HUD | `render()`, `drawEnemies`, pickups, `drawHUD`, `drawChimeraBars` |
-| UI | `SCREENS`, `setState`, title / hangar / daily briefing / level-up (`openLevelUp`, `chooseCard`) / death screens (`renderDailyDeath`, share card `dailyShareText` / `shareDaily`) |
+| UI | `SCREENS`, `setState`, title / hangar / codex (`Codex`, `CODEX_NOTES`, `codexEntity` previews) / daily briefing / level-up (`openLevelUp`, `chooseCard`) / death screens (`renderDailyDeath`, share card `dailyShareText` / `shareDaily`) |
 | MAIN | `startRun(attract, mode)`, demo bot (`botInput`), `step(dt)`, `frameBody` / `frame` (real-time loop), `runAutotest` |
 
 ## Recipes
-- **Enemy type:** add an entry to `ENEMY_DEFS` (`name, hp, r, speed, color, xp, score, dmg, cost, minWave, weight`, optional `cap(n)`, `summon`, plus `update(e, dt)` and `draw(e, x, y)`). `minWave` makes the Director announce it that wave. Add it to README "What's inside".
+- **Enemy type:** add an entry to `ENEMY_DEFS` (`name, hp, r, speed, color, xp, score, dmg, cost, minWave, weight`, optional `cap(n)`, `summon`, plus `update(e, dt)` and `draw(e, x, y)`). `minWave` makes the Director announce it that wave. Add it to README "What's inside" and give it a `CODEX_NOTES` tip (so does a new boss; the autotest fails without one, and a summon also needs a `CODEX_FROM` parent).
 - **Boss attack:** add `attacks.name(e, dt, t)` to the boss in `BOSS_DEFS`, returning `true` when it's finished (`t` is time in the attack), and put it in `seq`. Clear any per-attack state on `e` when it ends and in `resetAttackState`, or it fires only once. Phase changes go in `onPhase2` / `onPhase3`.
 - **Augment:** add to `UPGRADES`. The HUD icon row and the daily loadout pick it up automatically.
 - **Pickup kind:** `spawnPickup` (radius, colour), `collectPickup` (effect), `updatePickups` (magnet, lifetime), the pickup drawing in DRAW world. The balance harness counts kinds by itself.
@@ -58,7 +58,7 @@ Use the `prismfall-verify` skill. The levels:
 | full | difficulty or balance changes | the `prismfall-balance` skill (`tools/balance/`) | ~5 min per pass |
 
 - `node tools/check.mjs syntax` is the instant syntax-only check. Custom autotests: `node tools/check.mjs "?autotest&wave=20&target=25"`.
-- `node tools/shots.mjs` with no arguments lists its presets (title, hangar, briefing, howto, form1, omen, release, draft, shell, core, final, truef, unravel, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`, or a menu screen with `--ui "dailySel.form = 2; setState('daily')" --settle 900`. PNGs go to `tools/out/shots/` (gitignored).
+- `node tools/shots.mjs` with no arguments lists its presets (title, hangar, codex, briefing, howto, form1, omen, release, draft, shell, core, final, truef, unravel, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`, or a menu screen with `--ui "dailySel.form = 2; setState('daily')" --settle 900`. PNGs go to `tools/out/shots/` (gitignored).
 - `PRISMFALL_HTML=/path/to/copy.html` points both tools at another copy of the game.
 - `node tools/watch.mjs [--tier skilled|perfect|average] [--day YYYY-MM-DD]` opens a visible Chrome window where the balance pilot plays the daily live, with sound (throwaway profile; progress is printed in the terminal).
 
@@ -76,5 +76,4 @@ Balance gaps:
 - **Every-4th-wave leftovers.** Skilled Weaver fights run about 8 s slow. (Eclipse got `BOSS_HP_ADJ.eclipse` [0.9, 1] on 2026-12-10.)
 
 New content:
-- **A codex.** A screen listing the enemies and bosses you've met, with kill counts and notes.
 - **Lifetime stats and achievements.** Total runs, best wave, favourite ship and milestone badges.

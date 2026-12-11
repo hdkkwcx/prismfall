@@ -99,6 +99,19 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 .unl{font:800 14px var(--font);color:#dfe;letter-spacing:.04em;margin-top:6px}
 .unl small{display:block;font:700 12px var(--mono);color:#79a;margin-top:6px;letter-spacing:.08em}
 .dot{font:800 10px var(--mono);letter-spacing:.15em;color:#111;background:var(--yellow);padding:2px 5px;border-radius:3px;margin-left:8px;vertical-align:2px;box-shadow:0 0 10px var(--yellow)}
+#codex{justify-content:safe center;overflow-y:auto;gap:12px}
+.cxgrid{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:1400px}
+.cxh{font:800 12px var(--mono);letter-spacing:.35em;color:#7ab;text-transform:uppercase;margin-top:8px}
+.card.cx{width:174px;min-height:0;padding:10px 10px 14px;gap:5px;cursor:default;animation-duration:.3s}
+.card.cx:hover{transform:translateY(-4px)}
+.cx canvas,.cx .unk{width:150px;height:90px;display:block}
+.cx .unk{display:flex;align-items:center;justify-content:center;font:900 36px var(--font);color:#4a5570;text-shadow:0 0 12px #4a5570}
+.cx .nm{font-size:16px}
+.cx .mt{font:700 11px var(--mono);letter-spacing:.06em;color:#8ab;line-height:1.5}
+.cx .mt b{color:var(--rc)}
+.cx .ds{font-size:12.5px;line-height:1.4}
+.cx .tag{position:absolute;top:8px;right:10px;font:800 10px var(--mono);letter-spacing:.2em;color:var(--rc)}
+.card.cx.locked{background:linear-gradient(170deg,rgba(255,255,255,.03),rgba(6,6,16,.9) 45%)}
 .newship{font:900 16px var(--font);letter-spacing:.3em;color:var(--rc,#ffe94a);text-shadow:0 0 14px var(--rc,#ffe94a);animation:pulse 1.2s ease-in-out infinite}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:900 15px var(--font);letter-spacing:.35em;color:#fff;pointer-events:none;z-index:20;
   text-shadow:0 0 10px var(--pink);opacity:0;transition:opacity .3s}
@@ -145,6 +158,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
     <button class="btn primary" data-act="play">Play</button>
     <button class="btn" data-act="daily" id="dailyBtn">Daily Challenge</button>
     <button class="btn" data-act="hangar" id="hangarBtn">Hangar</button>
+    <button class="btn" data-act="codex" id="codexBtn">Codex</button>
     <button class="btn" data-act="howto">How to play</button>
     <button class="btn" data-act="settings">Settings</button>
   </div>
@@ -195,6 +209,16 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
     <button class="btn primary" data-act="play">Launch</button>
     <button class="btn" data-act="hangarBack">Back</button>
   </div>
+</div>
+
+<div id="codex" class="overlay">
+  <h2>CODEX</h2>
+  <div class="sub" id="codexSum"></div>
+  <div class="cxh">Enemies</div>
+  <div class="cxgrid" id="codexEnemies"></div>
+  <div class="cxh">Bosses</div>
+  <div class="cxgrid" id="codexBosses"></div>
+  <div class="row"><button class="btn" data-act="codexBack">Back</button></div>
 </div>
 
 <div id="daily" class="overlay">
@@ -1026,6 +1050,7 @@ const Meta = {
   load() {
     const s = Store.get('meta', null);
     this.d = Object.assign({ ship: 'vanguard', unlocked: ['vanguard'], kills: 0, maxWave: 0, bossKills: {}, fresh: [] }, s || {});
+    this.d.codex = Object.assign({ kills: {}, met: [], fresh: [], best: {} }, this.d.codex); // see Codex
     if (!s) { const b = Store.get('best', null); if (b) this.d.maxWave = b.wave || 0; this.check(true); this.save(); } // credit runs from before ships existed
   },
   save() { if (!AUTOTEST && !BENCH) Store.set('meta', this.d); },
@@ -1822,7 +1847,7 @@ function spawnEnemy(type, x, y, o = {}) {
     dmg: d.dmg, elite, flash: 0, slow: 0, bladeCd: 0, dead: false, boss: false, gen: o.gen || 0, spawnT: 0.25, owner: o.owner || null, mate: o.mate || null };
   if (elite) { e.hp = e.maxHp = e.maxHp * 3.4; e.r *= 1.32; e.xp *= 4; e.score *= 4; e.speed *= 1.06; e.dmg *= 1.25; }
   if (d.init) d.init(e);
-  G.enemies.push(e);
+  G.enemies.push(e); Codex.meet(type);
   return e;
 }
 // ---------- BOSSES: The Prism, Hive Mother, Eclipse ----------
@@ -3259,7 +3284,7 @@ function spawnBoss(kind, cycle) {
   const hp = base * BOSS_HP_K * G.hpMul * (1 + cycle * BOSS_CYCLE_HP) * (BOSS_HP_ADJ[kind] ? BOSS_HP_ADJ[kind][Math.min(cycle, 1)] : 1) * (kind === 'prism' && cycle === 0 ? 0.6 : 1); // first Prism is a shorter intro boss
   const x = player.x < ARENA_W / 2 ? ARENA_W * 0.72 : ARENA_W * 0.28, y = ARENA_H / 2;
   const e = newBossEntity(kind, x, y, hp, cycle);
-  G.enemies.push(e); G.boss = e;
+  G.enemies.push(e); G.boss = e; e.born = G.time; Codex.meet(kind);
   if (d.onSpawn) d.onSpawn(e);
   Grid.thue = d.hue; SFX.roar(); addShake(10); Cam.tzoom = 0.88;
   G.banner = { text: d.name, sub: d.sub, t: 0, dur: 3, color: d.color === '#ffffff' ? '#3ff6ff' : d.color, boss: true };
@@ -3668,7 +3693,7 @@ function chimeraBody(old, f, x, y) {
   e.phase = tru ? (C.unravel ? 3 : 2) : CHIMERA_PHASE[f]; e.mul = (tru ? TRUE_MUL : CHIMERA_MUL[f]) * (C.D.mutator.id === 'overclock' ? 1.15 : 1);
   if (tru) e.seqI = C.seqI[C.aspect]; // each aspect picks up its attack sequence where it left off
   e.dmg = d.dmg * 1.2 * CHIMERA_CONTACT; e.score = 0;
-  G.enemies.push(e); G.boss = e;
+  G.enemies.push(e); G.boss = e; Codex.meet(kind); // a daily form counts as meeting its donor
   const n0 = FX.texts.length; // donors caption their own phase changes; the chimera's banners replace them
   if (d.onSpawn) d.onSpawn(e);
   if (e.phase >= 2 && d.onPhase2) d.onPhase2(e);
@@ -3988,7 +4013,7 @@ function explodeAt(x, y, R, dmg, color, skip = null) {
 }
 function killEnemy(e, sx, sy) {
   if (e.dead) return;
-  e.dead = true; G.kills++; Meta.onKill();
+  e.dead = true; G.kills++; Meta.onKill(); Codex.kill(e);
   G.combo++; G.comboTimer = 2.4; G.bestCombo = Math.max(G.bestCombo, G.combo);
   G.score += Math.round(e.score * comboMult());
   const sz = e.boss ? 3 : e.elite ? 1.8 : clamp(e.r / 15, 0.6, 1.4);
@@ -4009,7 +4034,7 @@ function killEnemy(e, sx, sy) {
   if (e.boss) bossDeath(e);
 }
 function bossDeath(e) {
-  G.boss = null; G.bossesKilled++; G.rerolls++; Meta.onBoss(e.kind);
+  G.boss = null; G.bossesKilled++; G.rerolls++; Meta.onBoss(e.kind); if (!e.chimera) Codex.bossTime(e.kind, G.time - (e.born ?? G.time));
   if (e.twin && !e.twin.dead) { const T = e.twin; T.dead = true; explosion(T.x, T.y, T.color, 3); shatter(T.x, T.y, T.r, 8, e.rot, T.color, 0, 0, 2); }
   if (e.parts) e.parts.forEach((T, i) => { // serpent segments / mirror decoys go down with their primary, in a chain
     if (T.dead) return; T.dead = true;
@@ -4960,7 +4985,7 @@ function drawDebug(fps) {
 }
 // ---------- UI: DOM screens, cards, settings, keyboard/pad menu control ----------
 const $ = id => document.getElementById(id);
-const SCREENS = ['title', 'levelup', 'pause', 'dead', 'howto', 'settings', 'hangar', 'daily'];
+const SCREENS = ['title', 'levelup', 'pause', 'dead', 'howto', 'settings', 'hangar', 'daily', 'codex'];
 function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('show', s === id); }
 let subReturn = 'title', choices = [], levelOpenedAt = 0, cardFocus = -1, deadAt = 0;
 let toastTimer = 0;
@@ -4976,9 +5001,10 @@ function setState(s) {
     case 'levelup': showScreen('levelup'); break;
     case 'paused': showScreen('pause'); renderBuild($('pauseBuild')); break;
     case 'dying': showScreen(null); break;
-    case 'dead': showScreen('dead'); renderDeath(); break;
+    case 'dead': showScreen('dead'); renderDeath(); Meta.save(); break; // (saves the codex after a daily run too)
     case 'hangar': hangarFrom = prev === 'dead' ? 'dead' : 'title'; openHangar(); break;
     case 'daily': openDaily(); break;
+    case 'codex': openCodex(); break;
     case 'howto': case 'settings': subReturn = prev === 'paused' ? 'paused' : 'title'; if (s === 'settings') buildSettings(); showScreen(s); break;
   }
 }
@@ -4987,6 +5013,7 @@ function refreshBest() {
   const b = Store.get('best', null), ship = SHIP_BY_ID[Meta.shipId()], n = SHIPS.filter(x => Meta.isUnlocked(x.id)).length;
   $('bestLine').textContent = (b ? `BEST  ${fmtNum(b.score)}  ·  WAVE ${b.wave}  ·  ` : '') + `SHIP  ${ship.name.toUpperCase()}  (${n}/${SHIPS.length})`;
   $('hangarBtn').innerHTML = 'Hangar' + (Meta.d.fresh.length ? '<span class="dot">NEW</span>' : '');
+  $('codexBtn').innerHTML = 'Codex' + (Meta.d.codex.fresh.length ? '<span class="dot">NEW</span>' : '');
   const dr = DailyStore.load().days[todayKey()];
   $('dailyBtn').innerHTML = 'Daily Challenge' + (dr && dr.grade ? `<span class="dot" style="background:${GRADE_COL[dr.grade]};box-shadow:0 0 10px ${GRADE_COL[dr.grade]}">${dr.grade}</span>` : dr ? '' : '<span class="dot">NEW</span>');
 }
@@ -5102,6 +5129,127 @@ function moveHangarFocus(d) { hangarFocus = (hangarFocus + d + SHIPS.length) % S
 function hangarBack() {
   if (hangarFrom === 'dead') { G.state = 'dead'; showScreen('dead'); }
   else { G.state = 'title'; showScreen('title'); refreshBest(); }
+}
+
+// Codex: every enemy and boss you've met, with your kill counts and a tip; the ones you haven't met stay hidden.
+// "Met" is recorded on spawn in real runs (normal or daily, see Codex.tracking) and back-filled from your best wave, so older saves
+// aren't empty. A new enemy type or boss needs a CODEX_NOTES line: the autotest fails without one.
+const CODEX_FROM = { dart: 'carrier', rocket: 'seeker' }; // summons are met with the enemy that launches them
+const CODEX_NOTES = {
+  drifter: 'Drifts straight at you. Harmless alone, deadly in a crowd: keep moving.',
+  swarm: 'Rushes in flocks. A wide spray or a dash shockwave clears them fast.',
+  lancer: 'Draws a line, then dashes along it. Step off the line and punish the recovery.',
+  sniper: 'A laser sight tracks you before it fires. Sidestep when the line turns solid.',
+  splitter: 'Breaks into smaller, faster copies. Pierce and explosive rounds shine here.',
+  warden: 'Carries a shield on its front. Flank it, or shoot the shield down first.',
+  mine: "Drops proximity mines as it goes. Don't fight where it has been.",
+  orbiter: 'Circles you and fires rings of bullets. Cut inside its orbit and find the gaps.',
+  fuse: 'Rushes in, lights up and bursts into bullets. Shoot it early and its blast hits its friends.',
+  mender: 'Hangs back and beams health into the most damaged enemy nearby. Kill it first.',
+  phantom: 'Fades out, reappears at a marked spot and fires a fan. Hit it while it is solid.',
+  seeker: 'Launches homing rockets. Shoot them down or dash past them.',
+  carrier: 'A slow hull with a hangar of darts. Destroy it and its darts power down.',
+  linker: 'Comes as a pair joined by a sweeping laser. Kill either one to cut the beam.',
+  pulsar: 'Releases expanding shockwave rings, each with one gap. Get to the gap or dash through.',
+  bastion: 'Bubbles nearby enemies so they soak a few hits. Destroy it to pop every bubble.',
+  dart: 'Launched in swarms by a Carrier. It steers badly: sidestep and it overshoots.',
+  rocket: "A Seeker's homing rocket. Fragile: shoot it down or dash through it.",
+  prism: 'Rotating beams sweep the arena while spirals pour out. Circle with the beams, not against them.',
+  hive: 'Spawns broods and charges. Its aim locks just before a charge: sidestep at the last moment.',
+  eclipse: 'Its gravity well drags you in, and its bullet rings leave one gap. Fight the pull sideways.',
+  weaver: 'Laser lattices cross the arena, one always through you. Read the telegraph and slip between.',
+  binary: 'Twin stars on one health bar, joined by a sweeping tether. Never stand between them.',
+  seraph: 'Shoot through the gaps in its rotating halo. Its cross strikes follow you: keep moving.',
+  leviathan: 'Only the head takes full damage. It coils around you and erupts from under the grid.',
+  chronarch: 'Clock hands sweep the arena. When time stops, find the gap in the cage before it resumes.',
+  mirage: 'It copies your weapon and position. Flank its mirror, and find the real one among the fakes.',
+  tesseract: 'Stand on the dark squares, ride a diagonal through its turning squares, and get off the cross.',
+};
+const CODEX_FIT = { linker: 46, seraph: 135, leviathan: 150, binary: 80, hive: 80 }; // preview fit radius where the sprite spreads past its body
+const Codex = {
+  ent: {}, // preview stand-ins, built once
+  tracking() { return Meta.tracking() || (G.mode === 'daily' && !DEBUG && DailyStore.tracking()); }, // real runs only (daily practice and ?forms don't count)
+  firstWave(k) { return BOSS_DEFS[k] ? bossWaveOf(k) : ENEMY_DEFS[CODEX_FROM[k] || k].minWave; },
+  isMet(k) { const C = Meta.d.codex; return C.met.includes(k) || (C.kills[k] || 0) > 0 || (Meta.d.bossKills[k] || 0) > 0 || Meta.d.maxWave >= this.firstWave(k); },
+  meet(k) { if (!this.tracking()) return; const C = Meta.d.codex; if (C.met.includes(k)) return; if (!this.isMet(k)) C.fresh.push(k); C.met.push(k); },
+  kill(e) { if (e.boss || e.puppet || !this.tracking()) return; const K = Meta.d.codex.kills; K[e.type] = (K[e.type] || 0) + 1; },
+  bossTime(kind, secs) { if (!Meta.tracking()) return; const B = Meta.d.codex.best; B[kind] = Math.min(B[kind] ?? Infinity, Math.round(secs * 10) / 10); },
+  enemies() { return ENEMY_TYPES.filter(t => !ENEMY_DEFS[t].summon).concat(ENEMY_TYPES.filter(t => ENEMY_DEFS[t].summon)); },
+};
+let codexFresh = [], codexLast = 0;
+function openCodex() {
+  codexFresh = Meta.d.codex.fresh.slice(); Meta.d.codex.fresh.length = 0; Meta.save();
+  renderCodex(); showScreen('codex'); $('codex').scrollTop = 0; requestAnimationFrame(drawCodexPreviews);
+}
+function codexBack() { G.state = 'title'; showScreen('title'); refreshBest(); }
+function renderCodex() {
+  const C = Meta.d.codex, all = Codex.enemies().concat(BOSS_ORDER), met = all.filter(k => Codex.isMet(k)).length;
+  $('codexSum').innerHTML = `met ${met} / ${all.length} &nbsp;&middot;&nbsp; enemies destroyed ${fmtNum(Meta.d.kills)}`;
+  const card = (k, col, body, metIt) => `<div class="card cx${metIt ? '' : ' locked'}" style="--rc:${metIt ? col : '#4a5570'}"><div class="tag">${codexFresh.includes(k) ? 'NEW' : ''}</div>` +
+    (metIt ? `<canvas data-k="${k}" width="${150 * DPR | 0}" height="${90 * DPR | 0}"></canvas>` : '<div class="unk">?</div>') + body + '</div>';
+  $('codexEnemies').innerHTML = Codex.enemies().map(k => {
+    const d = ENEMY_DEFS[k], from = CODEX_FROM[k], m = Codex.isMet(k);
+    const when = from ? `launched by ${Codex.isMet(from) ? ENEMY_DEFS[from].name : '???'}` : `wave ${d.minWave}`;
+    if (!m) return card(k, d.color, `<div class="nm">???</div><div class="mt">${from ? when : 'appears on wave ' + d.minWave}</div>`, false);
+    return card(k, d.color, `<div class="nm">${d.name}</div><div class="mt">${when} &middot; destroyed <b>${fmtNum(C.kills[k] || 0)}</b></div><div class="ds">${CODEX_NOTES[k]}</div>`, true);
+  }).join('');
+  $('codexBosses').innerHTML = BOSS_ORDER.map(k => {
+    const d = BOSS_DEFS[k], col = d.color === '#ffffff' ? '#3ff6ff' : d.color, w = bossWaveOf(k);
+    if (!Codex.isMet(k)) return card(k, col, `<div class="nm">???</div><div class="mt">appears on wave ${w}</div>`, false);
+    const n = Meta.d.bossKills[k] || 0, ship = SHIPS.find(s => s.unlock && s.unlock.text.toUpperCase() === 'DEFEAT ' + d.name.replace(/^THE /, ''));
+    return card(k, col, `<div class="nm">${d.name}</div><div class="mt">${d.sub}<br>wave ${w} &middot; ${n ? `defeated <b>${n}</b> &middot; fastest <b>${fmtTime(C.best[k] ?? 0)}</b>` : 'not defeated yet'}` +
+      `<br>final form: <b>${d.ult}</b>${ship ? `<br>unlocks <b>${ship.name}</b>` : ''}</div><div class="ds">${CODEX_NOTES[k]}</div>`, true);
+  }).join('');
+}
+function codexEntity(k) { // a stand-in to draw, never added to the world (anything its setup spawns goes into a throwaway list)
+  if (Codex.ent[k]) return Codex.ent[k];
+  const keep = G.enemies, x = 75, y = 45; G.enemies = [];
+  try {
+    let e;
+    if (BOSS_DEFS[k]) { e = newBossEntity(k, x, y, 1); if (e.def.onSpawn) e.def.onSpawn(e); e.intro = 0; }
+    else {
+      const d = ENEMY_DEFS[k];
+      e = { id: -1, type: k, def: d, x, y, px: x, py: y, vx: 0, vy: 0, kx: 0, ky: 0, r: d.r, rot: rand(TAU), t: 0, seed: rand(100), hp: d.hp, maxHp: d.hp, speed: d.speed,
+        color: d.color, xp: 0, score: 0, dmg: d.dmg, elite: false, flash: 0, slow: 0, bladeCd: 0, dead: false, boss: false, gen: 0, spawnT: 0, owner: null, mate: null };
+      if (d.init) d.init(e);
+      if (e.mate) { const dx = (e.mate.x - x) / 2, dy = (e.mate.y - y) / 2; for (const o of [e, e.mate]) { o.x -= dx; o.y -= dy; o.px = o.x; o.py = o.y; } } // centre a Linker pair
+    }
+    return (Codex.ent[k] = e);
+  } finally { G.enemies = keep; }
+}
+function codexDraw(k, dt, K) { // one preview frame on the current ctx (K: canvas pixels per CSS pixel)
+  const e = codexEntity(k), fit = CODEX_FIT[k] || e.r * (e.boss ? 1.5 : 1.3), s = e.boss ? Math.min(1, 40 / fit) : clamp(26 / fit, 0.5, 2.2);
+  ctx.setTransform(K * s, 0, 0, K * s, K * 75 * (1 - s), K * 45 * (1 - s));
+  for (const o of [e, e.mate]) {
+    if (!o) continue;
+    o.rot += dt * 0.8; o.t += dt;
+    if (!o.boss) drawGlow(o.x, o.y, o.r * 2.6, o.color, 0.32);
+    o.def.draw(o, o.x, o.y);
+  }
+}
+function codexSelfTest() { // for the autotest: a note for every kind, and every preview draws (into a scratch canvas)
+  const errs = [], cv = document.createElement('canvas'), main = ctx; cv.width = 150; cv.height = 90;
+  ctx = cv.getContext('2d');
+  try {
+    for (const k of Codex.enemies().concat(BOSS_ORDER)) {
+      if (!CODEX_NOTES[k]) errs.push('codex note missing: ' + k);
+      try { codexDraw(k, 1 / 60, 1); } catch (err) { errs.push(`codex preview ${k}: ${err.message}`); }
+    }
+  } finally { ctx = main; }
+  return errs;
+}
+function drawCodexPreviews(now) {
+  if (G.state !== 'codex') return;
+  requestAnimationFrame(drawCodexPreviews);
+  const dt = Math.min(0.05, (now - (codexLast || now)) / 1000), main = ctx; codexLast = now;
+  document.querySelectorAll('#codex canvas').forEach(cv => {
+    ctx = cv.getContext('2d');
+    try {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round';
+      codexDraw(cv.dataset.k, dt, cv.width / 150);
+    } finally { ctx = main; }
+  });
 }
 
 // Level-up cards
@@ -5255,6 +5403,8 @@ document.addEventListener('click', e => {
   else if (act === 'settings') setState('settings');
   else if (act === 'hangar') setState('hangar');
   else if (act === 'hangarBack') hangarBack();
+  else if (act === 'codex') setState('codex');
+  else if (act === 'codexBack') codexBack();
   else if (act === 'back') back();
   else if (act === 'resume') setState('playing');
   else if (act === 'quit' || act === 'toTitle') setState('title');
@@ -5290,7 +5440,11 @@ function handleKey(code) {
     if (code === 'ArrowLeft' || code === 'KeyA') moveCardFocus(-1);
     if (code === 'ArrowRight' || code === 'KeyD') moveCardFocus(1);
     if ((code === 'Enter' || code === 'Space') && cardFocus >= 0) chooseCard(cardFocus);
-  } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); if (code === 'KeyH') setState('hangar'); }
+  } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); if (code === 'KeyH') setState('hangar'); if (code === 'KeyC') setState('codex'); }
+  else if (s === 'codex') {
+    if (code === 'Escape' || code === 'KeyC') codexBack();
+    if (code === 'ArrowUp' || code === 'KeyW') $('codex').scrollBy(0, -160); if (code === 'ArrowDown' || code === 'KeyS') $('codex').scrollBy(0, 160);
+  }
   else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false, G.mode); if (code === 'Escape') setState('title'); if (code === 'KeyH') setState('hangar'); if (code === 'KeyC') shareDaily(); }
   else if (s === 'daily') {
     if (code === 'Enter' || code === 'Space') startRun(false, 'daily'); if (code === 'Escape') dailyBack();
@@ -5330,7 +5484,10 @@ function handlePadMenus() {
     if (padHit(15) || (ax > 0.6 && padNavCd <= 0)) { moveHangarFocus(1); padNavCd = 0.25; }
     if (padHit(0)) { if (SHIPS[hangarFocus].id === Meta.shipId()) startRun(false); else pickShip(hangarFocus); }
     if (padHit(1)) hangarBack();
+  } else if (s === 'codex') {
+    if (padHit(1)) codexBack(); else if (padHit(12)) $('codex').scrollBy(0, -160); else if (padHit(13)) $('codex').scrollBy(0, 160);
   } else if ((s === 'title' || s === 'dead') && padHit(3)) setState('hangar');
+  else if (s === 'title' && padHit(2)) setState('codex');
   else if ((s === 'title' || s === 'dead') && padHit(0)) { if (s === 'title' || performance.now() - deadAt > 700) startRun(false, s === 'dead' ? G.mode : 'normal'); }
   else if (s === 'paused' && padHit(1)) setState('playing');
   else if ((s === 'howto' || s === 'settings') && padHit(1)) back();
@@ -5432,7 +5589,7 @@ function frameBody(now) {
   if (fpsAvg < 48) FX.perf = Math.max(0.35, FX.perf - real * 0.25); else if (fpsAvg > 57) FX.perf = Math.min(1, FX.perf + real * 0.1);
   pollInput();
   if (G.attract) { Input.dashQueued = false; }
-  const sim = G.state === 'playing' || G.state === 'dying' || (G.attract && (G.state === 'title' || G.state === 'howto' || G.state === 'settings' || G.state === 'hangar' || G.state === 'daily'));
+  const sim = G.state === 'playing' || G.state === 'dying' || (G.attract && (G.state === 'title' || G.state === 'howto' || G.state === 'settings' || G.state === 'hangar' || G.state === 'daily' || G.state === 'codex'));
   if (sim) {
     let scale = 1;
     if (G.hitstop > 0) { G.hitstop -= real; scale = 0.06; }
@@ -5470,6 +5627,7 @@ function runAutotest() {
   const daily = QS.has('daily') || FORCE_FORMS.length > 0; // ?autotest&daily[=YYYY-MM-DD][&forms=a,b,c,d]: play the daily stage until the chimera dies
   startRun(false, daily ? 'daily' : 'normal'); G.god = true;
   let audio = '';
+  { const errs = codexSelfTest(); if (errs.length) { stats.errors.push(...errs); return report('FAIL'); } } // every enemy and boss has a codex note and a preview that draws
   if (QS.has('audio')) { // drive every SFX + every music layer once, to surface WebAudio errors
     Sound.unlock();
     if (!Sound.ctx) audio = 'no-ctx';

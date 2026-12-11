@@ -14,6 +14,7 @@ const DAILY = '?daily=2026-12-10'; // a fixed day, so the same preset shows the 
 const PRESETS = {
   title: { query: '', ui: 'null', settle: 1500 },
   hangar: { query: '', ui: `setState('hangar')`, settle: 900 },
+  codex: { query: '', ui: `setState('codex')`, settle: 900 },
   briefing: { query: DAILY, ui: `setState('daily')`, settle: 900 },
   howto: { query: '', ui: `setState('howto')`, settle: 900 },
   form1: { query: DAILY, daily: true, until: `G.chimera && G.boss && G.boss.intro <= 0 && G.time > 12` },
