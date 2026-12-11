@@ -5,7 +5,7 @@ A neon top-down shooter in one file: `index.html` (HTML + CSS + one inline `<scr
 ## Rules
 - Keep the game in the single `index.html`. Tools live in `tools/`.
 - Daily-only code must be a no-op in normal mode: gate it on `G.mode === 'daily'` or `G.chimera`. Terrain helpers return early when `G.terrain` is empty.
-- Runs that aren't "real" never touch saved progress: `Meta.tracking()` (ship unlocks) and `DailyStore.tracking()` (daily bests, attempts, streak). A new dev flag that changes a run must be excluded there.
+- Runs that aren't "real" never touch saved progress: `Meta.tracking()` (ship unlocks), `DailyStore.tracking()` (daily bests, attempts, streak) and `Codex.tracking()` (Codex and Records: real normal and daily runs). A new dev flag that changes a run must be excluded there.
 - After a change, verify it at the level it needs (see below) before saying it's done. Report bot balance numbers as bot-pilot numbers, not player numbers.
 - Commit or push only when the user asks. Commit messages follow `git log`: an imperative summary line, a short body of `-` bullets about what a player sees, then the attribution line.
 - Update `README.md` (How to play, Daily Challenge, Developer flags) when player-visible behaviour or a flag changes.
@@ -31,11 +31,13 @@ Line numbers drift; navigate by section marker, then read a slice:
 | TERRAIN | cover: `makeCover`, `coverAt`, `coverBetween`, `rayCover`, `damageCover`, `updateTerrain`, `drawTerrain` |
 | DRAW world / DRAW HUD | `render()`, `drawEnemies`, pickups, `drawHUD`, `drawChimeraBars` |
 | UI | `SCREENS`, `setState`, title / hangar / codex (`Codex`, `CODEX_NOTES`, `codexEntity` previews) / daily briefing / level-up (`openLevelUp`, `chooseCard`) / death screens (`renderDailyDeath`, share card `dailyShareText` / `shareDaily`) |
+| RECORDS | lifetime stats and achievements (title "Records"): `lifeDefaults` (saved as `Meta.d.life`), `ACHIEVEMENTS`, `Ach.check`, `Life.*` hooks (`Life.end` logs a run once, via `G.logged`), `achPop` (corner popup), `renderRecords`, `recordsSelfTest` |
 | MAIN | `startRun(attract, mode)`, demo bot (`botInput`), `step(dt)`, `frameBody` / `frame` (real-time loop), `runAutotest` |
 
 ## Recipes
 - **Enemy type:** add an entry to `ENEMY_DEFS` (`name, hp, r, speed, color, xp, score, dmg, cost, minWave, weight`, optional `cap(n)`, `summon`, plus `update(e, dt)` and `draw(e, x, y)`). `minWave` makes the Director announce it that wave. Add it to README "What's inside" and give it a `CODEX_NOTES` tip (so does a new boss; the autotest fails without one, and a summon also needs a `CODEX_FROM` parent).
 - **Boss attack:** add `attacks.name(e, dt, t)` to the boss in `BOSS_DEFS`, returning `true` when it's finished (`t` is time in the attack), and put it in `seq`. Clear any per-attack state on `e` when it ends and in `resetAttackState`, or it fires only once. Phase changes go in `onPhase2` / `onPhase3`.
+- **Achievement:** add to `ACHIEVEMENTS`: a counter (`n` and `val(L, M)`, from `Meta.d.life` and `Meta.d`) or a feat (`flag`, set in `L.flags` by a `Life.on*` hook). `recordsSelfTest` fails the autotest if an empty profile earns it or its maxed-out `full` profile can't, so extend `full` for a new counter or flag. Players who already meet it get it silently on their next load.
 - **Augment:** add to `UPGRADES`. The HUD icon row and the daily loadout pick it up automatically.
 - **Pickup kind:** `spawnPickup` (radius, colour), `collectPickup` (effect), `updatePickups` (magnet, lifetime), the pickup drawing in DRAW world. The balance harness counts kinds by itself.
 - **Daily tuning:** the constants at the top of the DAILY section (`CHIMERA_HP`, `CHIMERA_DONOR_K`, `CHIMERA_ESCORT`, `CELL_*`, `KILL_CELL_*`, `OMEN_*`, `BOUNTY_*`...). Bounties draw from their own seed stream: adding one to `BOUNTIES` doesn't move any day's boss, loadout or arena.
@@ -58,7 +60,7 @@ Use the `prismfall-verify` skill. The levels:
 | full | difficulty or balance changes | the `prismfall-balance` skill (`tools/balance/`) | ~5 min per pass |
 
 - `node tools/check.mjs syntax` is the instant syntax-only check. Custom autotests: `node tools/check.mjs "?autotest&wave=20&target=25"`.
-- `node tools/shots.mjs` with no arguments lists its presets (title, hangar, codex, briefing, howto, form1, omen, release, draft, shell, core, final, truef, unravel, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`, or a menu screen with `--ui "dailySel.form = 2; setState('daily')" --settle 900`. PNGs go to `tools/out/shots/` (gitignored).
+- `node tools/shots.mjs` with no arguments lists its presets (title, hangar, codex, records, briefing, howto, form1, omen, release, draft, shell, core, final, truef, unravel, clear, fail, wave<N>). Custom: `--query "?daily=2026-12-12" --until "<JS condition>" --name x`, or a menu screen with `--ui "dailySel.form = 2; setState('daily')" --settle 900`. PNGs go to `tools/out/shots/` (gitignored).
 - `PRISMFALL_HTML=/path/to/copy.html` points both tools at another copy of the game.
 - `node tools/watch.mjs [--tier skilled|perfect|average] [--day YYYY-MM-DD]` opens a visible Chrome window where the balance pilot plays the daily live, with sound (throwaway profile; progress is printed in the terminal).
 
@@ -74,6 +76,3 @@ Balance gaps:
 - **Daily for average players.** The average bot pilot clears about 4 of 28 dailies, against a 30–50% target (`DAILY_DMG_MUL`, `CHIMERA_HP`, `CELL_*`).
 - **Normal-mode late game.** Skilled and average runs end well past the waves 30–80 target. Raise the late slope of `dmgMulFor`. Re-measure with `specs/deep.json`, which wasn't run after the change to a boss every 4th wave.
 - **Every-4th-wave leftovers.** Skilled Weaver fights run about 8 s slow. (Eclipse got `BOSS_HP_ADJ.eclipse` [0.9, 1] on 2026-12-10.)
-
-New content:
-- **Lifetime stats and achievements.** Total runs, best wave, favourite ship and milestone badges.

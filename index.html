@@ -112,6 +112,31 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 .cx .ds{font-size:12.5px;line-height:1.4}
 .cx .tag{position:absolute;top:8px;right:10px;font:800 10px var(--mono);letter-spacing:.2em;color:var(--rc)}
 .card.cx.locked{background:linear-gradient(170deg,rgba(255,255,255,.03),rgba(6,6,16,.9) 45%)}
+#records{justify-content:safe center;overflow-y:auto;gap:12px}
+#records .panel{padding:16px 26px}#records .build{margin-top:0;max-width:900px}
+#recStats .v{font-size:20px;white-space:nowrap}#recStats .v small{font:700 11px var(--mono);color:#7ab;letter-spacing:.06em}
+#recAch{display:flex;flex-direction:column;align-items:center;gap:8px}
+.achgrid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:1240px}
+.ach{width:296px;display:flex;gap:12px;align-items:center;text-align:left;padding:10px 12px;border:1px solid #2a3550;border-radius:8px;background:rgba(8,10,24,.72)}
+.ach.got{border-color:color-mix(in srgb,var(--tc) 55%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--tc) 13%,transparent),rgba(8,10,24,.8) 60%)}
+.ach .at{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.ach .at b{font:800 14px var(--font);letter-spacing:.05em;color:#fff}.ach:not(.got) .at b{color:#9ab}
+.ach .ad{font-size:12.5px;line-height:1.35;color:#bcd}
+.ach small{font:700 10.5px var(--mono);letter-spacing:.08em;color:#68a}.ach.got small{color:var(--tc)}
+.ach .nw{font:800 9px var(--mono);letter-spacing:.2em;color:#111;background:var(--yellow);padding:1px 4px;border-radius:3px;margin-left:8px;vertical-align:2px}
+.ach .pb{height:4px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:2px}.ach .pb i{display:block;height:100%;background:#5a7aa0}
+.hx{flex:none;display:inline-block}.hx.got{filter:drop-shadow(0 0 7px var(--tc))}
+.hx i{display:flex;align-items:center;justify-content:center;width:42px;height:48px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  background:#1c2236;color:#4a5570;font:900 17px var(--font);font-style:normal}
+.hx.got i{background:linear-gradient(160deg,#fff,var(--tc) 45%,color-mix(in srgb,var(--tc) 55%,#000));color:#1a1408}
+.newach{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;font:800 13px var(--font);letter-spacing:.12em}
+.newach small{font:800 11px var(--mono);letter-spacing:.3em;color:#9bd;text-transform:uppercase}
+.newach span{color:var(--tc);text-shadow:0 0 10px var(--tc);text-transform:uppercase}.newach span::before{content:'⬢ ';font-size:11px}
+#achPop{position:fixed;right:18px;top:132px;z-index:30;display:flex;gap:12px;align-items:center;padding:10px 18px 10px 12px;border:1px solid var(--tc);border-radius:8px;
+  background:rgba(6,8,20,.88);box-shadow:0 0 22px color-mix(in srgb,var(--tc) 45%,transparent);pointer-events:none;opacity:0;transform:translateX(30px);transition:opacity .35s,transform .35s}
+#achPop.show{opacity:1;transform:none}
+#achPop small{display:block;font:800 10px var(--mono);letter-spacing:.3em;color:var(--tc);text-transform:uppercase}
+#achPop b{font:900 17px var(--font);letter-spacing:.08em;color:#fff;text-transform:uppercase}
 .newship{font:900 16px var(--font);letter-spacing:.3em;color:var(--rc,#ffe94a);text-shadow:0 0 14px var(--rc,#ffe94a);animation:pulse 1.2s ease-in-out infinite}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);font:900 15px var(--font);letter-spacing:.35em;color:#fff;pointer-events:none;z-index:20;
   text-shadow:0 0 10px var(--pink);opacity:0;transition:opacity .3s}
@@ -143,6 +168,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
 .grade .g{font:italic 900 86px var(--font);line-height:1;color:var(--gc);text-shadow:0 0 18px var(--gc),0 0 50px var(--gc)}
 .grade small{font:700 13px var(--mono);letter-spacing:.22em;color:#9bd;text-transform:uppercase;text-align:left;line-height:1.75}
 @media (max-width:760px){.dpanel{grid-template-columns:1fr}}
+@media (max-height:760px){#title{gap:12px}#title .logo{font-size:clamp(52px,min(11vw,19vh),150px)}#title .menu{gap:8px;margin-top:8px}#title .btn{padding:10px 30px}} /* seven title buttons on a short window */
 @media (max-width:1400px){.ships{gap:10px}.card.ship{width:166px;padding:12px 8px 14px}.ship canvas{width:150px;height:103px}} /* seven cards still fit one row */
 @media (max-width:1250px){.ships{max-width:760px}} /* narrower: 4 + 3 */
 @media (max-width:700px){.card{width:44vw;min-height:250px;padding:14px 10px}.card .ds{font-size:12.5px}.card .ico{width:58px;height:58px;font-size:30px}.stats{grid-template-columns:repeat(2,1fr)}}
@@ -159,6 +185,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
     <button class="btn" data-act="daily" id="dailyBtn">Daily Challenge</button>
     <button class="btn" data-act="hangar" id="hangarBtn">Hangar</button>
     <button class="btn" data-act="codex" id="codexBtn">Codex</button>
+    <button class="btn" data-act="records" id="recordsBtn">Records</button>
     <button class="btn" data-act="howto">How to play</button>
     <button class="btn" data-act="settings">Settings</button>
   </div>
@@ -188,6 +215,7 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   <h2 class="bad" id="deadTitle">SIGNAL LOST</h2>
   <div id="newBest" class="newbest" style="display:none">NEW BEST</div>
   <div id="newShip" class="newship" style="display:none"></div>
+  <div id="newAch" class="newach" style="display:none"></div>
   <div id="dailyGrade" class="grade" style="display:none"></div>
   <div class="panel">
     <div class="stats" id="deadStats"></div>
@@ -220,6 +248,16 @@ select{font:700 13px var(--mono);background:#0b1024;color:#dff;border:1px solid 
   <div class="cxgrid" id="codexBosses"></div>
   <div class="row"><button class="btn" data-act="codexBack">Back</button></div>
 </div>
+
+<div id="records" class="overlay">
+  <h2>RECORDS</h2>
+  <div class="sub" id="recSum"></div>
+  <div class="panel"><div class="stats" id="recStats"></div></div>
+  <div class="build" id="recFleet"></div>
+  <div id="recAch"></div>
+  <div class="row"><button class="btn" data-act="recordsBack">Back</button></div>
+</div>
+<div id="achPop"></div>
 
 <div id="daily" class="overlay">
   <h2>DAILY CHALLENGE</h2>
@@ -1051,6 +1089,7 @@ const Meta = {
     const s = Store.get('meta', null);
     this.d = Object.assign({ ship: 'vanguard', unlocked: ['vanguard'], kills: 0, maxWave: 0, bossKills: {}, fresh: [] }, s || {});
     this.d.codex = Object.assign({ kills: {}, met: [], fresh: [], best: {} }, this.d.codex); // see Codex
+    this.lifeNew = !this.d.life; this.d.life = Object.assign(lifeDefaults(), this.d.life); // see RECORDS
     if (!s) { const b = Store.get('best', null); if (b) this.d.maxWave = b.wave || 0; this.check(true); this.save(); } // credit runs from before ships existed
   },
   save() { if (!AUTOTEST && !BENCH) Store.set('meta', this.d); },
@@ -1074,7 +1113,7 @@ const Meta = {
   onKill() { if (!this.tracking()) return; this.d.kills++; if (this.d.kills % 50 === 0) this.check(); },
 };
 Meta.load();
-addEventListener('pagehide', () => Meta.save());
+addEventListener('pagehide', () => { Life.end(); Meta.save(); }); // a tab closed mid-run still counts toward Records
 
 function newPlayer() {
   const ship = SHIP_BY_ID[Meta.shipId()];
@@ -3284,7 +3323,7 @@ function spawnBoss(kind, cycle) {
   const hp = base * BOSS_HP_K * G.hpMul * (1 + cycle * BOSS_CYCLE_HP) * (BOSS_HP_ADJ[kind] ? BOSS_HP_ADJ[kind][Math.min(cycle, 1)] : 1) * (kind === 'prism' && cycle === 0 ? 0.6 : 1); // first Prism is a shorter intro boss
   const x = player.x < ARENA_W / 2 ? ARENA_W * 0.72 : ARENA_W * 0.28, y = ARENA_H / 2;
   const e = newBossEntity(kind, x, y, hp, cycle);
-  G.enemies.push(e); G.boss = e; e.born = G.time; Codex.meet(kind);
+  G.enemies.push(e); G.boss = e; e.born = G.time; e.hits0 = G.hits; Codex.meet(kind);
   if (d.onSpawn) d.onSpawn(e);
   Grid.thue = d.hue; SFX.roar(); addShake(10); Cam.tzoom = 0.88;
   G.banner = { text: d.name, sub: d.sub, t: 0, dur: 3, color: d.color === '#ffffff' ? '#3ff6ff' : d.color, boss: true };
@@ -3376,7 +3415,7 @@ const Director = {
     Grid.thue = D.hue;
   },
   startWave(n) {
-    G.wave = n; Meta.onWave(n);
+    G.wave = n; Meta.onWave(n); Life.onWave(n);
     const w = n - 1;
     this.scaling(n);
     this.spent = 0; this.cd = isEarly(n) ? EARLY.startCd : 1.2; this.phase = 'spawning'; this.trickle = 4; this.linger = 0;
@@ -3915,7 +3954,7 @@ const DailyStore = {
       if (R.win && (!r.time || R.time < r.time)) r.time = R.time;
       r.stars = before.map((v, i) => (v || (R.bounty || [])[i] === 1) ? 1 : 0); // a star once earned stays earned for the day
       if (R.win && !r.cleared) { r.cleared = true; S.streak = S.lastClear === shiftKey(key, -1) ? S.streak + 1 : S.lastClear === key ? S.streak : 1; S.lastClear = key; }
-      this.save(S);
+      this.save(S); Life.onDaily(R, r, S);
     }
     return Object.assign(out, { rec: r, streak: this.streakOf(S, key) });
   },
@@ -4014,7 +4053,7 @@ function explodeAt(x, y, R, dmg, color, skip = null) {
 function killEnemy(e, sx, sy) {
   if (e.dead) return;
   e.dead = true; G.kills++; Meta.onKill(); Codex.kill(e);
-  G.combo++; G.comboTimer = 2.4; G.bestCombo = Math.max(G.bestCombo, G.combo);
+  G.combo++; G.comboTimer = 2.4; G.bestCombo = Math.max(G.bestCombo, G.combo); Life.onKill();
   G.score += Math.round(e.score * comboMult());
   const sz = e.boss ? 3 : e.elite ? 1.8 : clamp(e.r / 15, 0.6, 1.4);
   explosion(e.x, e.y, e.color, sz);
@@ -4034,7 +4073,7 @@ function killEnemy(e, sx, sy) {
   if (e.boss) bossDeath(e);
 }
 function bossDeath(e) {
-  G.boss = null; G.bossesKilled++; G.rerolls++; Meta.onBoss(e.kind); if (!e.chimera) Codex.bossTime(e.kind, G.time - (e.born ?? G.time));
+  G.boss = null; G.bossesKilled++; G.rerolls++; Meta.onBoss(e.kind); Life.onBoss(e); if (!e.chimera) Codex.bossTime(e.kind, G.time - (e.born ?? G.time));
   if (e.twin && !e.twin.dead) { const T = e.twin; T.dead = true; explosion(T.x, T.y, T.color, 3); shatter(T.x, T.y, T.r, 8, e.rot, T.color, 0, 0, 2); }
   if (e.parts) e.parts.forEach((T, i) => { // serpent segments / mirror decoys go down with their primary, in a chain
     if (T.dead) return; T.dead = true;
@@ -4985,7 +5024,7 @@ function drawDebug(fps) {
 }
 // ---------- UI: DOM screens, cards, settings, keyboard/pad menu control ----------
 const $ = id => document.getElementById(id);
-const SCREENS = ['title', 'levelup', 'pause', 'dead', 'howto', 'settings', 'hangar', 'daily', 'codex'];
+const SCREENS = ['title', 'levelup', 'pause', 'dead', 'howto', 'settings', 'hangar', 'daily', 'codex', 'records'];
 function showScreen(id) { for (const s of SCREENS) $(s).classList.toggle('show', s === id); }
 let subReturn = 'title', choices = [], levelOpenedAt = 0, cardFocus = -1, deadAt = 0;
 let toastTimer = 0;
@@ -4993,6 +5032,7 @@ function toast(t, ms = 1100) { const el = $('toast'); el.textContent = t; el.sty
 
 function setState(s) {
   const prev = G.state; G.state = s;
+  if (s === 'dead' || s === 'title') Life.end(); // a death, or a run quit from the pause menu
   document.body.classList.toggle('playing', s === 'playing');
   Sound.muffle(s === 'paused' || s === 'levelup' || s === 'howto' || s === 'settings');
   switch (s) {
@@ -5005,6 +5045,7 @@ function setState(s) {
     case 'hangar': hangarFrom = prev === 'dead' ? 'dead' : 'title'; openHangar(); break;
     case 'daily': openDaily(); break;
     case 'codex': openCodex(); break;
+    case 'records': openRecords(); break;
     case 'howto': case 'settings': subReturn = prev === 'paused' ? 'paused' : 'title'; if (s === 'settings') buildSettings(); showScreen(s); break;
   }
 }
@@ -5014,6 +5055,7 @@ function refreshBest() {
   $('bestLine').textContent = (b ? `BEST  ${fmtNum(b.score)}  ·  WAVE ${b.wave}  ·  ` : '') + `SHIP  ${ship.name.toUpperCase()}  (${n}/${SHIPS.length})`;
   $('hangarBtn').innerHTML = 'Hangar' + (Meta.d.fresh.length ? '<span class="dot">NEW</span>' : '');
   $('codexBtn').innerHTML = 'Codex' + (Meta.d.codex.fresh.length ? '<span class="dot">NEW</span>' : '');
+  $('recordsBtn').innerHTML = 'Records' + (Meta.d.life.fresh.length ? '<span class="dot">NEW</span>' : '');
   const dr = DailyStore.load().days[todayKey()];
   $('dailyBtn').innerHTML = 'Daily Challenge' + (dr && dr.grade ? `<span class="dot" style="background:${GRADE_COL[dr.grade]};box-shadow:0 0 10px ${GRADE_COL[dr.grade]}">${dr.grade}</span>` : dr ? '' : '<span class="dot">NEW</span>');
 }
@@ -5273,7 +5315,7 @@ function renderCards() {
 }
 function chooseCard(i) {
   if (G.state !== 'levelup' || !choices[i] || performance.now() - levelOpenedAt < 320) return;
-  applyUpgrade(choices[i]); SFX.select(); draftTaken();
+  applyUpgrade(choices[i]); Life.onPick(choices[i]); SFX.select(); draftTaken();
   G.levelQueue--;
   if (G.levelQueue > 0) openLevelUp(); else setState('playing');
 }
@@ -5293,7 +5335,7 @@ function renderDeath() {
   $('dailyGrade').style.display = daily ? '' : 'none';
   $('shareBtn').style.display = canShare() ? '' : 'none';
   $('deadTitle').classList.add('bad');
-  if (daily) return renderDailyDeath();
+  if (daily) { renderDailyDeath(); return renderNewAch(); } // (a daily loss is scored inside renderDailyDeath, which can earn badges)
   const best = Store.get('best', null), isBest = !best || G.score > best.score;
   if (isBest && !G.attract && !AUTOTEST) Store.set('best', { score: G.score, wave: G.wave });
   $('newBest').style.display = isBest ? 'block' : 'none';
@@ -5306,6 +5348,7 @@ function renderDeath() {
     ['Best combo', G.bestCombo], ['Damage dealt', fmtNum(G.dmgDealt)], ['Bosses', G.bossesKilled], ['DPS', fmtNum(G.dmgDealt / Math.max(1, G.time))]];
   $('deadStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   renderBuild($('deadBuild'));
+  renderNewAch();
 }
 function renderDailyDeath() {
   const R = G.dailyResult || (G.dailyResult = dailyResult(false)), D = G.daily, C = G.chimera;
@@ -5405,6 +5448,8 @@ document.addEventListener('click', e => {
   else if (act === 'hangarBack') hangarBack();
   else if (act === 'codex') setState('codex');
   else if (act === 'codexBack') codexBack();
+  else if (act === 'records') setState('records');
+  else if (act === 'recordsBack') recordsBack();
   else if (act === 'back') back();
   else if (act === 'resume') setState('playing');
   else if (act === 'quit' || act === 'toTitle') setState('title');
@@ -5440,10 +5485,14 @@ function handleKey(code) {
     if (code === 'ArrowLeft' || code === 'KeyA') moveCardFocus(-1);
     if (code === 'ArrowRight' || code === 'KeyD') moveCardFocus(1);
     if ((code === 'Enter' || code === 'Space') && cardFocus >= 0) chooseCard(cardFocus);
-  } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); if (code === 'KeyH') setState('hangar'); if (code === 'KeyC') setState('codex'); }
+  } else if (s === 'title') { if (code === 'Enter' || code === 'Space') startRun(false); if (code === 'KeyH') setState('hangar'); if (code === 'KeyC') setState('codex'); if (code === 'KeyR') setState('records'); }
   else if (s === 'codex') {
     if (code === 'Escape' || code === 'KeyC') codexBack();
     if (code === 'ArrowUp' || code === 'KeyW') $('codex').scrollBy(0, -160); if (code === 'ArrowDown' || code === 'KeyS') $('codex').scrollBy(0, 160);
+  }
+  else if (s === 'records') {
+    if (code === 'Escape' || code === 'KeyR') recordsBack();
+    if (code === 'ArrowUp' || code === 'KeyW') $('records').scrollBy(0, -160); if (code === 'ArrowDown' || code === 'KeyS') $('records').scrollBy(0, 160);
   }
   else if (s === 'dead') { if ((code === 'Enter' || code === 'Space') && performance.now() - deadAt > 700) startRun(false, G.mode); if (code === 'Escape') setState('title'); if (code === 'KeyH') setState('hangar'); if (code === 'KeyC') shareDaily(); }
   else if (s === 'daily') {
@@ -5486,18 +5535,194 @@ function handlePadMenus() {
     if (padHit(1)) hangarBack();
   } else if (s === 'codex') {
     if (padHit(1)) codexBack(); else if (padHit(12)) $('codex').scrollBy(0, -160); else if (padHit(13)) $('codex').scrollBy(0, 160);
+  } else if (s === 'records') {
+    if (padHit(1)) recordsBack(); else if (padHit(12)) $('records').scrollBy(0, -160); else if (padHit(13)) $('records').scrollBy(0, 160);
   } else if ((s === 'title' || s === 'dead') && padHit(3)) setState('hangar');
   else if (s === 'title' && padHit(2)) setState('codex');
+  else if (s === 'title' && padHit(8)) setState('records');
   else if ((s === 'title' || s === 'dead') && padHit(0)) { if (s === 'title' || performance.now() - deadAt > 700) startRun(false, s === 'dead' ? G.mode : 'normal'); }
   else if (s === 'paused' && padHit(1)) setState('playing');
   else if ((s === 'howto' || s === 'settings') && padHit(1)) back();
 }
+// ---------- RECORDS: lifetime stats and achievements (title screen "Records") ----------
+// Totals live in Meta.d.life, next to Meta's own kills / maxWave / bossKills, and save with Meta. Only real runs add to them
+// (Codex.tracking: normal runs and real daily runs; practice, ?forms, dev flags, the demo, autotest and bench never do).
+// Kill, wave and boss badges read Meta's normal-mode counters; daily badges come from DailyStore.finish.
+function lifeDefaults() { return { runs: 0, daily: 0, time: 0, dmg: 0, combo: 0, dclears: 0, dS: 0, dstreak: 0, ships: {}, ups: {}, flags: {}, ach: {}, fresh: [] }; }
+const ACH_TIER = { bronze: '#ffa35c', silver: '#bfe6ff', gold: '#ffe94a' };
+const ACH_CATS = ['Survival', 'Combat', 'Bosses', 'Fleet', 'Daily'];
+const COMBO_MARKS = [100, 300];
+const SYNERGY_IDS = UPGRADES.filter(u => u.rar === 'synergy').map(u => u.id);
+const bossTotal = M => Object.values(M.bossKills).reduce((a, n) => a + n, 0);
+const fmtHours = s => s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h ' + String(Math.floor(s / 60) % 60).padStart(2, '0') + 'm';
+// A badge is either a counter (val(L, M) reaching n) or a feat (L.flags[flag] set during a run).
+const ACHIEVEMENTS = [
+  { id: 'first', cat: 'Survival', tier: 'bronze', icon: '▲', name: 'First Light', desc: 'Finish a run', n: 1, val: L => L.runs + L.daily },
+  { id: 'wave10', cat: 'Survival', tier: 'bronze', icon: '10', name: 'Hold the Line', desc: 'Reach wave 10', n: 10, val: (L, M) => M.maxWave },
+  { id: 'wave20', cat: 'Survival', tier: 'silver', icon: '20', name: 'Veteran', desc: 'Reach wave 20', n: 20, val: (L, M) => M.maxWave },
+  { id: 'wave30', cat: 'Survival', tier: 'silver', icon: '30', name: 'Ace', desc: 'Reach wave 30', n: 30, val: (L, M) => M.maxWave },
+  { id: 'wave50', cat: 'Survival', tier: 'gold', icon: '50', name: 'Legend', desc: 'Reach wave 50', n: 50, val: (L, M) => M.maxWave },
+  { id: 'pristine', cat: 'Survival', tier: 'gold', icon: '◇', name: 'Pristine', desc: 'Reach wave 10 without taking a hit', flag: 'pristine' },
+  { id: 'hour', cat: 'Survival', tier: 'bronze', icon: '◷', name: 'Frequent Flyer', desc: 'Play for an hour in all', n: 3600, val: L => L.time, fmt: fmtHours },
+  { id: 'hours5', cat: 'Survival', tier: 'silver', icon: '◶', name: 'Lifer', desc: 'Play for five hours in all', n: 18000, val: L => L.time, fmt: fmtHours },
+  { id: 'kills1k', cat: 'Combat', tier: 'bronze', icon: '✦', name: 'Thousand Cuts', desc: 'Destroy 1,000 enemies', n: 1000, val: (L, M) => M.kills },
+  { id: 'kills10k', cat: 'Combat', tier: 'silver', icon: '✸', name: 'Wrecking Crew', desc: 'Destroy 10,000 enemies', n: 10000, val: (L, M) => M.kills },
+  { id: 'kills50k', cat: 'Combat', tier: 'gold', icon: '✺', name: 'Extinction Event', desc: 'Destroy 50,000 enemies', n: 50000, val: (L, M) => M.kills },
+  { id: 'combo100', cat: 'Combat', tier: 'bronze', icon: '×', name: 'Chain Reaction', desc: `Reach a ${COMBO_MARKS[0]} combo`, n: COMBO_MARKS[0], val: L => L.combo },
+  { id: 'combo300', cat: 'Combat', tier: 'gold', icon: '⁂', name: 'Critical Mass', desc: `Reach a ${COMBO_MARKS[1]} combo`, n: COMBO_MARKS[1], val: L => L.combo },
+  { id: 'harmonics', cat: 'Combat', tier: 'silver', icon: '∞', name: 'Harmonics', desc: 'Own two synergies in one run', flag: 'harmonics' },
+  { id: 'resonance', cat: 'Combat', tier: 'gold', icon: '⬣', name: 'Resonance', desc: 'Pick every synergy at least once', n: SYNERGY_IDS.length, val: L => SYNERGY_IDS.filter(id => L.ups[id]).length },
+  { id: 'redline', cat: 'Combat', tier: 'silver', icon: '✪', name: 'Redline', desc: 'Take an Overdrive card', flag: 'redline' },
+  { id: 'boss1', cat: 'Bosses', tier: 'bronze', icon: '♛', name: 'Giant Slayer', desc: 'Defeat a boss', n: 1, val: (L, M) => bossTotal(M) },
+  { id: 'flawless', cat: 'Bosses', tier: 'silver', icon: '◈', name: 'Flawless', desc: 'Defeat a boss without taking a hit', flag: 'flawless' },
+  { id: 'boss25', cat: 'Bosses', tier: 'silver', icon: '♜', name: 'Boss Rush', desc: 'Defeat 25 bosses', n: 25, val: (L, M) => bossTotal(M) },
+  { id: 'spectrum', cat: 'Bosses', tier: 'gold', icon: '❂', name: 'Full Spectrum', desc: 'Defeat all ten bosses', n: BOSS_ORDER.length, val: (L, M) => BOSS_ORDER.filter(k => M.bossKills[k] > 0).length },
+  { id: 'ship1', cat: 'Fleet', tier: 'bronze', icon: '➤', name: 'New Wings', desc: 'Unlock a ship', n: 1, val: (L, M) => M.unlocked.length - 1 },
+  { id: 'fleet', cat: 'Fleet', tier: 'gold', icon: '⋙', name: 'Full Hangar', desc: 'Unlock every ship', n: SHIPS.length - 1, val: (L, M) => M.unlocked.length - 1 },
+  { id: 'testpilot', cat: 'Fleet', tier: 'gold', icon: '⚑', name: 'Test Pilot', desc: 'Reach wave 10 with every ship', n: SHIPS.length, val: L => SHIPS.filter(s => L.ships[s.id] && L.ships[s.id].wave >= 10).length },
+  { id: 'loyal', cat: 'Fleet', tier: 'silver', icon: '♥', name: 'Loyalist', desc: 'Fly 25 runs in one ship', n: 25, val: L => Math.max(0, ...Object.values(L.ships).map(r => r.runs)) },
+  { id: 'daybreak', cat: 'Daily', tier: 'silver', icon: '☀', name: 'Daybreak', desc: 'Clear a Daily Challenge', n: 1, val: L => L.dclears },
+  { id: 'srank', cat: 'Daily', tier: 'gold', icon: 'S', name: 'Top Marks', desc: 'Earn an S on a Daily Challenge', n: 1, val: L => L.dS },
+  { id: 'stargazer', cat: 'Daily', tier: 'silver', icon: '★', name: 'Stargazer', desc: 'Earn all three bounty stars in one day', flag: 'd3star' },
+  { id: 'streak3', cat: 'Daily', tier: 'silver', icon: '3', name: 'On a Roll', desc: 'Clear the daily 3 days in a row', n: 3, val: L => L.dstreak },
+  { id: 'streak7', cat: 'Daily', tier: 'gold', icon: '7', name: 'Devoted', desc: 'Clear the daily 7 days in a row', n: 7, val: L => L.dstreak },
+  { id: 'untouchable', cat: 'Daily', tier: 'gold', icon: '◎', name: 'Untouchable', desc: 'Clear a Daily Challenge without taking a hit', flag: 'dnohit' },
+];
+const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map(a => [a.id, a]));
+const Ach = {
+  val(a, L = Meta.d.life, M = Meta.d) { return a.flag ? (L.flags[a.flag] ? 1 : 0) : a.val(L, M); },
+  done(a, L = Meta.d.life, M = Meta.d) { return this.val(a, L, M) >= (a.n || 1); },
+  check(silent) { // earn whatever is now met; silent (on load) earns without a date or a popup
+    const L = Meta.d.life;
+    for (const a of ACHIEVEMENTS) {
+      if (a.id in L.ach || !this.done(a)) continue;
+      L.ach[a.id] = silent ? null : dailyKey(); // the real date, even under ?daily=
+      if (silent) continue;
+      L.fresh.push(a.id); G.newAch.push(a.id); achPop(a);
+    }
+  },
+};
+const Life = {
+  tracking() { return Codex.tracking(); },
+  ship(id) { return Meta.d.life.ships[id] || (Meta.d.life.ships[id] = { runs: 0, time: 0, wave: 0 }); },
+  end() { // once per run: on death, on quitting, when the next run starts, or when the tab closes
+    if (G.attract || G.logged || !player || !this.tracking()) return;
+    G.logged = true;
+    const L = Meta.d.life, S = this.ship(player.ship.id);
+    if (G.mode === 'daily') L.daily++; else { L.runs++; S.wave = Math.max(S.wave, G.wave); }
+    S.runs++; S.time += G.time; L.time += G.time; L.dmg += G.dmgDealt; L.combo = Math.max(L.combo, G.bestCombo);
+    Ach.check(); Meta.save();
+  },
+  onWave(n) {
+    if (!Meta.tracking()) return;
+    const S = this.ship(player.ship.id); S.wave = Math.max(S.wave, n);
+    if (n >= 10 && G.hits === 0) Meta.d.life.flags.pristine = 1;
+    Ach.check();
+  },
+  onKill() { // hot path: only does work on a combo mark or every 50th lifetime kill
+    if (G.attract || (!COMBO_MARKS.includes(G.combo) && Meta.d.kills % 50) || !this.tracking()) return;
+    Meta.d.life.combo = Math.max(Meta.d.life.combo, G.combo); Ach.check();
+  },
+  onBoss(e) { if (!Meta.tracking() || e.chimera) return; if (G.hits === e.hits0) Meta.d.life.flags.flawless = 1; Ach.check(); },
+  onPick(u) { // level-up cards and daily drafts (not ship perks or the daily loadout)
+    if (!this.tracking()) return;
+    const L = Meta.d.life;
+    if (u.rar === 'overdrive') L.flags.redline = 1; else if (u.rar !== 'util') L.ups[u.id] = (L.ups[u.id] || 0) + 1;
+    if (SYNERGY_IDS.filter(id => player.ups[id]).length >= 2) L.flags.harmonics = 1;
+    Ach.check();
+  },
+  onDaily(R, rec, S) { // from DailyStore.finish, after the day's record and streak are updated
+    if (!this.tracking()) return;
+    const L = Meta.d.life;
+    if (R.win) { L.dclears++; if (R.grade === 'S') L.dS++; if (R.hits === 0) L.flags.dnohit = 1; }
+    if (rec.stars.every(Boolean)) L.flags.d3star = 1;
+    L.dstreak = Math.max(L.dstreak, S.streak);
+    Ach.check(); Meta.save();
+  },
+  init() {
+    if (Meta.lifeNew) { // first visit with Records: credit what the 30-day daily archive still remembers
+      const S = DailyStore.load(), L = Meta.d.life, days = Object.values(S.days);
+      L.dclears = days.filter(r => r.cleared).length; L.dS = days.filter(r => r.grade === 'S').length; L.dstreak = S.streak || 0;
+      if (days.some(r => r.stars && r.stars.every(Boolean))) L.flags.d3star = 1;
+    }
+    Ach.check(true); Meta.save(); // also back-fills any badge added since the last visit
+  },
+};
+Life.init();
+const favShip = L => { const k = Object.keys(L.ships).filter(id => SHIP_BY_ID[id] && L.ships[id].runs).sort((a, b) => L.ships[b].runs - L.ships[a].runs || L.ships[b].time - L.ships[a].time)[0]; return k && SHIP_BY_ID[k]; };
+const favAug = L => { const k = Object.keys(L.ups).filter(id => UP_BY_ID[id]).sort((a, b) => L.ups[b] - L.ups[a])[0]; return k && UP_BY_ID[k]; };
+
+// Badge popup, top right: queued so badges earned together show one after another, and never clobbers toast()
+const achQ = []; let achBusy = false;
+function achPop(a) { achQ.push(a); if (!achBusy) achNext(); }
+function achNext() {
+  const a = achQ.shift(), el = $('achPop');
+  if (!a) { achBusy = false; return; }
+  achBusy = true; el.style.setProperty('--tc', ACH_TIER[a.tier]);
+  el.innerHTML = `${achHex(a, true)}<div><small>achievement &middot; ${a.tier}</small><b>${a.name}</b></div>`;
+  el.classList.add('show'); SFX.levelUp();
+  setTimeout(() => { el.classList.remove('show'); setTimeout(achNext, 450); }, 2800);
+}
+const achHex = (a, got) => `<span class="hx${got ? ' got' : ''}" style="--tc:${ACH_TIER[a.tier]}"><i>${a.icon}</i></span>`;
+function renderNewAch() { // death screen: the badges this run earned
+  const list = G.newAch.map(id => ACH_BY_ID[id]), el = $('newAch');
+  el.style.display = list.length ? '' : 'none';
+  el.innerHTML = `<small>achievement${list.length > 1 ? 's' : ''}</small>` + list.map(a => `<span style="--tc:${ACH_TIER[a.tier]}">${a.name}</span>`).join('');
+}
+
+let recFresh = [];
+function openRecords() {
+  recFresh = Meta.d.life.fresh.slice(); Meta.d.life.fresh.length = 0; Meta.save();
+  renderRecords(); showScreen('records'); $('records').scrollTop = 0;
+}
+function recordsBack() { G.state = 'title'; showScreen('title'); refreshBest(); }
+function renderRecords() {
+  const L = Meta.d.life, M = Meta.d, best = Store.get('best', null), got = ACHIEVEMENTS.filter(a => a.id in L.ach).length, fav = favShip(L), up = favAug(L);
+  $('recSum').innerHTML = `achievements ${got} / ${ACHIEVEMENTS.length} &nbsp;&middot;&nbsp; ${Math.floor(got / ACHIEVEMENTS.length * 100)}% complete`;
+  const st = [['Runs', fmtNum(L.runs) + (L.daily ? `<small> +${fmtNum(L.daily)} daily</small>` : '')], ['Time played', fmtHours(L.time)], ['Best wave', M.maxWave],
+    ['Best score', fmtNum(best ? best.score : 0)], ['Enemies destroyed', fmtNum(M.kills)], ['Bosses defeated', fmtNum(bossTotal(M))],
+    ['Damage dealt', fmtNum(L.dmg)], ['Best combo', fmtNum(L.combo)], ['Daily clears', fmtNum(L.dclears) + (L.dstreak ? `<small> best streak ${L.dstreak}</small>` : '')],
+    ['Favourite ship', fav ? `<span style="color:${fav.color}">${fav.name}</span>` : '–'], ['Favourite augment', up ? `<span style="color:${RARITY[up.rar].color}">${up.icon} ${up.name}</span>` : '–'],
+    ['Augments picked', fmtNum(Object.values(L.ups).reduce((a, n) => a + n, 0))]];
+  $('recStats').innerHTML = st.map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  $('recFleet').innerHTML = SHIPS.map(s => {
+    if (!Meta.isUnlocked(s.id)) return '<span class="chip" style="--rc:#4a5570;color:#4a5570">???</span>';
+    const r = L.ships[s.id] || { runs: 0, wave: 0 };
+    return `<span class="chip" style="--rc:${s.color}"><b style="color:${s.color}">${s.name}</b> &middot; ${r.runs} run${r.runs === 1 ? '' : 's'} &middot; best wave ${r.wave}</span>`;
+  }).join('');
+  const card = a => {
+    const has = a.id in L.ach, n = a.n || 1, v = Math.min(n, Ach.val(a)), f = a.fmt || fmtNum;
+    const meta = has ? (L.ach[a.id] ? 'earned ' + L.ach[a.id] : 'earned before records') : n > 1 ? `${f(v)} / ${f(n)}` : 'not yet';
+    return `<div class="ach${has ? ' got' : ''}" style="--tc:${ACH_TIER[a.tier]}">${achHex(a, has)}<div class="at"><b>${a.name}${recFresh.includes(a.id) ? '<span class="nw">NEW</span>' : ''}</b>` +
+      `<span class="ad">${a.desc}</span>${!has && n > 1 ? `<span class="pb"><i style="width:${(v / n * 100).toFixed(1)}%"></i></span>` : ''}<small>${meta}</small></div></div>`;
+  };
+  $('recAch').innerHTML = ACH_CATS.map(c => {
+    const list = ACHIEVEMENTS.filter(a => a.cat === c);
+    return `<div class="cxh">${c} &nbsp;<span style="color:#567">${list.filter(a => a.id in L.ach).length} / ${list.length}</span></div><div class="achgrid">${list.map(card).join('')}</div>`;
+  }).join('');
+}
+function recordsSelfTest() { // for the autotest: every badge is complete, an empty profile earns none, a maxed one earns all, the screen renders
+  const errs = [], ids = new Set(), keep = Meta.d.life, M0 = { kills: 0, maxWave: 0, bossKills: {}, unlocked: ['vanguard'] };
+  const full = Object.assign(lifeDefaults(), { runs: 99, daily: 99, time: 1e6, combo: 999, dclears: 9, dS: 9, dstreak: 9, ups: Object.fromEntries(SYNERGY_IDS.map(id => [id, 1])),
+    ships: Object.fromEntries(SHIPS.map(s => [s.id, { runs: 30, time: 600, wave: 50 }])), flags: { pristine: 1, harmonics: 1, redline: 1, flawless: 1, d3star: 1, dnohit: 1 } });
+  const MF = { kills: 1e6, maxWave: 99, bossKills: Object.fromEntries(BOSS_ORDER.map(k => [k, 5])), unlocked: SHIPS.map(s => s.id) };
+  for (const a of ACHIEVEMENTS) {
+    if (ids.has(a.id)) errs.push('duplicate badge id: ' + a.id); ids.add(a.id);
+    if (!a.name || !a.desc || !a.icon || !ACH_TIER[a.tier] || !ACH_CATS.includes(a.cat) || !(a.flag || a.val)) errs.push('badge incomplete: ' + a.id);
+    try { if (Ach.done(a, lifeDefaults(), M0)) errs.push('badge earned on an empty profile: ' + a.id); if (!Ach.done(a, full, MF)) errs.push('badge out of reach: ' + a.id); }
+    catch (err) { errs.push(`badge ${a.id}: ${err.message}`); }
+  }
+  try { Meta.d.life = full; renderRecords(); Meta.d.life = lifeDefaults(); renderRecords(); } catch (err) { errs.push('records screen: ' + err.message); } finally { Meta.d.life = keep; }
+  return errs;
+}
+
 // ---------- MAIN: run setup, demo bot, fixed-step loop, autotest ----------
 function startRun(attract, mode = 'normal') {
+  Life.end(); // the run being replaced, if it wasn't logged yet
   G.attract = attract; G.mode = attract ? 'normal' : mode;
   if (G.tstop > 0) Sound.muffle(false);
   Object.assign(G, { time: 0, wave: 0, score: 0, kills: 0, combo: 0, comboTimer: 0, bestCombo: 0, boss: null, hitstop: 0, slowmo: 0, shake: 0,
-    hurtFlash: 0, whiteFlash: 0, tstop: 0, cage: null, levelQueue: 0, rerolls: 1, newShips: [], dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1,
+    hurtFlash: 0, whiteFlash: 0, tstop: 0, cage: null, levelQueue: 0, rerolls: 1, newShips: [], newAch: [], logged: false, dmgDealt: 0, dmgTaken: 0, shots: 0, bossesKilled: 0, banner: null, deathTimer: 0, intensity: attract ? 0 : 1,
     hits: 0, terrain: [], daily: null, chimera: null, dailyResult: null, dailyWinT: 0, draftN: 0, draftRerolls: 0, bounty: null, dailyPractice: false, dailyStart: 0 });
   G.god = attract || AUTOTEST || QS.has('god');
   while (G.pBullets.length) BPool.push(G.pBullets.pop());
@@ -5589,7 +5814,7 @@ function frameBody(now) {
   if (fpsAvg < 48) FX.perf = Math.max(0.35, FX.perf - real * 0.25); else if (fpsAvg > 57) FX.perf = Math.min(1, FX.perf + real * 0.1);
   pollInput();
   if (G.attract) { Input.dashQueued = false; }
-  const sim = G.state === 'playing' || G.state === 'dying' || (G.attract && (G.state === 'title' || G.state === 'howto' || G.state === 'settings' || G.state === 'hangar' || G.state === 'daily' || G.state === 'codex'));
+  const sim = G.state === 'playing' || G.state === 'dying' || (G.attract && (G.state === 'title' || G.state === 'howto' || G.state === 'settings' || G.state === 'hangar' || G.state === 'daily' || G.state === 'codex' || G.state === 'records'));
   if (sim) {
     let scale = 1;
     if (G.hitstop > 0) { G.hitstop -= real; scale = 0.06; }
@@ -5613,7 +5838,7 @@ function runAutotest() {
   let done = false, steps = 0, stopT = 0;
   const report = (status) => {
     done = true;
-    const msg = `AUTOTEST ${status} ship=${player.ship.id} wave=${G.wave} t=${G.time.toFixed(0)}s kills=${G.kills} lvl=${player.level} bosses=${G.bossesKilled} seen=${[...stats.bossSeen].join('/')} ` +
+    const msg = `AUTOTEST ${status} ship=${player.ship.id} wave=${G.wave} t=${G.time.toFixed(0)}s kills=${G.kills} combo=${G.bestCombo} lvl=${player.level} bosses=${G.bossesKilled} seen=${[...stats.bossSeen].join('/')} ` +
       `maxE=${stats.maxE} maxPB=${stats.maxPB} maxEB=${stats.maxEB} maxFX=${stats.maxFX} ups=${player.upOrder.length} real=${((performance.now() - T0) / 1000).toFixed(1)}s` +
       ` stalls=[${(stats.stalls || []).join(' ; ')}] render=${(stats.renderMs / Math.max(1, stats.renders)).toFixed(2)}ms ${audio}` +
       ` dmgTaken=${Math.round(G.dmgTaken)} bossT=[${(stats.bossT || []).join(',')}] waveStarts=[${(stats.waveT || []).join(',')}] build=${player.upOrder.join(',')}` +
@@ -5628,6 +5853,7 @@ function runAutotest() {
   startRun(false, daily ? 'daily' : 'normal'); G.god = true;
   let audio = '';
   { const errs = codexSelfTest(); if (errs.length) { stats.errors.push(...errs); return report('FAIL'); } } // every enemy and boss has a codex note and a preview that draws
+  { const errs = recordsSelfTest(); if (errs.length) { stats.errors.push(...errs); return report('FAIL'); } } // every badge is complete, and the Records screen renders
   if (QS.has('audio')) { // drive every SFX + every music layer once, to surface WebAudio errors
     Sound.unlock();
     if (!Sound.ctx) audio = 'no-ctx';

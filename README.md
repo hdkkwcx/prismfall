@@ -22,6 +22,8 @@ Glowing lines and pulsing markers are warnings, so dash through the danger. Gold
 
 The **Codex** on the title screen (`C`, or X on a gamepad) lists every enemy and boss you've met, with a live preview, your kill count and a tip for each. Bosses also show your fastest kill. The ones you haven't met yet stay hidden. Practice runs, the title demo and developer flags don't count toward it.
 
+**Records** on the title screen (`R`, or Back/View on a gamepad) keeps your lifetime stats: runs, time played, best wave and score, enemies and bosses destroyed, damage dealt, best combo, daily clears and best streak, your favourite ship and augment, and each ship's runs and best wave. It also holds **30 achievements** in bronze, silver and gold across survival, combat, bosses, the fleet and the Daily Challenge, each with its progress and the date you earned it. A badge pops up in the corner the moment you earn it and is listed on the results screen. Badges are just for show and don't unlock anything. Daily runs add to your runs, time and daily badges; kill, wave and boss totals come from normal runs. Progress you made before Records existed counts too.
+
 ## Ships
 
 Pick your ship in the **Hangar** (title screen, death screen, or `H`). New ships unlock through milestones, and your progress is saved in the browser.
@@ -98,13 +100,13 @@ A one-boss stage that changes every day, under **Daily Challenge** on the title 
 
 ## Run locally
 
-Open `index.html` in any modern browser. Settings, your best score, and ship unlocks are saved in `localStorage`.
+Open `index.html` in any modern browser. Settings, your best score, ship unlocks, the Codex and your Records are saved in `localStorage`.
 
 To check a change, run `node tools/check.mjs` (Node 22+ and Google Chrome): a syntax check plus headless self-play runs of the waves and of the Daily Challenge. Add `all` to also test every chimera rotation. `node tools/shots.mjs <preset>` saves screenshots of a given moment to `tools/out/shots/`.
 
 ## Developer flags
 
-Add these to the URL as query parameters. Runs that use `?debug`, `?god`, `?wave`, `?autotest` or `?bench` don't count toward ship unlocks.
+Add these to the URL as query parameters. Runs that use `?debug`, `?god`, `?wave`, `?autotest` or `?bench` don't count toward ship unlocks, the Codex or Records.
 
 | Flag | Effect |
 |---|---|
