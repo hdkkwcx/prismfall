@@ -23,7 +23,7 @@ Line numbers drift; navigate by section marker, then read a slice:
 | PLAYER / SHIPS | `player`, weapons, dash, `hurtPlayer`; `SHIPS` and `Meta` (unlocks, `Meta.tracking`) |
 | UPGRADES | `UPGRADES` (augments: `id, name, icon, rar, max, desc(), apply(p)`, synergies add `req: [ids]`), `rollChoices`, `applyUpgrade` |
 | ENEMIES | `fireEnemyBullet`, `ENEMY_DEFS` (`ENEMY_TYPES` is its keys), `spawnEnemy` |
-| BOSSES | `BOSS_DEFS`, `BOSS_ORDER` (wave 4, 8, ... in this order; `BOSS_EVERY` sets the cadence), `updateBoss` (attack picker), `resetAttackState` |
+| BOSSES | `BOSS_DEFS`, `BOSS_ORDER` (wave 4, 8, ... 40 in this order; `BOSS_EVERY` sets the cadence; a boss added later needs a `DAILY_FROM` date so past dailies don't move), `updateBoss` (attack picker), `resetAttackState` |
 | DIRECTOR | `Director.scaling(n)` (enemy HP/speed/damage per wave), `startWave`, `pickType`, `queueSpawn` (telegraphed spawns) |
 | DAILY | all daily constants at the top, `DailyStore`, `makeDaily(key)`, `dailyTerrain`, `spawnChimera`, `chimeraShift`, `chimeraHop` (form V aspect switch), `releaseAttack`, `omenAttack`, `dropRepairs`, `dailyKillDrop`, archive & practice (`dailySel`, `ARCHIVE_DAYS`, `G.dailyPractice`, `G.dailyStart`, `fillDaily`), bounties (`BOUNTIES`, `dailyBounties`, `bountyEnd`, `bountyForm`, `bountyTick`, `bountyKill`), splits (`chimeraSplits`, `C.best`, saved per form in `DailyStore.finish`), `dailyResult` |
 | COMBAT | `after(t, fn)` timers, `damageEnemy`, `killEnemy` (drops), `bossDeath`, `spawnPickup` / `collectPickup`, `gainXp` |
@@ -54,7 +54,7 @@ Use the `prismfall-verify` skill. The levels:
 | Level | When | Command | Time |
 |---|---|---|---|
 | quick | any edit | `node tools/check.mjs` (syntax, autotest to wave 11, today's daily) | ~10 s |
-| standard | bosses, enemies, the daily, UI or drawing | `node tools/check.mjs all` (adds the chimera with each of the 9 boss rotations) + `node tools/shots.mjs <presets>` for what changed, then look at the PNGs | ~1–2 min |
+| standard | bosses, enemies, the daily, UI or drawing | `node tools/check.mjs all` (adds the chimera with each of the 10 boss rotations) + `node tools/shots.mjs <presets>` for what changed, then look at the PNGs | ~1–2 min |
 | full | difficulty or balance changes | the `prismfall-balance` skill (`tools/balance/`) | ~5 min per pass |
 
 - `node tools/check.mjs syntax` is the instant syntax-only check. Custom autotests: `node tools/check.mjs "?autotest&wave=20&target=25"`.
@@ -76,6 +76,5 @@ Balance gaps:
 - **Every-4th-wave leftovers.** Skilled Weaver fights run about 8 s slow. (Eclipse got `BOSS_HP_ADJ.eclipse` [0.9, 1] on 2026-12-10.)
 
 New content:
-- **A 10th boss** at wave 40, which also becomes a new form for the daily chimera.
 - **A codex.** A screen listing the enemies and bosses you've met, with kill counts and notes.
 - **Lifetime stats and achievements.** Total runs, best wave, favourite ship and milestone badges.

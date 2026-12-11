@@ -47,6 +47,13 @@
         H.push({ k: 'seg', x0: e.x, y0: e.y, x1: e.x + Math.cos(a) * L, y1: e.y + Math.sin(a) * L, r: wd + 8, w: e.hands.on ? 1.2 : 0.6, los: [e.x, e.y] });
       if (e.fade > 0 && e.tpx !== undefined) H.push({ k: 'circ', x: e.tpx, y: e.tpy, vx: 0, vy: 0, r: 150, w: 0.9 });
       if (e.tether === 'on' && e.ult && e.cx !== undefined && e.ult.boom === false) H.push({ k: 'circ', x: e.cx, y: e.cy, vx: 0, vy: 0, r: 225, w: 0.5 });
+      if (e.hy && e.def.hyperSquares) for (const q of e.def.hyperSquares(e)) // Tesseract HYPER: squares with open corners, sized ahead in time
+        H.push({ k: 'sq', cx: q.cx, cy: q.cy, th: q.th, om: q.om, S: q.S, dS: q.dS, r: TESS_LW, w: q.live ? 1.2 : 0.6 });
+      if (e.pj) for (const F of e.pj.fl) if (e.atkT >= F.a && e.atkT < F.b + TESS_ON) H.push({ k: 'board', par: F.par, r: 0, w: e.atkT >= F.b ? 1.2 : 0.9 }); // PROJECT
+      if (e.ult && e.ult.cells && !e.ult.burst) { // UNFOLD: the live cross and its cells
+        const U = e.ult, R = U.reach + 28, w = e.atkT < 1.2 ? 0.9 : 1.2;
+        H.push({ k: 'seg', x0: U.cx - R, y0: U.cy, x1: U.cx + R, y1: U.cy, r: TESS_ARM_W, w }, { k: 'seg', x0: U.cx, y0: U.cy - R, x1: U.cx, y1: U.cy + R, r: TESS_ARM_W, w });
+      }
     }
     return H;
   }
@@ -59,6 +66,11 @@
       case 'circ': d = dist(x, y, h.x + h.vx * t, h.y + h.vy * t); break;
       case 'axis': d = h.vert ? Math.abs(x - h.p) : Math.abs(y - h.p); break;
       case 'ray': { const a = h.a + h.om * t; d = segDist(x, y, h.cx, h.cy, h.cx + Math.cos(a) * 1900, h.cy + Math.sin(a) * 1900); break; }
+      case 'sq': d = sqDist(x, y, h.cx, h.cy, h.th + h.om * t, Math.max(0, h.S + h.dS * t), TESS_GAP); break;
+      case 'board': { // a checkerboard half: inside a lit cell is a hit; in a dark one, keep off its edges
+        if (tessLit(h.par, x, y)) return 60 * h.w;
+        const fx = x / TESS_CW % 1, fy = y / TESS_CH % 1; d = Math.min(fx * TESS_CW, (1 - fx) * TESS_CW, fy * TESS_CH, (1 - fy) * TESS_CH); break;
+      }
       case 'cross': { const dx = x - h.x, dy = y - h.y; d = h.diag ? Math.min(Math.abs(dx - dy), Math.abs(dx + dy)) / Math.SQRT2 : Math.min(Math.abs(dx), Math.abs(dy)); break; }
       case 'ring': {
         const rr = h.r + h.sp * t, dd = dist(x, y, h.cx, h.cy);

@@ -1,7 +1,7 @@
 // Prismfall checks: a syntax check of index.html's script, then autotests in headless Chrome.
 //   node tools/check.mjs              quick (default): syntax, normal autotest to wave 11, today's Daily Challenge
-//   node tools/check.mjs daily        syntax, today's daily, and the chimera with each of the 9 boss rotations as its forms
-//   node tools/check.mjs all          quick + the 9 rotations
+//   node tools/check.mjs daily        syntax, today's daily, and the chimera with each of the 10 boss rotations as its forms
+//   node tools/check.mjs all          quick + the 10 rotations
 //   node tools/check.mjs syntax       syntax only (no browser)
 //   node tools/check.mjs "?autotest&wave=20&target=25" ...   your own autotest queries (see README "Developer flags")
 // Add -v to print each autotest's full result line. Exits 1 on a syntax error, a FAIL or a page exception.
