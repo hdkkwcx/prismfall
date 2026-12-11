@@ -3528,7 +3528,8 @@ function updateSpawns(dt) {
 // Everything about a day (the boss's four forms, its name, the mutator, the loadout, the arena) comes from makeDaily(date),
 // a pure function of the date, so every attempt that day faces the same stage. Dev flags: ?daily=YYYY-MM-DD, ?forms=a,b,c,d.
 const DAILY_WAVE = 15;                 // nominal wave: sets the toughness of anything the boss summons
-const DAILY_DMG_MUL = 1.1;             // every hit in the daily lands 10% harder than a normal wave-15 hit
+const DAILY_DMG_MUL = 0.8;             // every hit in the daily: 0.8× a normal wave-15 hit (was 1.1× until 2026-12-11; softened for weaker players)
+const DAILY_DMG_REF = 1.1;             // grades and score judge damage taken at the old 1.1× strength, so softer hits don't hand out easier grades
 const CHIMERA_HP = 4500;               // per-form HP before the form step and the donor factor
 const CHIMERA_FORM_K = [1, 1.25, 1.5, 2.35]; // later forms are fought with more drafts (3 per break), so they carry more HP
 const CHIMERA_DONOR_K = { prism: 1.15, hive: 0.85, eclipse: 0.9, weaver: 0.95, binary: 0.62, seraph: 0.9, leviathan: 0.7, chronarch: 0.9, mirage: 0.7, tesseract: 1.1 }; // slow-to-hit forms get less HP
@@ -3971,7 +3972,7 @@ function chimeraSplits() { // this run's time per form (s, to 0.1): null for a f
 const fmtDelta = d => (d < 0 ? '−' : '+') + Math.abs(d).toFixed(1) + 's';
 function dailyResult(win) {
   const D = G.daily, C = G.chimera;
-  const prog = win ? 1 : chimeraProg(), time = C ? (G.dailyWinT || G.time) - C.t0 : 0, dmgK = G.dmgTaken / player.maxHp;
+  const prog = win ? 1 : chimeraProg(), time = C ? (G.dailyWinT || G.time) - C.t0 : 0, dmgK = G.dmgTaken / player.maxHp * DAILY_DMG_REF / DAILY_DMG_MUL;
   let score, grade;
   if (win) {
     score = 100000 + Math.max(0, DAILY_TIME_CAP - time) * 200 + (G.hits === 0 ? 25000 : 0) - Math.min(1.5, dmgK) * 20000;

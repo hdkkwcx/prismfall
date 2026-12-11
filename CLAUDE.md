@@ -40,7 +40,7 @@ Line numbers drift; navigate by section marker, then read a slice:
 - **Achievement:** add to `ACHIEVEMENTS`: a counter (`n` and `val(L, M)`, from `Meta.d.life` and `Meta.d`) or a feat (`flag`, set in `L.flags` by a `Life.on*` hook). `recordsSelfTest` fails the autotest if an empty profile earns it or its maxed-out `full` profile can't, so extend `full` for a new counter or flag. Players who already meet it get it silently on their next load.
 - **Augment:** add to `UPGRADES`. The HUD icon row and the daily loadout pick it up automatically.
 - **Pickup kind:** `spawnPickup` (radius, colour), `collectPickup` (effect), `updatePickups` (magnet, lifetime), the pickup drawing in DRAW world. The balance harness counts kinds by itself.
-- **Daily tuning:** the constants at the top of the DAILY section (`CHIMERA_HP`, `CHIMERA_DONOR_K`, `CHIMERA_ESCORT`, `CELL_*`, `KILL_CELL_*`, `OMEN_*`, `BOUNTY_*`...). Bounties draw from their own seed stream: adding one to `BOUNTIES` doesn't move any day's boss, loadout or arena.
+- **Daily tuning:** the constants at the top of the DAILY section (`DAILY_DMG_MUL`, `CHIMERA_HP`, `CHIMERA_DONOR_K`, `CHIMERA_ESCORT`, `CELL_*`, `KILL_CELL_*`, `OMEN_*`, `BOUNTY_*`...). Grades and score judge damage taken at `DAILY_DMG_REF` (the old 1.1× hit strength), so changing `DAILY_DMG_MUL` doesn't shift the grades; leave `DAILY_DMG_REF` alone. Bounties draw from their own seed stream: adding one to `BOUNTIES` doesn't move any day's boss, loadout or arena.
 - **Dev flag:** read it from `QS` in CORE, exclude it from the tracking functions if it changes a run, and add a row to README "Developer flags".
 
 ## Gotchas
@@ -73,6 +73,5 @@ Use the `prismfall-verify` skill. The levels:
 Candidates offered to the user on 2026-12-10, not yet built. Remove an entry when it ships. Balance numbers are bot-pilot numbers.
 
 Balance gaps:
-- **Daily for average players.** The average bot pilot clears about 4 of 28 dailies, against a 30–50% target (`DAILY_DMG_MUL`, `CHIMERA_HP`, `CELL_*`).
 - **Normal-mode late game.** Skilled and average runs end well past the waves 30–80 target. Raise the late slope of `dmgMulFor`. Re-measure with `specs/deep.json`, which wasn't run after the change to a boss every 4th wave.
 - **Every-4th-wave leftovers.** Skilled Weaver fights run about 8 s slow. (Eclipse got `BOSS_HP_ADJ.eclipse` [0.9, 1] on 2026-12-10.)
